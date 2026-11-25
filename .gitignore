@@ -1,0 +1,33 @@
+# Sanal ortam: her bilgisayarda requirements.txt'den yeniden kurulur.
+.venv/
+
+# Python'un otomatik oluşturduğu dosyalar.
+__pycache__/
+*.py[cod]
+
+# Jupyter'in otomatik kayıtları.
+.ipynb_checkpoints/
+
+# Veri: büyük dosyalar repoya girmez.
+# Klasörlerin kendisi .gitkeep dosyası sayesinde korunur.
+veri/ham/*
+!veri/ham/.gitkeep
+veri/ara/*
+!veri/ara/.gitkeep
+veri/islenmis/*
+!veri/islenmis/.gitkeep
+# veri/bolumler/ bilerek takip ediliyor: küçük ve tekrarlanabilirlik için gerekli.
+
+# Eğitilmiş model ağırlıkları.
+modeller/*
+!modeller/.gitkeep
+*.pt
+*.pth
+*.joblib
+
+# TensorBoard kayıtları.
+runs/
+
+# Windows'un oluşturduğu dosyalar.
+Thumbs.db
+desktop.ini
