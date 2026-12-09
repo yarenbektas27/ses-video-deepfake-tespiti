@@ -4,6 +4,7 @@
 # Python'un otomatik oluşturduğu dosyalar.
 __pycache__/
 *.py[cod]
+*.egg-info/
 
 # Jupyter'in otomatik kayıtları.
 .ipynb_checkpoints/
