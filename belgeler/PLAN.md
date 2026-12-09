@@ -118,11 +118,12 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 
 | Rol | Ses | Video |
 |---|---|---|
-| Ana (eğitim + test) | ASVspoof 2019 LA — serbest, Edinburgh DataShare | Celeb-DF v2 — **form ile**, onay günler sürebilir |
+| Ana (eğitim + test) | ASVspoof 2019 LA — serbest, Edinburgh DataShare veya Zenodo | Celeb-DF v2 — form ile, bağlantılar form gönderilince geliyor |
 | Genelleme testi | In-the-Wild — serbest, Hugging Face | FaceForensics++ c23 — form ile, opsiyonel |
 
 - ASVspoof 2019 LA: resmi train/dev/eval bölünmesi var; eval'de eğitimde görülmemiş saldırılar (A07–A19). Train'de 2.580 gerçek / 22.800 sahte.
 - Celeb-DF v2: 590 Celeb-real + 300 YouTube-real gerçek, 5.639 sahte video; resmi test listesi var.
+- In-the-Wild: 31.779 kayıt, 54 konuşmacı (meta dosyasına göre), %63 gerçek / %37 sahte; yalnızca test için kullanılır.
 - Eval/test kümeleri sadece en sonda, bir kez kullanılır.
 
 ## 4. Kütüphaneler
@@ -137,7 +138,7 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 | Görselleştirme | `matplotlib`, `tensorboard` |
 | Test | `pytest` |
 
-Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle eklenir (`pip freeze` kullanılmaz: CUDA adresini kaybeder ve PowerShell dosyayı UTF-16 yazar).
+Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle eklenir. Sürümler `pip freeze | Select-String "^paket=="` ile ekranda görülüp kopyalanır; `pip freeze > requirements.txt` kullanılmaz (CUDA adresini kaybeder ve PowerShell dosyayı UTF-16 yazar).
 
 ---
 
@@ -155,42 +156,41 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
 
-### Faz 1 — Kurulum ve veriyi tanıma
+### Faz 1 — Kurulum ve veriyi tanıma ✓
 
 **1.1 Ortam ✓**
 - [x] Python 3.11.9 ile `.venv` oluşturuldu, VSCode'a tanıtıldı (PowerShell ExecutionPolicy: RemoteSigned)
 - [x] `torch 2.15.0+cu132`, `torchvision 0.29.2+cu132` kuruldu
 - [x] `araclar/pytorch_gpu_kontrol.py` ile doğrulandı: RTX 3050 Laptop, 4.0 GB, cuDNN 9.26, GPU'da matris çarpımı çalışıyor
-- [x] Paket listesi `--extra-index-url` satırıyla elle yazıldı (`gereksinimler.txt` → `requirements.txt` olarak yeniden adlandırılacak)
+- [x] Paket listesi `--extra-index-url` satırıyla `requirements.txt`'ye elle yazıldı
 
 **1.2 Klasör yapısı ve git ✓**
 - [x] Bölüm 2'deki klasörler oluşturuldu, boş klasörlere `.gitkeep` konuldu
 - [x] Repo başlatıldı, `.gitignore` yazıldı (`.venv` ve veri klasörleri dışarıda)
 - [x] İlk commit yapıldı, GitHub'a (private) yüklendi
 
-**1.3 Veri edinimi**
+**1.3 Veri edinimi ✓**
 - [x] Celeb-DF formu gönderildi; indirme bağlantıları form gönderilir gönderilmez geldi (2026-11-25)
 - [x] ASVspoof 2019 LA (`LA.zip`), In-the-Wild ve Celeb-DF v2 indirildi
-- [x] Sonraki adımların paketleri kuruldu: pandas, librosa, soundfile, matplotlib, pyyaml, ipykernel
-- [x] Verinin duracağı klasöre karar verildi: projedeki `veri/ham/`
 - [x] Proje paket olarak kuruldu (`pyproject.toml`, `kaynak/deepfake_tespit/__init__.py`, `pip install -e .`); yollar ve sabitler `ayar.py`'de
-- [ ] Veri `veri/ham/` altına açıldı: `asvspoof2019/`, `in_the_wild/`, `celebdf_v2/`
-- [ ] `araclar/veri_kontrol.py` ile dosya sayıları doğrulandı, zip'ler silindi
+- [x] Veri `veri/ham/` altına açıldı: `asvspoof2019/`, `in_the_wild/`, `celebdf_v2/`
+- [x] `araclar/veri_kontrol.py` ile dosya sayıları doğrulandı (ASVspoof dev/eval klasörlerinde protokol dışı ASV kayıt dosyaları da var: dev 24.986, eval 71.933 dosya)
 
-**1.4 Ses metadata tablosu** — `veri_isleme/ses/tablo.py`, `araclar/ses_hazirla.py`
-- [ ] Train/dev/eval protokolleri tek tabloya: dosya kimliği, yol, konuşmacı, saldırı tipi, etiket, split
-- [ ] Doğrulama: train'de 2.580 gerçek / 22.800 sahte; eksik dosya sayısı 0
-- [ ] Tablo `veri/ara/ses/` altına kaydedildi
+**1.4 Ses metadata tabloları ✓** — `veri_isleme/ses/tablo.py`, `araclar/ses_hazirla.py`
+- [x] ASVspoof protokolleri ve In-the-Wild `meta.csv` aynı sütunlarda iki tabloya dönüştürüldü: dosya kimliği, yol, konuşmacı, saldırı, etiket, bölüm, veri seti
+- [x] ASVspoof: 121.461 kayıt, 107 konuşmacı; train 2.580 / 22.800, dev 2.548 / 22.296, eval 7.355 / 63.882 (gerçek / sahte)
+- [x] In-the-Wild: 31.779 kayıt, 54 konuşmacı; 19.963 gerçek / 11.816 sahte
+- [x] Eksik dosya sayısı iki tabloda da 0; tablolar `veri/ara/ses/` altına kaydedildi
 
-**1.5 Keşifsel analiz** — `defterler/01_ses_kesif.ipynb`, `02_ses_sessizlik_analizi.ipynb`
-- [ ] Split başına sınıf dengesi ve saldırı tipi dağılımı
-- [ ] Süre dağılımı → kesit uzunluğu kararı
-- [ ] Gerçek/sahte örnek dinleme ve spektrogram karşılaştırması
-- [ ] Baştaki sessizlik süresinin sınıfa göre dağılımı
-- Kararlar sadece train/dev'e bakılarak verilir
+**1.5 Keşifsel analiz ✓** — `defterler/01_ses_kesif.ipynb`, `02_ses_sessizlik_analizi.ipynb`
+- [x] Sınıf dengesi: ASVspoof %10 gerçek / %90 sahte, In-the-Wild %63 gerçek / %37 sahte → metrik EER
+- [x] Süre dağılımı: train medyanı ~3.2 sn, %90'ı 5.2 sn altında → 4 saniyelik kesit; In-the-Wild kayıtları daha uzun (en uzunu ~25 sn)
+- [x] Gerçek/sahte örnek dinleme ve spektrogram karşılaştırması
+- [x] Sessizlik analizi: yalnızca baştaki sessizlikle dev AUC 0.74 → sessizlik kırpılacak
+- Kararlar sadece train/dev'e bakılarak verildi
 
-**1.6 Karar günlüğü** — `belgeler/KARARLAR.md`
-- [ ] Etiket sözleşmesi, kesit uzunluğu, sessizlik bulgusu gerekçeleriyle yazıldı
+**1.6 Karar günlüğü ✓** — [`belgeler/KARARLAR.md`](KARARLAR.md)
+- [x] 11 karar gerekçeleri ve kanıtlarıyla yazıldı: etiket sözleşmesi, veri setleri, eval kümesinin kullanımı, verinin konumu, veri bütünlüğü, metrik, kesit uzunluğu, uzatma yöntemi, sessizlik kırpma, In-the-Wild'daki uzun kayıtlar, konuşmacı sayısı
 
 **Faz 1 bitti sayılır:** CUDA çalışıyor; ses verisi indirilmiş ve tablosu doğrulanmış; EDA'da süre ve sessizlik grafikleri var; Celeb-DF formu gönderilmiş.
 
@@ -198,10 +198,10 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 
 **Amaç:** İlk çalışan modeli elde etmek. Ses dosyalarından öznitelik çıkarılır, klasik ML modelleri eğitilir ve dev kümesinde EER ile değerlendirilir.
 
-**Kurulacak paketler:** `xgboost`, `pytest` (scikit-learn 1.5'te kurulmuş olacak). Her biri sürümüyle `requirements.txt`'ye eklenir.
+**Kurulacak paketler:** `xgboost`, `pytest` (scikit-learn 1.5'te kuruldu). Her biri sürümüyle `requirements.txt`'ye eklenir.
 
 **2.1 Ayar dosyaları** — `ayarlar/ses_veri.yaml`, `ayarlar/ses_klasik.yaml`, `ayar.py`
-- [ ] `ses_veri.yaml`: örnekleme hızı, kesit süresi, uzatma yöntemi, sessizlik kırpma ve eşiği (1.6'daki kararlara göre)
+- [ ] `ses_veri.yaml`: örnekleme hızı (16 kHz), kesit süresi (4 sn), uzatma yöntemi (tekrar), sessizlik kırpma (açık, 40 dB) — `KARARLAR.md` 7–9
 - [ ] `ses_klasik.yaml`: öznitelik türü ve parametreleri, model adı ve parametreleri
 - [ ] `ayar.py`'ye `ayar_yukle(dosya_adi)` fonksiyonu: `ayarlar/` klasöründeki YAML dosyasını okuyup sözlük döndürür
 - Script'lerde sabit olarak duran deney parametreleri bu dosyalara taşınır
@@ -249,7 +249,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 - `ses_cnn.py`: log-spektrogram üzerinde 4 bloklu küçük 2D CNN
 - `egitici.py`: ses ve video için ortak eğitim döngüsü, AMP, erken durdurma, checkpoint
 - Sessizlik kırpma açık/kapalı karşılaştırması
-- ASVspoof'ta eğit → In-the-Wild'da test
+- ASVspoof'ta eğit → In-the-Wild'da test; uzun In-the-Wild kayıtları kayan pencerelerle de değerlendirilir (`KARARLAR.md` 10)
 
 ### Faz 4 — Video veri hattı
 - `tablo.py`: dosya adından kimlik çıkarma; resmi test listesi
