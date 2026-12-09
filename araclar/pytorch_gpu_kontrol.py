@@ -1,41 +1,56 @@
+"""PyTorch'un GPU'yu görüp görmediğini ve GPU üzerinde hesap yapabildiğini kontrol eder.
+
+Kullanım:
+    python araclar/pytorch_gpu_kontrol.py
+"""
+
 import torch
 
-# Önce kurulumun genel durumunu kontrol ediyoruz.
-print("PyTorch sürümü:", torch.__version__)
-print("CUDA (derleme):", torch.version.cuda)
-print("CUDA kullanılabilir:", torch.cuda.is_available())
+MATRIS_BOYUTU = 1000
 
-# GPU görünmüyorsa testin geri kalanını çalıştırmanın anlamı yok.
-if not torch.cuda.is_available():
-    print("GPU görünmüyor. Sürümün sonunda '+cpu' var mı ve terminalde (.venv) aktif mi kontrol et.")
-    raise SystemExit
 
-device = torch.device("cuda")
-props = torch.cuda.get_device_properties(device)
+# GPU'nun adını, toplam belleğini ve cuDNN'in durumunu yazdırır.
+def gpu_bilgilerini_yaz(cihaz):
+    ozellikler = torch.cuda.get_device_properties(cihaz)
+    vram_gb = ozellikler.total_memory / 1024**3
 
-# total_memory değeri byte cinsinden geliyor. GB'a çevirmek için 1024³'e bölüyoruz.
-vram_gb = props.total_memory / 1024**3
-print("GPU:", props.name)
-print("Toplam VRAM (GB):", round(vram_gb, 2))
+    print("GPU:", ozellikler.name)
+    print("Toplam VRAM (GB):", round(vram_gb, 2))
+    print("cuDNN:", torch.backends.cudnn.is_available())
+    print("cuDNN sürümü:", torch.backends.cudnn.version())
 
-# CNN modelleri cuDNN'i kullanacağı için bunun da etkin olması gerekiyor.
-print("cuDNN:", torch.backends.cudnn.is_available())
-print("cuDNN sürümü:", torch.backends.cudnn.version())
 
-# is_available() True döndürse bile bu, GPU'nun gerçekten hesap yapabildiğini göstermez.
-# Bu yüzden GPU üzerinde iki matris oluşturup çarpıyoruz. Hata çıkmazsa kurulum çalışıyor demektir.
-a = torch.randn(1000, 1000, device=device)
-b = torch.randn(1000, 1000, device=device)
-c = a @ b
+# GPU'da iki rastgele matrisi çarparak gerçekten hesap yapılabildiğini dener.
+# is_available() True dese bile sürücü veya kurulum sorunları ancak ilk gerçek işlemde ortaya çıkar.
+def hesap_testi_yap(cihaz):
+    a = torch.randn(MATRIS_BOYUTU, MATRIS_BOYUTU, device=cihaz)
+    b = torch.randn(MATRIS_BOYUTU, MATRIS_BOYUTU, device=cihaz)
+    c = a @ b
 
-# GPU işlemleri asenkron çalışır; yani CPU, çarpımın bitmesini beklemeden bir sonraki satıra geçer.
-# synchronize() ile işlem bitene kadar bekliyoruz. Böylece bir hata varsa tam bu noktada ortaya çıkar.
-torch.cuda.synchronize()
+    # GPU işlemleri asenkron; hata varsa burada ortaya çıksın diye bitmesini bekliyoruz.
+    torch.cuda.synchronize()
 
-print("Matris çarpımı: OK")
+    kullanilan_mb = torch.cuda.memory_allocated(cihaz) / 1024**2
+    print("Matris çarpımı: OK")
+    print("c[0,0] değeri:", round(c[0, 0].item(), 4))
+    print("Kullanılan VRAM (MB):", round(kullanilan_mb, 1))
 
-# .item() değeri GPU'dan alıp sıradan bir Python sayısına dönüştürür.
-print("c[0,0] değeri:", round(c[0, 0].item(), 4))
 
-kullanilan_mb = torch.cuda.memory_allocated(device) / 1024**2
-print("Kullanılan VRAM (MB):", round(kullanilan_mb, 1))
+# PyTorch ve CUDA sürümlerini yazdırır, GPU varsa bilgilerini ve hesap testini çalıştırır.
+# GPU görünmüyorsa programı 1 çıkış koduyla bitirir.
+def main():
+    print("PyTorch sürümü:", torch.__version__)
+    print("CUDA (derleme):", torch.version.cuda)
+    print("CUDA kullanılabilir:", torch.cuda.is_available())
+
+    if not torch.cuda.is_available():
+        print("GPU görünmüyor. Sürümün sonunda '+cpu' var mı ve terminalde (.venv) aktif mi kontrol et.")
+        raise SystemExit(1)
+
+    cihaz = torch.device("cuda")
+    gpu_bilgilerini_yaz(cihaz)
+    hesap_testi_yap(cihaz)
+
+
+if __name__ == "__main__":
+    main()
