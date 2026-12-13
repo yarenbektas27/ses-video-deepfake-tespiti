@@ -1,0 +1,28 @@
+# Klasik makine öğrenmesi deneylerinin öznitelik ve model ayarları.
+# Model parametrelerinin adları scikit-learn ve XGBoost'taki adlarıyla aynı bırakıldı;
+# kod bunları doğrudan modele iletiyor.
+
+oznitelik:
+  tur: lfcc                  # mfcc | lfcc
+  katsayi_sayisi: 20
+  filtre_sayisi: 40          # LFCC'deki doğrusal filtre bankasının filtre sayısı
+  fft_boyutu: 512
+  pencere_uzunlugu: 400      # örnek (16 kHz'de 25 ms)
+  adim_uzunlugu: 160         # örnek (16 kHz'de 10 ms)
+  delta: true                # delta ve delta-delta katsayıları eklensin mi
+
+model:
+  ad: svm                    # lojistik_regresyon | svm | random_forest | xgboost
+  parametreler:
+    lojistik_regresyon:
+      C: 1.0
+      max_iter: 2000
+    svm:
+      C: 1.0
+      kernel: rbf
+    random_forest:
+      n_estimators: 300
+    xgboost:
+      n_estimators: 400
+      max_depth: 6
+      learning_rate: 0.05
