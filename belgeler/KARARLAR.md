@@ -58,15 +58,15 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 
 ## 9. Sessizlik kırpma
 
-- **Karar:** Ön işlemede kayıtların başındaki ve sonundaki sessizlik varsayılan olarak kırpılıyor (`librosa.effects.trim`, eşik 40 dB). Ayar dosyasından açılıp kapatılabiliyor.
+- **Karar:** Ön işlemede kayıtların başındaki ve sonundaki sessizlik varsayılan olarak kırpılıyor (`librosa.effects.trim`, eşik 40 dB, 512 örneklik pencere ve 128 örneklik adım). Ayar dosyasından açılıp kapatılabiliyor.
 - **Gerekçe:** Baştaki sessizlik süresi sınıfla güçlü biçimde ilişkili. Konuşmayı hiç kullanmayan, yalnızca baştaki sessizliğe bakan bir model bile farklı konuşmacılarda 0.74 AUC'ye ulaşıyor. Sessizlik kırpılmazsa model konuşmanın kendisi yerine bu kısayolu öğrenebilir ve gerçek dünya verisinde başarısız olur.
 - **Kanıt:** `02_ses_sessizlik_analizi.ipynb`, train'den her sınıftan 2.000, dev'den her sınıftan 1.000 kayıt.
   - Baştaki sessizlik: gerçek kayıtlarda ortalama 0.78 sn (medyan 0.77), sahte kayıtlarda ortalama 0.50 sn (medyan 0.32); sahte kayıtların dörtte biri 0.06 saniyeden kısa sessizlikle başlıyor.
   - Sondaki sessizlikte belirgin fark yok (medyan 0.19 ve 0.22 sn).
   - Saldırıya göre: A04 (0.03 sn), A01 (0.10 sn) ve A03 (0.33 sn) gerçek kayıtlardan (0.78 sn) çok daha kısa, A05 (0.83 sn) benzer, A02 (1.08 sn) daha uzun bir sessizlikle başlıyor.
   - Sadece sessizlik süreleriyle eğitilen lojistik regresyonun dev AUC'si: baştaki sessizlik 0.737, sondaki sessizlik 0.547, ikisi birlikte 0.740.
-- **Takip:** Faz 2.6'da aynı model sessizlik kırpılmış ve kırpılmamış veriyle eğitilip karşılaştırılacak. Kırpılmış veride ASVspoof sonuçlarının bir miktar kötüleşmesi, In-the-Wild sonuçlarının ise iyileşmesi bekleniyor.
-- **Sınırlılık:** Ölçüm tek bir eşikle (40 dB) yapıldı.
+- **Takip (Faz 2.6):** LFCC + SVM, sessizlik kırpılmadan eğitildiğinde dev EER %3,14'ten %0,91'e düştü (AUC 0,9956 → 0,9996). Beklenen sonuç buydu: Kırpma kapalıyken model sessizlik kısayolunu da kullanabiliyor ve dev kümesi aynı kısayolu taşıdığı için orada daha iyi görünüyor. Bu iyileşme modelin sahteliği daha iyi anladığını göstermiyor. Karar değişmedi, kırpma açık kalıyor. İki modelin In-the-Wild karşılaştırması Faz 3'te yapılacak; kırpılmış modelin orada daha iyi olması bekleniyor.
+- **Sınırlılık:** Ölçüm tek bir eşikle (40 dB) ve librosa'nın varsayılan penceresiyle (2048 örnek) yapıldı. Ön işlemede kırpma kenarlarının daha hassas olması için daha kısa bir pencere kullanılıyor.
 
 ## 10. In-the-Wild'daki uzun kayıtlar
 
@@ -79,3 +79,24 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Karar:** Raporlarda In-the-Wild'ın konuşmacı sayısı 54 olarak yazılıyor.
 - **Gerekçe:** Veri setinin meta dosyasında yazım farkı bulunmayan 54 farklı konuşmacı var; tanıtım sayfasındaki 58 sayısı dağıtılan sürümle örtüşmüyor. Bu veri seti bölünmeden yalnızca test için kullanıldığından fark sonuçları etkilemiyor.
 - **Not:** Kayıtlar konuşmacılara dengesiz dağılmış (en çok kayıt Barack Obama'da: 3.636); Faz 6'da konuşmacı bazında sonuçlara bakılabilir.
+
+## 12. Klasik modellerde öznitelik türü: LFCC
+
+- **Karar:** Klasik modellerde öznitelik olarak LFCC kullanılıyor (20 katsayı, delta ve delta-delta, ortalama ve standart sapma ile 120 boyut).
+- **Gerekçe:** LFCC dört modelin dördünde de MFCC'den çok daha iyi sonuç verdi. MFCC insan kulağını taklit ederek düşük frekanslara ağırlık veriyor ve yüksek frekansları sıkıştırıyor; sentez ve ses dönüştürme sistemlerinin izleri ise çoğu zaman yüksek frekanslarda kalıyor. LFCC bütün frekans aralığına eşit baktığı için bu izleri koruyor. Aradaki farkın model değiştiğinde aynı yönde ve benzer büyüklükte kalması, belirleyici olanın model değil öznitelik olduğunu gösteriyor.
+- **Kanıt:** Faz 2.6, train'de eğitim, dev'de ölçüm (sessizlik kırpma açık). Dev EER:
+
+  | Model | LFCC | MFCC |
+  |---|---|---|
+  | Lojistik regresyon | %5,92 | %23,93 |
+  | SVM | %3,14 | %20,06 |
+  | Random Forest | %5,31 | %18,74 |
+  | XGBoost | %4,07 | %19,30 |
+
+## 13. Klasik modellerde model seçimi: SVM
+
+- **Karar:** Klasik modeller arasında Faz 3 ve sonrasında karşılaştırma için kullanılacak model LFCC + SVM (RBF çekirdek, C = 1, dengeli sınıf ağırlıkları).
+- **Gerekçe:** En düşük dev EER'yi (%3,14) ve en yüksek AUC'yi (0,9956) verdi; eğitimi 6 saniye sürüyor. XGBoost (%4,07) yakın ikinci.
+- **Gözlem:** Random Forest'ın AUC'si iyi (LFCC'de 0,989) ama 0,5 eşiğindeki dengeli doğruluğu düşük (LFCC'de 0,86, MFCC'de 0,58). Olasılıkları çoğunluk sınıfına (sahte) kaydığı için bu eşikte gerçek kayıtların bir kısmına da "sahte" diyor. Skorların sıralaması iyi olsa da eşik seçimi sonucu çok etkiliyor; ana metriğin eşikten bağımsız EER olmasının bir sebebi de bu (karar 6).
+- **Sınırlılık:** Hiperparametreler ayar dosyasındaki varsayılanlarla bırakıldı, arama yapılmadı.
+

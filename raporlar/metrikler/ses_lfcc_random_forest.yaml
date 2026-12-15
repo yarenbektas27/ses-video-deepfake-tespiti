@@ -1,0 +1,30 @@
+tarih: 2026-12-15 01:17
+oznitelik_klasoru: lfcc
+model: random_forest
+model_parametreleri:
+  n_estimators: 300
+egitim_suresi_sn: 3.6
+dev_metrikleri:
+  auc: 0.9889695087896879
+  eer: 0.053149708587583444
+  eer_esigi: 0.6833333333333333
+  esik: 0.5
+  dogruluk: 0.9657865078087264
+  dengeli_dogruluk: 0.8571878490569864
+  f1: 0.9811805340300226
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: true
+    sessizlik_esigi_db: 40
+  oznitelik:
+    tur: lfcc
+    katsayi_sayisi: 20
+    filtre_sayisi: 40
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+    delta: true

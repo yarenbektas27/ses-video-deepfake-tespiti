@@ -1,0 +1,31 @@
+tarih: 2026-12-15 01:30
+oznitelik_klasoru: lfcc_sessizlik_kapali
+model: svm
+model_parametreleri:
+  C: 1.0
+  kernel: rbf
+egitim_suresi_sn: 3.7
+dev_metrikleri:
+  auc: 0.9995923091849972
+  eer: 0.00908815542446177
+  eer_esigi: 0.5475973893355907
+  esik: 0.5
+  dogruluk: 0.9934793109000161
+  dengeli_dogruluk: 0.9873291081771782
+  f1: 0.996362329905241
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: false
+    sessizlik_esigi_db: 40
+  oznitelik:
+    tur: lfcc
+    katsayi_sayisi: 20
+    filtre_sayisi: 40
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+    delta: true

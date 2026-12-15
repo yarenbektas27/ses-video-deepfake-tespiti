@@ -1,0 +1,32 @@
+tarih: 2026-12-15 01:19
+oznitelik_klasoru: mfcc
+model: xgboost
+model_parametreleri:
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+egitim_suresi_sn: 3.7
+dev_metrikleri:
+  auc: 0.8917659393185112
+  eer: 0.19299858926761895
+  eer_esigi: 0.7985533475875854
+  esik: 0.5
+  dogruluk: 0.8838753823860892
+  dengeli_dogruluk: 0.7112653416090291
+  f1: 0.9348537879643221
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: true
+    sessizlik_esigi_db: 40
+  oznitelik:
+    tur: mfcc
+    katsayi_sayisi: 20
+    filtre_sayisi: 40
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+    delta: true

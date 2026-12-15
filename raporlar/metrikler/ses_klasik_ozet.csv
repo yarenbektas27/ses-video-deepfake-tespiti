@@ -1,0 +1,10 @@
+oznitelik,model,dev_eer_yuzde,dev_auc,dengeli_dogruluk,egitim_suresi_sn
+lfcc_sessizlik_kapali,svm,0.91,0.9996,0.9873,3.7
+lfcc,svm,3.14,0.9956,0.9666,5.8
+lfcc,xgboost,4.07,0.9935,0.9573,5.3
+lfcc,random_forest,5.31,0.989,0.8572,3.6
+lfcc,lojistik_regresyon,5.92,0.9848,0.9414,0.2
+mfcc,random_forest,18.74,0.8917,0.5842,3.7
+mfcc,xgboost,19.3,0.8918,0.7113,3.7
+mfcc,svm,20.06,0.881,0.7244,39.2
+mfcc,lojistik_regresyon,23.93,0.8467,0.745,0.2

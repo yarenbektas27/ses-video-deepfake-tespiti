@@ -141,7 +141,7 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 - ASVspoof 2019 LA: resmi train/dev/eval bölünmesi var; eval'de eğitimde görülmemiş saldırılar (A07–A19). Train'de 2.580 gerçek / 22.800 sahte.
 - Celeb-DF v2: 590 Celeb-real + 300 YouTube-real gerçek, 5.639 sahte video; resmi test listesi var.
 - In-the-Wild: 31.779 kayıt, 54 konuşmacı (meta dosyasına göre), %63 gerçek / %37 sahte; yalnızca test için kullanılır.
-- **GenVideo-100K:** GenVideo veri setinin hafif sürümü; her sahte kategorisinden 10.000 örnek. Üretilmiş videolar ModelScope'ta. Tamamının indirilmesine gerek yok; 4.1'de alt kümenin içeriğine bakılıp birkaç üretici seçilir. Test kısmındaki internetten toplanmış üretilmiş videolar (WildScrape) gerçek dünyaya en yakın parça.
+- **GenVideo-100K:** GenVideo veri setinin hafif sürümü; her sahte kategorisinden 10.000 örnek, lisansı CC-BY-NC-SA-4.0. ModelScope'ta (`cccnju/GenVideo-100K`); tamamı ~280 GB olduğu için yalnızca seçilen üreticiler ve gerçek videoların ilk parçası indirilir (ayrıntılar 4.1'de).
 - **Kendi gerçek dünya test kümemiz:** İnternetten toplanan 60–100 kısa video; yaklaşık yarısı gerçek, yarısı sahte. Sahte olduğu kesin olanlar seçilir (yapımcısının "yapay zekâ" diye işaretlediği veya Teyit.org gibi doğrulama sitelerinin sahte dediği videolar). Her videonun kaynağı ve etiket gerekçesi tabloya yazılır. Eğitimde asla kullanılmaz.
 - **Deepfake-Eval-2024:** 2024'te sosyal medyada dolaşan gerçek deepfake'lerden oluşuyor. Hugging Face'te kurumsal e-posta ile başvuruyla açılıyor; okul e-postasıyla hemen başvurulur. Onay gelmezse plan bunsuz da yürür.
 - FaceForensics++: form gönderildi, onay gelirse yüz eğitim verisine eklenir; gelmezse yok sayılır.
@@ -187,6 +187,10 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 | 4 | Faz 6 (ses kısmı) | Faz 6 (video kısmı), Faz 7 |
 
 Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla paralel yürür; indirme beklenirken boş durulmaz.
+
+**Kısa vadeli hedefler:**
+- 13 Aralık gecesi: Faz 2 biter, Faz 3'e geçilir
+- 16 Aralık Çarşamba: Faz 3 biter, Faz 4'e geçilir
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
 
@@ -234,48 +238,51 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Kurulacak paketler:** `xgboost`, `pytest`, `joblib` (scikit-learn 1.5'te kuruldu). Her biri sürümüyle `requirements.txt`'ye eklenir.
 
-**2.1 Ayar dosyaları** — `ayarlar/ses_veri.yaml`, `ayarlar/ses_klasik.yaml`, `ayar.py`
-- [ ] `ses_veri.yaml`: örnekleme hızı (16 kHz), kesit süresi (4 sn), uzatma yöntemi (tekrar), sessizlik kırpma (açık, 40 dB) — `KARARLAR.md` 7–9
-- [ ] `ses_klasik.yaml`: öznitelik türü ve parametreleri, model adı ve parametreleri
-- [ ] `ayar.py`'ye `ayar_yukle(dosya_adi)` fonksiyonu: `ayarlar/` klasöründeki YAML dosyasını okuyup sözlük döndürür
+**2.1 Ayar dosyaları ✓** — `ayarlar/ses_veri.yaml`, `ayarlar/ses_klasik.yaml`, `ayar.py`
+- [x] `ses_veri.yaml`: örnekleme hızı (16 kHz), kesit süresi (4 sn), uzatma yöntemi (tekrar), sessizlik kırpma (açık, 40 dB) — `KARARLAR.md` 7–9
+- [x] `ses_klasik.yaml`: öznitelik türü ve parametreleri, model adı ve parametreleri
+- [x] `ayar.py`'ye `ayar_yukle(dosya_adi)` fonksiyonu: `ayarlar/` klasöründeki YAML dosyasını okuyup sözlük döndürür
 - Script'lerde sabit olarak duran deney parametreleri bu dosyalara taşınır
 
-**2.2 Ön işleme** — `veri_isleme/ses/on_isleme.py`
-- [ ] `ses_yukle`: 16 kHz, mono, float32
-- [ ] `tepe_normalize`: en yüksek genlik 1 olacak şekilde ölçekleme; sessiz kayıtta sıfıra bölme olmamalı
-- [ ] `sessizlik_kirp`: baştaki ve sondaki sessizliği kırpma (ayara bağlı)
-- [ ] `uzunluk_sabitle`: kısa kaydı tekrar ederek uzatma, uzun kaydı kesme (eğitimde rastgele, testte baştan)
-- [ ] `on_isle`: yukarıdaki adımları ayar dosyasına göre sırayla uygulayan fonksiyon
-- [ ] `testler/test_on_isleme.py`: çıktının her zaman tam istenen uzunlukta olduğunu ve sessiz kayıtta hata çıkmadığını doğrulayan testler
+**2.2 Ön işleme ✓** — `veri_isleme/ses/on_isleme.py`
+- [x] `ses_yukle`: 16 kHz, mono, float32
+- [x] `tepe_normalize`: en yüksek genlik 1 olacak şekilde ölçekleme; sessiz kayıtta sıfıra bölme olmamalı
+- [x] `sessizlik_kirp`: baştaki ve sondaki sessizliği kırpma (ayara bağlı)
+- [x] `uzunluk_sabitle`: kısa kaydı tekrar ederek uzatma, uzun kaydı kesme (eğitimde rastgele, testte baştan)
+- [x] `on_isle`: yukarıdaki adımları ayar dosyasına göre sırayla uygulayan fonksiyon
+- [x] `testler/test_on_isleme.py`: çıktının her zaman tam istenen uzunlukta olduğunu ve sessiz kayıtta hata çıkmadığını doğrulayan testler
 - Doğrulama: birkaç kaydın ön işlenmiş hali dinlenir
 
-**2.3 Öznitelik çıkarma** — `oznitelikler/ses_oznitelik.py`, `araclar/oznitelik_cikar.py`
-- [ ] MFCC (`librosa`), LFCC (doğrusal filtre bankası + DCT, kendimiz kuruyoruz), log-spektrogram (Faz 3 için)
-- [ ] Delta ve delta-delta öznitelikleri
-- [ ] İstatistik havuzlama: zamana yayılmış öznitelikleri ortalama ve standart sapmayla tek vektöre indirme
-- [ ] Script: her bölüm için öznitelik matrisi, etiketler, konuşmacılar ve dosya kimlikleri `veri/islenmis/ses/<öznitelik türü>/` altına `.npy` olarak kaydedilir
-- Önce 500 dosyada çalıştırılıp süre ölçülür, toplam süre tahmin edilir
+**2.3 Öznitelik çıkarma ✓** — `oznitelikler/ses_oznitelik.py`, `araclar/oznitelik_cikar.py`
+- [x] MFCC (`librosa`), LFCC (doğrusal filtre bankası + DCT, kendimiz kuruyoruz), log-spektrogram (Faz 3 için)
+- [x] Delta ve delta-delta öznitelikleri
+- [x] İstatistik havuzlama: zamana yayılmış öznitelikleri ortalama ve standart sapmayla tek vektöre indirme
+- [x] Script: her bölüm için öznitelik matrisi, etiketler, konuşmacılar ve dosya kimlikleri `veri/islenmis/ses/<öznitelik türü>/` altına `.npy` olarak kaydedilir
+- [x] 500 dosyalık deneme: kayıt başına ~1 ms (ilk bölümde işçilerin açılması yüzünden 8 sn) → tam çıkarım birkaç dakika
+- [x] Tam çıkarım: LFCC ve MFCC (her biri ~2,5 dakika); satır sayıları protokollerle aynı (train 25.380, dev 24.844, eval 71.237, In-the-Wild 31.779)
 
-**2.4 Metrikler** — `degerlendirme/metrikler.py`
-- [ ] `eer_hesapla`: EER değeri ve o noktadaki eşik
-- [ ] `metrikleri_hesapla`: AUC, EER, doğruluk, dengeli doğruluk, F1
-- [ ] `testler/test_metrikler.py`: elle hesaplanabilen küçük örneklerle doğrulama (mükemmel ayrım → EER 0, rastgele skor → EER ≈ 0.5)
+**2.4 Metrikler ✓** — `degerlendirme/metrikler.py`
+- [x] `eer_hesapla`: EER değeri ve o noktadaki eşik
+- [x] `metrikleri_hesapla`: AUC, EER, doğruluk, dengeli doğruluk, F1
+- [x] `testler/test_metrikler.py`: elle hesaplanabilen küçük örneklerle doğrulama (mükemmel ayrım → EER 0, rastgele skor → EER ≈ 0.5)
 
-**2.5 Klasik modeller ve eğitim** — `mimariler/klasik.py`, `araclar/egit.py`
-- [ ] `model_olustur`: `StandardScaler` + model içeren pipeline; lojistik regresyon, SVM, Random Forest, XGBoost
-- [ ] Sınıf dengesizliği için sınıf ağırlıkları (XGBoost'ta `scale_pos_weight`)
-- [ ] Script: train kümesinde eğitir, dev kümesinde değerlendirir; modeli `modeller/` altına, metrikleri ve kullanılan ayar dosyasının kopyasını `raporlar/metrikler/` altına kaydeder
+**2.5 Klasik modeller ve eğitim ✓** — `mimariler/klasik.py`, `araclar/egit.py`
+- [x] `model_olustur`: `StandardScaler` + model içeren pipeline; lojistik regresyon, SVM, Random Forest, XGBoost
+- [x] Sınıf dengesizliği için sınıf ağırlıkları (XGBoost'ta `scale_pos_weight`)
+- [x] Script: train kümesinde eğitir, dev kümesinde değerlendirir; modeli `modeller/` altına, metrikleri, kullanılan ayarları ve dev skorlarını `raporlar/metrikler/` altına kaydeder; deney günlüğüne otomatik satır ekler
+- [x] `testler/test_klasik.py`: her model geçerli P(sahte) skoru üretiyor ve kolay ayrılabilen veride şanstan iyi ayırıyor
 - `klasik.py` video tarafında da kullanılacak (FFT ve CLIP öznitelikleri), bu yüzden sese özgü bir şey içermez
 
-**2.6 Deneyler**
-- [ ] 2 öznitelik (MFCC, LFCC) × 4 model karşılaştırması
-- [ ] En iyi kombinasyonla sessizlik kırpma açık/kapalı karşılaştırması
-- [ ] Her deney `raporlar/deney_gunlugu.md`'ye bir satır olarak yazılır
+**2.6 Deneyler ✓**
+- [x] 2 öznitelik (MFCC, LFCC) × 4 model karşılaştırması: LFCC her modelde açık ara önde (dev EER %3–6, MFCC'de %19–24). En iyi: **LFCC + SVM, dev EER %3,14, AUC 0,996**
+- [x] En iyi kombinasyonla sessizlik kırpma açık/kapalı karşılaştırması: kırpma kapalıyken dev EER %3,14 → %0,91. Beklenen sonuç; model sessizlik kısayolunu kullanıyor. Kırpma açık kalıyor, In-the-Wild karşılaştırması Faz 3'te (`KARARLAR.md` 9)
+- [x] Her deney `raporlar/deney_gunlugu.md`'ye bir satır olarak yazılır (`egit.py` otomatik yazıyor)
 
-**2.7 Sonuçlar**
-- [ ] Dev sonuç tablosu ve ROC eğrileri `raporlar/` altında
-- [ ] En iyi model kaydedildi
-- [ ] Seçilen öznitelik ve model gerekçesiyle `KARARLAR.md`'ye eklendi
+**2.7 Sonuçlar** — `degerlendirme/grafikler.py`, `araclar/ses_klasik_ozet.py`
+- [ ] Dev sonuç tablosu (`raporlar/metrikler/ses_klasik_ozet.csv`) ve ROC eğrileri (`raporlar/grafikler/ses_klasik_roc_*.png`)
+- [x] En iyi model kaydedildi (`modeller/ses_lfcc_svm.joblib`)
+- [x] Seçilen öznitelik ve model gerekçesiyle `KARARLAR.md`'ye eklendi (karar 12 ve 13)
+- [ ] Deney günlüğü, özet tablo ve grafikler commit'lenir
 - Eval kümesine hâlâ dokunulmaz
 
 **Faz 2 bitti sayılır:** Metrik testleri geçiyor; 8 kombinasyonun dev sonuçları tabloda; sessizlik deneyinin sonucu yazılmış; en iyi model kaydedilmiş.
@@ -292,8 +299,75 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 **Amaç:** İki tür sahte videoyu (yüz manipülasyonu ve tamamen üretilmiş) aynı tabloda toplamak; her videodan hem yüz kırpıntısı hem tam kare çıkarmak.
 
 **4.1 Veri edinimi** (Hafta 1'de, ses fazlarıyla paralel)
-- [ ] GenVideo-100K'nın içeriğine bakılır; birkaç üretici eğitim için, eğitimde görülmeyen birkaç üretici ve WildScrape test için seçilir. Gerçek videolar da aynı oranda alınır. Hedef: birkaç GB, en fazla ~10.000 video.
-- [ ] Deepfake-Eval-2024 için okul e-postasıyla başvuru yapılır
+
+*GenVideo-100K — seçilen dosyalar:*
+
+| Rol | Dosya | Boyut | Tür |
+|---|---|---|---|
+| Eğitim | `SVD.tar.gz` | 6,4 GB | fotoğraftan video |
+| Eğitim | `OpenSora.tar.gz` | 1,8 GB | metinden video |
+| Eğitim | `Latte.tar.gz` | 3,9 GB | metinden video |
+| Eğitim | `pika.tar.gz` | 5,9 GB | metinden video |
+| Test (görülmemiş üretici) | `SEINE.tar.gz` | 3,6 GB | fotoğraftan video |
+| Test (görülmemiş üretici) | `ZeroScope.tar.gz` | 2,4 GB | metinden video |
+| Gerçek videolar | `Real_part_aa` | 32,2 GB | gerçek (3 parçanın ilki) |
+
+- İndirilmeyenler: VideoCrafter (15,4 GB), SD (16,1 GB), DynamicCrafter (16,6 GB), I2VGEN_XL (3 parça, 64,8 GB), `Real_part_ab` ve `Real_part_ac`. Sayfadaki `git clone` komutu her şeyi (~280 GB) indirdiği için kullanılmaz.
+- Doğrudan indirme bağlantısı kalıbı (IDM veya tarayıcı):
+  `https://modelscope.cn/api/v1/datasets/cccnju/GenVideo-100K/repo?Revision=master&FilePath=<dosya adı>`
+- Arşivler OneDrive dışındaki bir klasöre indirilir ve orada açılır; açma sırasında geçici olarak ~100 GB boş yer gerekir. Yalnızca ayıklanan alt küme `veri/ham/genvideo/` altına taşınır.
+- `Real_part_aa`, tek bir arşivin bölünmüş ilk parçası. Açılırken sonda "beklenmedik dosya sonu" hatası verebilir; o ana kadar çıkan videolar sağlamdır.
+- Diskte yer kalmazsa Latte ve pika çıkarılır (sahte videolar ~14 GB'a düşer).
+
+*Adımlar:*
+- [x] Seçilen dosyaların indirilmesi başlatıldı (IDM, 2026-12-13)
+- [ ] Her arşiv açılmadan önce içeriğine bakılır: `tar -tzf <arşiv> | Select-Object -First 15` (klasör yapısı, dosya türü) ve `(tar -tzf <arşiv> | Measure-Object).Count` (~10.000 dosya beklenir)
+- [ ] Arşivler açılır: `tar -xzf <arşiv>` (gerçek videolar için `tar -xf Real_part_aa`)
+- [ ] Her üreticiden ve gerçek videolardan birkaç örneğin çözünürlüğü, süresi ve kare hızı not edilir (Özellikler → Ayrıntılar). Gerçek ve sahte arasında büyük fark varsa biçim tuzağı (Bölüm 6) için önlem ayıklama script'ine eklenir.
+- [ ] Üretici başına ~2.000 sahte, toplamda ~8.000–10.000 gerçek video seçilip `veri/ham/genvideo/` altına taşınır; kalan arşivler silinir
+*Deepfake-Eval-2024 — başvuru ve indirme:*
+
+- Sayfa: https://huggingface.co/datasets/nuriachandra/Deepfake-Eval-2024 (açıklamalar: https://github.com/nuriachandra/Deepfake-Eval-2024)
+- 2024'te sosyal medyada dolaşan ve elle etiketlenmiş gerçek/sahte medyadan oluşuyor: 45 saat video, 56,5 saat ses, 1.975 görüntü. Bize video ve ses kısmı lazım.
+- Erişim kapalı: Hugging Face hesabıyla giriş yapılıp form doldurulur, başvuru elle onaylanır. Onay süresi belli değil.
+- Kullanım koşulu: veri yalnızca tespit araştırması için; üretici model eğitmek yasak. Bizde yalnızca **test** için kullanılır, eğitime hiç girmez.
+
+Form alanları:
+
+| Alan | Yazılacak |
+|---|---|
+| Institutional email address | Okulun verdiği `.edu.tr` uzantılı e-posta (kişisel Gmail değil) |
+| Country | Turkey |
+| Specific date | Başvuru günü |
+| I want to use this model to | Aşağıdaki metin |
+| Link to a verifiable source | Proje reposu ve danışman hocanın akademik sayfası (aşağıda) |
+
+"I want to use this model to" metni:
+```
+Evaluate a deepfake detection system developed as a university course project, supervised by Assoc. Prof. Dr. Serkan Savaş. The dataset will be used only as a held-out test set to measure how well our audio and video detectors generalize to real-world deepfakes. It will not be used for training, redistribution, or developing generative models.
+```
+
+"Link" alanı:
+```
+https://github.com/yarenbektas27/ses-video-deepfake-tespiti (project repository)
+https://kariyer.kku.edu.tr/akademik/default.aspx?sicil=A-5566 (supervisor: Assoc. Prof. Dr. Serkan Savaş)
+```
+
+Başvurudan önce:
+- [x] Proje reposu public yapıldı
+- [x] Repo gizli sekmede, giriş yapmadan açılıyor
+- [x] Repo açıklaması ("About") yazıldı: `Yapay zekâ ile ses ve video deepfake tespiti — üniversite proje çalışması. (Audio and video deepfake detection — university project)`
+- [x] Repoda veri veya gizli bilgi olmadığı kontrol edildi
+
+Başvuru ve sonrası:
+- [x] Form gönderildi (2026-12-13)
+- [ ] Onay e-postası bekleniyor; arada başka işlere devam ediliyor
+- [ ] Onay gelince dosya listesine bakılır: video ve ses dosyalarının boyutu, etiket dosyasının biçimi
+- [ ] Video ve ses kısmı OneDrive dışına indirilir, `veri/ham/deepfake_eval_2024/` altına taşınır; etiket dosyası tabloya çevrilir (4.2)
+- [ ] Ses kısmı Faz 3'te In-the-Wild'ın yanında ikinci gerçek dünya testi olarak kullanılır
+- Faz 6'ya kadar onay gelmezse bu veri plandan çıkarılır; gerçek dünya testi kendi topladığımız kümeyle yapılır
+
+*Diğer:*
 - [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3)
 - [ ] `veri_kontrol.py`'ye yeni klasörlerin dosya sayıları eklenir
 
@@ -364,7 +438,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 **Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
 
 ### Faz 6 — Analiz
-- Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri, WildScrape, kendi gerçek dünya kümemiz, (varsa) Deepfake-Eval-2024; ses için ASVspoof eval ve In-the-Wild
+- Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri (SEINE, ZeroScope), kendi gerçek dünya kümemiz, (varsa) Deepfake-Eval-2024; ses için ASVspoof eval ve In-the-Wild
 - Saldırı / üretici bazında EER; aynı dağılımdan gerçek dünyaya geçişte ne kadar düşüş olduğu
 - En emin yanlış tahminlerin tek tek incelenmesi: model neye bakıp yanıldı?
 - Isı haritası: karenin hangi bölgesinin kararı etkilediği (kareyi parça parça kapatıp skora bakma yöntemi)

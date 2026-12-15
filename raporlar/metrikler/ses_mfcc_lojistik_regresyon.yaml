@@ -1,0 +1,31 @@
+tarih: 2026-12-15 01:17
+oznitelik_klasoru: mfcc
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+egitim_suresi_sn: 0.2
+dev_metrikleri:
+  auc: 0.8467357486175724
+  eer: 0.23927474442621297
+  eer_esigi: 0.5805710554122925
+  esik: 0.5
+  dogruluk: 0.7885203670906457
+  dengeli_dogruluk: 0.7450426162847353
+  f1: 0.8715905758138626
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: true
+    sessizlik_esigi_db: 40
+  oznitelik:
+    tur: mfcc
+    katsayi_sayisi: 20
+    filtre_sayisi: 40
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+    delta: true

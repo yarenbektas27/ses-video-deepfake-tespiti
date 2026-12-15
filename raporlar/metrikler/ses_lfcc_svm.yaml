@@ -1,0 +1,31 @@
+tarih: 2026-12-15 01:17
+oznitelik_klasoru: lfcc
+model: svm
+model_parametreleri:
+  C: 1.0
+  kernel: rbf
+egitim_suresi_sn: 5.8
+dev_metrikleri:
+  auc: 0.9955722042066806
+  eer: 0.031351619061137766
+  eer_esigi: 0.5400070589645272
+  esik: 0.5
+  dogruluk: 0.9774190951537595
+  dengeli_dogruluk: 0.9665624530014043
+  f1: 0.9873280477061733
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: true
+    sessizlik_esigi_db: 40
+  oznitelik:
+    tur: lfcc
+    katsayi_sayisi: 20
+    filtre_sayisi: 40
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+    delta: true
