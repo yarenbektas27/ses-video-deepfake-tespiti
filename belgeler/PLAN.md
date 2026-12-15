@@ -5,8 +5,10 @@
 Verilen bir ses kaydı veya video için `P(sahte)` olasılığı üreten ikili sınıflandırma sistemi.
 
 - **Ses:** TTS ve ses dönüştürme (VC) ile üretilmiş sahte konuşma
-- **Video:** Yüz değiştirme (face-swap) tipi deepfake'ler
-- Her modalite için önce klasik ML, sonra derin öğrenme; ardından karşılaştırma ve genelleme testi
+- **Video:** İki tür sahte video
+  - **Yüz manipülasyonu:** yüz değiştirme (face-swap) ve dudak senkronu gibi, gerçek bir videonun üzerinde oynanmış olanlar
+  - **Tamamen üretilmiş video:** bir metinden veya tek bir fotoğraftan yapay zekâyla baştan üretilmiş olanlar (ör. internette bir siyasetçiye halay çektirilen videolar)
+- Hedef, en yüksek doğruluğu kovalamak değil; modelin neye bakarak karar verdiğini ve nerede neden yanıldığını anlamak. Buna rağmen gerçek dünya videolarında makul bir başarı beklenir (Bölüm 7).
 
 **Etiket sözleşmesi (her yerde aynı):** `0 = gerçek`, `1 = sahte`. Bütün skorlar `P(sahte)` anlamına gelir.
 
@@ -28,21 +30,29 @@ proje1_deepfake/
 │   ├── ses_klasik.yaml
 │   ├── ses_cnn.yaml
 │   ├── video_veri.yaml
-│   ├── video_klasik.yaml
-│   └── video_cnn.yaml
+│   ├── video_klasik.yaml         # FFT + klasik ML
+│   ├── video_clip.yaml           # CLIP öznitelikleri + başlıklar
+│   └── video_cnn.yaml            # EfficientNet karşılaştırması (zaman kalırsa)
 │
 ├── araclar/                      # terminalden çalıştırılan script'ler
 │   ├── pytorch_gpu_kontrol.py
+│   ├── veri_kontrol.py
 │   ├── ses_hazirla.py
-│   ├── video_hazirla.py
-│   ├── oznitelik_cikar.py
+│   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
+│   ├── oznitelik_cikar.py        # ses öznitelikleri
+│   ├── video_oznitelik_cikar.py  # CLIP ve FFT öznitelikleri
 │   ├── egit.py
 │   ├── degerlendir.py
 │   └── tahmin_et.py
 │
 ├── veri/                         # git'e girmez (bolumler/ hariç)
 │   ├── ham/                      # indirilen orijinal veri, dokunulmaz
-│   ├── ara/                      # metadata tabloları, yüz kırpıntıları
+│   │   ├── asvspoof2019/
+│   │   ├── in_the_wild/
+│   │   ├── celebdf_v2/
+│   │   ├── genvideo/             # tamamen üretilmiş videolar (GenVideo-100K'dan alt küme)
+│   │   └── gercek_dunya/         # kendi topladığımız test videoları
+│   ├── ara/                      # metadata tabloları, kareler, yüz kırpıntıları
 │   ├── islenmis/                 # modele girecek son hali
 │   └── bolumler/                 # train/val/test listeleri (git'te tutulur)
 │
@@ -50,7 +60,8 @@ proje1_deepfake/
 │   ├── 01_ses_kesif.ipynb
 │   ├── 02_ses_sessizlik_analizi.ipynb
 │   ├── 03_video_kesif.ipynb
-│   └── 04_yuz_kontrol.ipynb
+│   ├── 04_yuz_kontrol.ipynb
+│   └── 05_video_frekans_analizi.ipynb   # GAN ve üretici izleri
 │
 ├── kaynak/
 │   └── deepfake_tespit/          # asıl kodun paketi
@@ -66,20 +77,23 @@ proje1_deepfake/
 │       │       ├── tablo.py
 │       │       ├── kareler.py    # kare örnekleme
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
-│       │       └── veri_kumesi.py
+│       │       ├── sbi.py        # Self-Blended Images: gerçek yüzden sahte örnek üretme
+│       │       └── bozulmalar.py # sıkıştırma, bulanıklık, yeniden boyutlandırma
 │       ├── oznitelikler/
 │       │   ├── ses_oznitelik.py  # MFCC, LFCC, spektrogram
-│       │   └── video_oznitelik.py
+│       │   ├── video_oznitelik.py  # FFT spektrumu
+│       │   └── clip_oznitelik.py   # CLIP görüntü öznitelikleri
 │       ├── mimariler/
-│       │   ├── klasik.py         # SVM, XGBoost vb.
+│       │   ├── klasik.py         # SVM, XGBoost vb. (ses ve video ortak)
 │       │   ├── ses_cnn.py
-│       │   └── video_cnn.py
+│       │   ├── video_baslik.py   # CLIP üzerindeki küçük sınıflandırıcı başlıklar
+│       │   └── video_cnn.py      # EfficientNet-B0 (zaman kalırsa)
 │       ├── egitim/
 │       │   ├── egitici.py
 │       │   └── erken_durdurma.py
 │       ├── degerlendirme/
 │       │   ├── metrikler.py      # AUC, EER
-│       │   ├── birlestirme.py    # kare skorları → video skoru
+│       │   ├── birlestirme.py    # kare skorları → video skoru, iki dal → son skor
 │       │   └── grafikler.py
 │       ├── tahmin/
 │       │   └── tahminci.py
@@ -118,12 +132,19 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 
 | Rol | Ses | Video |
 |---|---|---|
-| Ana (eğitim + test) | ASVspoof 2019 LA — serbest, Edinburgh DataShare veya Zenodo | Celeb-DF v2 — form ile, bağlantılar form gönderilince geliyor |
-| Genelleme testi | In-the-Wild — serbest, Hugging Face | FaceForensics++ c23 — form ile, opsiyonel |
+| Eğitim — yüz manipülasyonu | ASVspoof 2019 LA (train) | Celeb-DF v2 (train) + SBI ile gerçek yüzlerden üretilen sahteler |
+| Eğitim — tamamen üretilmiş | — | GenVideo-100K'dan seçilen birkaç üretici + gerçek videolar |
+| Test — aynı dağılım | ASVspoof 2019 LA (eval) | Celeb-DF v2 resmi test listesi |
+| Test — görülmemiş yöntem | ASVspoof eval'deki A07–A19 | GenVideo'da eğitimde kullanılmayan üreticiler |
+| Test — gerçek dünya | In-the-Wild | Kendi gerçek dünya test kümemiz; Deepfake-Eval-2024 (erişim onaylanırsa) |
 
 - ASVspoof 2019 LA: resmi train/dev/eval bölünmesi var; eval'de eğitimde görülmemiş saldırılar (A07–A19). Train'de 2.580 gerçek / 22.800 sahte.
 - Celeb-DF v2: 590 Celeb-real + 300 YouTube-real gerçek, 5.639 sahte video; resmi test listesi var.
 - In-the-Wild: 31.779 kayıt, 54 konuşmacı (meta dosyasına göre), %63 gerçek / %37 sahte; yalnızca test için kullanılır.
+- **GenVideo-100K:** GenVideo veri setinin hafif sürümü; her sahte kategorisinden 10.000 örnek. Üretilmiş videolar ModelScope'ta. Tamamının indirilmesine gerek yok; 4.1'de alt kümenin içeriğine bakılıp birkaç üretici seçilir. Test kısmındaki internetten toplanmış üretilmiş videolar (WildScrape) gerçek dünyaya en yakın parça.
+- **Kendi gerçek dünya test kümemiz:** İnternetten toplanan 60–100 kısa video; yaklaşık yarısı gerçek, yarısı sahte. Sahte olduğu kesin olanlar seçilir (yapımcısının "yapay zekâ" diye işaretlediği veya Teyit.org gibi doğrulama sitelerinin sahte dediği videolar). Her videonun kaynağı ve etiket gerekçesi tabloya yazılır. Eğitimde asla kullanılmaz.
+- **Deepfake-Eval-2024:** 2024'te sosyal medyada dolaşan gerçek deepfake'lerden oluşuyor. Hugging Face'te kurumsal e-posta ile başvuruyla açılıyor; okul e-postasıyla hemen başvurulur. Onay gelmezse plan bunsuz da yürür.
+- FaceForensics++: form gönderildi, onay gelirse yüz eğitim verisine eklenir; gelmezse yok sayılır.
 - Eval/test kümeleri sadece en sonda, bir kez kullanılır.
 
 ## 4. Kütüphaneler
@@ -131,11 +152,13 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 | Amaç | Kütüphane |
 |---|---|
 | Derin öğrenme | `torch`, `torchvision` (CUDA 13.2), `timm` |
+| CLIP omurgası | `open_clip_torch` |
 | Klasik ML | `scikit-learn`, `xgboost` |
 | Ses | `librosa`, `soundfile` |
 | Video / görüntü | `opencv-python` |
-| Veri / ayar | `numpy`, `pandas`, `pyyaml` |
+| Veri / ayar | `numpy`, `pandas`, `pyyaml`, `joblib` |
 | Görselleştirme | `matplotlib`, `tensorboard` |
+| Demo | `gradio` |
 | Test | `pytest` |
 
 Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle eklenir. Sürümler `pip freeze | Select-String "^paket=="` ile ekranda görülüp kopyalanır; `pip freeze > requirements.txt` kullanılmaz (CUDA adresini kaybeder ve PowerShell dosyayı UTF-16 yazar).
@@ -146,13 +169,24 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 
 | Faz | İçerik | Süre |
 |---|---|---|
-| **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ~1 hafta |
-| **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ~1 hafta |
-| **3** | Ses CNN, In-the-Wild ile genelleme testi | 1–2 hafta |
-| **4** | Video veri hattı: kare örnekleme, yüz kırpma, kimlik bazlı split | 1–2 hafta |
-| **5** | Video modelleri: FFT baseline, EfficientNet-B0, video düzeyinde skor | ~2 hafta |
-| **6** | Ablasyonlar ve hata analizi | ~1 hafta |
-| **7** | Demo ve rapor | ~1 hafta |
+| **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ✓ |
+| **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ~4 gün |
+| **3** | Ses CNN, In-the-Wild ile genelleme testi | ~5 gün |
+| **4** | Video veri hattı: indirme, tablolar, kareler, yüzler, bölme, gerçek dünya test kümesi | ~1 hafta |
+| **5** | Video modelleri: FFT baseline, CLIP + iki dal, SBI, birleştirme | ~1 hafta |
+| **6** | Analiz: genelleme, hata analizi, ablasyonlar | ~4 gün |
+| **7** | Demo ve rapor | ~3 gün |
+
+**Takvim (yaklaşık bir ay):**
+
+| Hafta | Ses | Video |
+|---|---|---|
+| 1 | Faz 2'yi bitir (2.4–2.7) | İndirmeleri başlat, Deepfake-Eval başvurusu, gerçek dünya videolarını toplamaya başla |
+| 2 | Faz 3 | Faz 4 |
+| 3 | — | Faz 5 |
+| 4 | Faz 6 (ses kısmı) | Faz 6 (video kısmı), Faz 7 |
+
+Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla paralel yürür; indirme beklenirken boş durulmaz.
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
 
@@ -198,7 +232,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 
 **Amaç:** İlk çalışan modeli elde etmek. Ses dosyalarından öznitelik çıkarılır, klasik ML modelleri eğitilir ve dev kümesinde EER ile değerlendirilir.
 
-**Kurulacak paketler:** `xgboost`, `pytest` (scikit-learn 1.5'te kuruldu). Her biri sürümüyle `requirements.txt`'ye eklenir.
+**Kurulacak paketler:** `xgboost`, `pytest`, `joblib` (scikit-learn 1.5'te kuruldu). Her biri sürümüyle `requirements.txt`'ye eklenir.
 
 **2.1 Ayar dosyaları** — `ayarlar/ses_veri.yaml`, `ayarlar/ses_klasik.yaml`, `ayar.py`
 - [ ] `ses_veri.yaml`: örnekleme hızı (16 kHz), kesit süresi (4 sn), uzatma yöntemi (tekrar), sessizlik kırpma (açık, 40 dB) — `KARARLAR.md` 7–9
@@ -231,6 +265,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 - [ ] `model_olustur`: `StandardScaler` + model içeren pipeline; lojistik regresyon, SVM, Random Forest, XGBoost
 - [ ] Sınıf dengesizliği için sınıf ağırlıkları (XGBoost'ta `scale_pos_weight`)
 - [ ] Script: train kümesinde eğitir, dev kümesinde değerlendirir; modeli `modeller/` altına, metrikleri ve kullanılan ayar dosyasının kopyasını `raporlar/metrikler/` altına kaydeder
+- `klasik.py` video tarafında da kullanılacak (FFT ve CLIP öznitelikleri), bu yüzden sese özgü bir şey içermez
 
 **2.6 Deneyler**
 - [ ] 2 öznitelik (MFCC, LFCC) × 4 model karşılaştırması
@@ -250,35 +285,115 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 - `egitici.py`: ses ve video için ortak eğitim döngüsü, AMP, erken durdurma, checkpoint
 - Sessizlik kırpma açık/kapalı karşılaştırması
 - ASVspoof'ta eğit → In-the-Wild'da test; uzun In-the-Wild kayıtları kayan pencerelerle de değerlendirilir (`KARARLAR.md` 10)
+- Eval'de saldırı bazında EER; A07'ye ayrıca bakılır (GAN kullanan tek saldırı, Bölüm 7)
 
 ### Faz 4 — Video veri hattı
-- `tablo.py`: dosya adından kimlik çıkarma; resmi test listesi
-- `kareler.py`: video başına 16 eşit aralıklı kare (OpenCV BGR→RGB'ye dikkat)
-- `yuzler.py`: yüz tespiti (OpenCV YuNet), 1.3× margin, 224×224 kırpma
-- `bolme.py`: kimlik bazlı train/val; sonuç `veri/bolumler/`'e
-- Doğrulama: rastgele 50 kırpıntı gözle kontrol
+
+**Amaç:** İki tür sahte videoyu (yüz manipülasyonu ve tamamen üretilmiş) aynı tabloda toplamak; her videodan hem yüz kırpıntısı hem tam kare çıkarmak.
+
+**4.1 Veri edinimi** (Hafta 1'de, ses fazlarıyla paralel)
+- [ ] GenVideo-100K'nın içeriğine bakılır; birkaç üretici eğitim için, eğitimde görülmeyen birkaç üretici ve WildScrape test için seçilir. Gerçek videolar da aynı oranda alınır. Hedef: birkaç GB, en fazla ~10.000 video.
+- [ ] Deepfake-Eval-2024 için okul e-postasıyla başvuru yapılır
+- [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3)
+- [ ] `veri_kontrol.py`'ye yeni klasörlerin dosya sayıları eklenir
+
+**4.2 Tablolar** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
+- [ ] Bütün video kaynakları ses tablolarıyla aynı mantıkta tek bir sütun düzenine çevrilir: dosya kimliği, yol, kimlik (kişi veya kaynak), üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti
+- [ ] Celeb-DF'de kimlik dosya adından çıkarılır (`id0_id16_0000.mp4` gibi), resmi test listesi okunur
+
+**4.3 Kare örnekleme** — `veri_isleme/video/kareler.py`
+- [ ] Video başına 16 eşit aralıklı kare (OpenCV BGR→RGB'ye dikkat)
+- [ ] Bütün kaynaklarda aynı işlem: kısa kenar 224'e yeniden boyutlandırma, ortadan 224×224 kırpma, aynı JPEG kalitesiyle kaydetme (çözünürlük ve sıkıştırma kısayolunu kapatmak için, Bölüm 6)
+
+**4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
+- [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma
+- [ ] Yüz bulunamayan kareler tabloya işaretlenir; yüzü olmayan video yalnızca tam kare dalıyla değerlendirilir
+- [ ] `defterler/04_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
+
+**4.5 Bölme** — `veri_isleme/bolme.py`
+- [ ] Celeb-DF: kimlik bazlı train/val (aynı kişi iki tarafta olamaz)
+- [ ] GenVideo: üretici bazlı; test üreticileri eğitimde hiç görülmez
+- [ ] Listeler `veri/bolumler/` altına yazılır
+
+**4.6 Keşif** — `defterler/03_video_kesif.ipynb`, `05_video_frekans_analizi.ipynb`
+- [ ] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü)
+- [ ] Filigran kontrolü: üretilmiş videolarda üretici logosu varsa model logoyu öğrenebilir
+- [ ] Gerçek ve sahte karelerin ortalama frekans spektrumu: GAN'ların ve yukarı örneklemenin bıraktığı izler, Celeb-DF ve GenVideo için ayrı ayrı
+
+**Faz 4 bitti sayılır:** Tablo tamam ve eksik dosya 0; her video için 16 tam kare ve (varsa) yüz kırpıntıları hazır; bölmeler yazılmış; frekans analizi grafikleri var; gerçek dünya test kümesinde en az 40 video toplanmış.
 
 ### Faz 5 — Video modelleri
-- `video_oznitelik.py`: FFT azimutal ortalama spektrum + LogReg/SVM
-- `video_cnn.py`: EfficientNet-B0 (timm, ImageNet ön-eğitimli). 4 GB VRAM için AMP açık, batch 16'dan başla
-- `birlestirme.py`: kare skorları → video skoru (mean / median / max / topk)
-- Bellek yetmezse: önce batch, sonra çözünürlük düşürülür; olmazsa Colab
+
+**Amaç:** Tek bir CLIP omurgası üzerinde iki dallı bir tespit sistemi kurmak ve basit bir baseline'la karşılaştırmak.
+
+```
+video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─► yüz başlığı ──┐
+                    │                                              ├─► son skor P(sahte)
+                    └─► tam kareler ───────► CLIP ─► kare başlığı ─┘
+```
+
+**5.1 FFT baseline** — `oznitelikler/video_oznitelik.py`
+- [ ] Karelerin azimutal ortalama frekans spektrumu + Faz 2'deki klasik modeller (`klasik.py`)
+- Basit bir yöntemin nereye kadar gidebildiğini gösterir; 4.6'daki frekans analiziyle bağlantılı
+
+**5.2 CLIP öznitelikleri** — `oznitelikler/clip_oznitelik.py`, `araclar/video_oznitelik_cikar.py`
+- [ ] CLIP ViT-B/16 (dondurulmuş) ile her yüz kırpıntısı ve her tam kare için 512 boyutlu vektör çıkarılır ve `.npy` olarak kaydedilir
+- Omurga eğitilmediği için bu iş yerelde, 4 GB VRAM'le yapılır; sonraki eğitimler saniyeler/dakikalar sürer
+- [ ] Bozulmalı kopyalar da çıkarılır (`bozulmalar.py`): JPEG sıkıştırma, bulanıklık, küçültüp büyütme — sosyal medya videolarının hâlini taklit etmek için
+
+**5.3 SBI** — `veri_isleme/video/sbi.py`
+- [ ] Celeb-DF'deki gerçek yüzlerden Self-Blended Images ile ek sahte örnekler üretilir ve onların da CLIP öznitelikleri çıkarılır
+- Model belirli bir deepfake yazılımının izini değil, "yüzün çevresindeki birleşme sınırını" öğrensin diye
+
+**5.4 Başlıklar** — `mimariler/video_baslik.py`
+- [ ] Yüz başlığı: yüz öznitelikleri üzerinde lojistik regresyon, sonra küçük bir MLP
+- [ ] Kare başlığı: tam kare öznitelikleri üzerinde aynısı
+- [ ] Her deney val kümesinde EER/AUC ile ölçülür, `deney_gunlugu.md`'ye yazılır
+
+**5.5 Birleştirme** — `degerlendirme/birlestirme.py`
+- [ ] Kare skorları → video skoru (ortalama / medyan / en yüksek / en yüksek k tanesinin ortalaması)
+- [ ] İki dal → son skor: iki skorun büyüğü ve val kümesinde eğitilen küçük bir lojistik regresyon karşılaştırılır
+- [ ] Yüz bulunamayan videoda yalnızca kare dalı kullanılır
+
+**5.6 İnce ayar (Colab, zaman kalırsa)**
+- [ ] CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD yaklaşımı); dondurulmuş sonuçla karşılaştırılır
+
+**5.7 EfficientNet karşılaştırması (zaman kalırsa)**
+- [ ] Yüz kırpıntılarında EfficientNet-B0; "standart yöntem kendi veri setinde iyi, başka veride düşüyor" farkını göstermek için
+
+**Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
 
 ### Faz 6 — Analiz
-- Saldırı tipine göre EER, cross-dataset düşüşü, en emin yanlış tahminlerin incelenmesi
-- Ablasyonlar: öznitelik tipi, sessizlik, kare sayısı, augmentasyon
+- Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri, WildScrape, kendi gerçek dünya kümemiz, (varsa) Deepfake-Eval-2024; ses için ASVspoof eval ve In-the-Wild
+- Saldırı / üretici bazında EER; aynı dağılımdan gerçek dünyaya geçişte ne kadar düşüş olduğu
+- En emin yanlış tahminlerin tek tek incelenmesi: model neye bakıp yanıldı?
+- Isı haritası: karenin hangi bölgesinin kararı etkilediği (kareyi parça parça kapatıp skora bakma yöntemi)
+- Ablasyonlar: yüz dalı / kare dalı / ikisi birlikte, SBI var/yok, bozulmalı veri var/yok, kare sayısı; ses için öznitelik tipi ve sessizlik
 
 ### Faz 7 — Demo ve rapor
-- Gradio arayüzü (`tahmin/tahminci.py` üzerinden)
-- Rapor: giriş, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
+- Gradio arayüzü (`tahmin/tahminci.py` üzerinden): video yüklenir → son karar ve `P(sahte)`, iki dalın ayrı skorları, en şüpheli 3 kare ve ısı haritaları. Ses için aynı arayüzde ikinci sekme.
+- Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
 
 ---
 
 ## 6. Kritik noktalar
-- **Sızıntı:** Aynı videonun kareleri, aynı kişinin videoları veya aynı konuşmacının kayıtları hem train'de hem test'te olamaz.
+- **Sızıntı:** Aynı videonun kareleri, aynı kişinin videoları veya aynı konuşmacının kayıtları hem train'de hem test'te olamaz. GenVideo'da test üreticileri eğitimde görülmez.
 - **Sessizlik tuzağı:** ASVspoof 2019 LA'da baştaki sessizliğin süresi sınıfla ilişkili; model konuşma yerine sessizliği öğrenebilir (Müller vd., 2021).
+- **Videodaki karşılığı — biçim tuzağı:** GenVideo'da gerçek ve sahte videolar farklı kaynaklardan geliyor; çözünürlük, FPS, süre, sıkıştırma ve filigran sınıfla ilişkili olabilir. Model sahteliği değil bunları öğrenebilir. Çözüm: bütün videoları aynı boyuta ve aynı sıkıştırmaya getirmek, 4.6'da bu farkları ölçmek, filigranlı videoları ayıklamak.
+- **Yüzü olmayan videolar:** Tamamen üretilmiş videolarda yüz küçük, yan dönük veya hiç olmayabilir; bu yüzden tam kare dalı var.
 - **Dengesizlik:** ASVspoof ~1:9, Celeb-DF ~1:6 (gerçek:sahte). Accuracy tek başına yanıltıcı; AUC ve EER esas alınır.
-- **4 GB VRAM:** Ses tarafı rahat; video CNN'de AMP zorunlu.
+- **4 GB VRAM:** Ses tarafı rahat. Video tarafında omurga dondurulduğu için öznitelik çıkarma yerelde yapılır; omurganın eğitilmesi gerekirse Colab.
+- **Yeni üreticiler:** Elimizdeki eğitim verisi 2023–2024 üreticilerinden. Bugün internette dolaşan videolar daha yeni araçlarla yapılıyor; gerçek dünya kümesindeki başarı bu yüzden düşük çıkabilir. Bu bir sınırlılık olarak raporlanır ve hangi videolarda neden yanıldığı incelenir.
+
+## 7. Hoca görüşmesinden çıkan hedefler
+
+| Hocanın söylediği | Plandaki karşılığı |
+|---|---|
+| "Generator ve discriminator birbirleriyle yarış halinde eğitiliyor." | Tespit modelimiz kavram olarak bir discriminator'dır; farkı, karşısında birlikte eğitilen bir generator olmaması. Projede GAN eğitilmiyor ama GAN'ın izleri inceleniyor: ses tarafında A07 saldırısı GAN kullanıyor (Faz 3'te ayrıca bakılır), video tarafında GAN ve yukarı örneklemenin frekans izleri 4.6'da gösteriliyor. Raporda GAN'dan bugünkü difüzyon modellerine geçiş ve bunun tespit için anlamı anlatılır. |
+| "Benim derdim %95 doğruluktan ziyade anlaman." | Kısayol analizleri (sessizlik, video biçim tuzağı), ısı haritaları, en emin yanlışların incelenmesi ve ablasyonlar planın parçası. Sonuçlar dürüstçe, düştüğü yerle birlikte raporlanır. |
+| "İnternetteki videoyu yüklediğimde fake mi değil mi söylesin." | Tamamen üretilmiş videolar için kare dalı ve GenVideo verisi; sosyal medya bozulmalarıyla eğitim; kendi gerçek dünya test kümemiz; Gradio demosu. |
+
+**Beklenen sonuçlar (kaba tahmin):** Celeb-DF testinde AUC 0,85–0,95; GenVideo'nun görülmemiş üreticilerinde 0,75–0,90; kendi gerçek dünya kümemizde 0,65–0,80.
 
 ## Kaynaklar
 - Wang vd., *ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech*, 2020.
@@ -286,5 +401,13 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 - Müller vd., *Speech is Silver, Silence is Golden: What do ASVspoof-trained Models Really Learn?*, 2021.
 - Li vd., *Celeb-DF: A Large-scale Challenging Dataset for DeepFake Forensics*, CVPR 2020.
 - Rössler vd., *FaceForensics++: Learning to Detect Manipulated Facial Images*, ICCV 2019.
+- Goodfellow vd., *Generative Adversarial Nets*, NeurIPS 2014.
 - Durall vd., *Unmasking DeepFakes with simple Features*, 2020.
-- Tan & Le, *EfficientNet: Rethinking Model Scaling for CNNs*, ICML 2019.
+- Radford vd., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML 2021.
+- Ojha vd., *Towards Universal Fake Image Detectors that Generalize Across Generative Models*, CVPR 2023.
+- Shiohara ve Yamasaki, *Detecting Deepfakes with Self-Blended Images*, CVPR 2022.
+- Yermakov vd., *Deepfake Detection that Generalizes Across Benchmarks* (GenD), 2025.
+- Kundu vd., *Towards a Universal Synthetic Video Detector: From Face or Background Manipulations to Fully AI-Generated Content* (UNITE), CVPR 2025.
+- Chen vd., *DeMamba: AI-Generated Video Detection on Million-Scale GenVideo Benchmark*, 2024.
+- Chandra vd., *Deepfake-Eval-2024: A Multi-Modal In-the-Wild Benchmark of Deepfakes Circulated in 2024*, 2025.
+- Tan ve Le, *EfficientNet: Rethinking Model Scaling for CNNs*, ICML 2019.
