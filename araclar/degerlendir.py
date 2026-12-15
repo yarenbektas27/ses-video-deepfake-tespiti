@@ -3,6 +3,7 @@
 Kullanım (proje kökünden):
     python araclar/degerlendir.py --deneme     (kod çalışıyor mu diye dev'in küçük bir parçasında)
     python araclar/degerlendir.py              (asıl test; sonuçlar raporlanır)
+    python araclar/degerlendir.py --itw-yarisi test    (In-the-Wild'ın yalnızca test yarısı)
 
 --deneme seçeneği eval ve In-the-Wild yerine dev kümesini kullanır. Böylece kodu denerken test
 kümelerine bakılmamış olur (KARARLAR.md 3).
@@ -20,6 +21,7 @@ from joblib import Parallel, delayed
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import (
+    BOLUM_KLASORU,
     ETIKET_GERCEK,
     ISLENMIS_VERI_KLASORU,
     MODEL_KLASORU,
@@ -50,6 +52,12 @@ SKOR_KLASORU = METRIK_KLASORU / "genelleme_skorlari"
 # Test edilecek modeller. Klasik modellerin öznitelik klasörü, ön işleme ve öznitelik ayarlarının
 # okunacağı yeri gösterir.
 MODELLER = [
+    {"ad": "lr_kirpma_acik", "tur": "klasik", "dosya": "ses_lfcc_lojistik_regresyon.joblib",
+     "oznitelik_klasoru": "lfcc"},
+    {"ad": "rf_kirpma_acik", "tur": "klasik", "dosya": "ses_lfcc_random_forest.joblib",
+     "oznitelik_klasoru": "lfcc"},
+    {"ad": "xgb_kirpma_acik", "tur": "klasik", "dosya": "ses_lfcc_xgboost.joblib",
+     "oznitelik_klasoru": "lfcc"},
     {"ad": "svm_kirpma_acik", "tur": "klasik", "dosya": "ses_lfcc_svm.joblib",
      "oznitelik_klasoru": "lfcc"},
     {"ad": "svm_kirpma_kapali", "tur": "klasik", "dosya": "ses_lfcc_sessizlik_kapali_svm.joblib",
@@ -76,14 +84,23 @@ def secenekleri_oku():
     ayrastirici = argparse.ArgumentParser(description="Ses modellerini test kümelerinde ölçer.")
     ayrastirici.add_argument("--deneme", action="store_true",
                              help="Test kümeleri yerine dev'in küçük bir parçasını kullanır.")
+    ayrastirici.add_argument("--itw-yarisi", choices=["gelistirme", "test"],
+                             help="In-the-Wild'ın yalnızca bu yarısını kullanır (itw_bol.py).")
     return ayrastirici.parse_args()
 
 
 # Testin tablosunu okur. Tablodaki "satir" sütunu, kaydedilmiş öznitelik matrisindeki satır
 # numarasıdır; alt küme alındığında da doğru satırlar okunabilsin diye tutulur.
-def test_tablosu(veri_seti, bolum, deneme):
+def test_tablosu(veri_seti, bolum, deneme, itw_yarisi=None):
     tablo = tablo_oku(veri_seti, bolum)
     tablo["satir"] = np.arange(len(tablo))
+    if itw_yarisi and veri_seti == "in_the_wild":
+        liste_yolu = BOLUM_KLASORU / ("in_the_wild_" + itw_yarisi + ".csv")
+        if not liste_yolu.exists():
+            raise FileNotFoundError("Bölme listesi bulunamadı: " + str(liste_yolu)
+                                    + ". Önce araclar/itw_bol.py çalıştırılmalı.")
+        secilenler = set(pd.read_csv(liste_yolu)["dosya_id"])
+        tablo = tablo[tablo["dosya_id"].isin(secilenler)].reset_index(drop=True)
     if deneme:
         oran = DENEME_ORNEK_SAYISI / len(tablo)
         parcalar = [grup.sample(frac=oran, random_state=TOHUM)
@@ -170,6 +187,8 @@ def main():
     secenekler = secenekleri_oku()
     cihaz = cihaz_sec()
     ek = "_deneme" if secenekler.deneme else ""
+    if secenekler.itw_yarisi:
+        ek = ek + "_itw_" + secenekler.itw_yarisi
     SKOR_KLASORU.mkdir(parents=True, exist_ok=True)
     if secenekler.deneme:
         print("Deneme: test kümeleri yerine dev'den", DENEME_ORNEK_SAYISI, "kayıt kullanılıyor.")
@@ -179,7 +198,7 @@ def main():
     for test_adi, veri_seti, bolum, pencereli in TESTLER:
         if secenekler.deneme:
             veri_seti, bolum = "asvspoof2019", "dev"
-        tablo = test_tablosu(veri_seti, bolum, secenekler.deneme)
+        tablo = test_tablosu(veri_seti, bolum, secenekler.deneme, secenekler.itw_yarisi)
         etiketler = tablo["etiket"].to_numpy()
         np.save(SKOR_KLASORU / (test_adi + ek + "_etiketler.npy"), etiketler)
 

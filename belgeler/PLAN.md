@@ -389,17 +389,31 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Kurulacak paketler:** Colab'de `transformers` (XLS-R için); yerelde de demo için kurulacak (3B.8). Colab'de PyTorch, Colab'in kendi sürümü kalır; `requirements.txt`'deki `torch==...+cu132` satırı orada kurulmaz.
 
-**3B.1 In-the-Wild'ı konuşmacıya göre bölme** — `veri_isleme/bolme.py`, `araclar/itw_bol.py` (yerel)
-- [ ] `konusmaci_bazli_bol`: konuşmacıları iki gruba ayırır. Aynı kişi iki tarafta olamaz. İki tarafın kayıt sayısı ve gerçek/sahte oranı dengelenir (en kalabalık konuşmacıdan başlayıp hangi taraf eksikse ona ekleyerek). Tohum sabit.
-- [ ] Obama (3.636 kayıt) gibi büyük konuşmacılar yüzünden tam eşitlik olmayabilir; sapma %5'i geçmemeli
-- [ ] Çıktı: `veri/bolumler/in_the_wild_gelistirme.csv` ve `in_the_wild_test.csv` (dosya kimliği, konuşmacı, etiket). Git'e girer.
-- [ ] `testler/test_bolme.py`: konuşmacı çakışması yok, oranlar dengeli, aynı tohumla aynı sonuç
-- Doğrulama: iki yarının konuşmacı sayısı, kayıt sayısı ve gerçek oranı ekrana yazılır
+**3B.1 In-the-Wild'ı konuşmacıya göre bölme ✓** — `veri_isleme/bolme.py`, `araclar/itw_bol.py` (yerel)
+- [x] `konusmaci_bazli_bol`: konuşmacıları iki gruba ayırır. Aynı kişi iki tarafta olamaz. İki tarafın kayıt sayısı ve gerçek/sahte oranı dengelenir (en kalabalık konuşmacıdan başlayıp hangi taraf eksikse ona ekleyerek). Tohum sabit.
+- [x] Obama (3.636 kayıt) gibi büyük konuşmacılar yüzünden tam eşitlik olmayabilir; sapma %5'i geçmemeli
+- [x] Çıktı: `veri/bolumler/in_the_wild_gelistirme.csv` ve `in_the_wild_test.csv` (dosya kimliği, konuşmacı, etiket). Git'e girer.
+- [x] `testler/test_bolme.py`: konuşmacı çakışması yok, oranlar dengeli, aynı tohumla aynı sonuç
+- Sonuç: geliştirme 28 konuşmacı, 15.885 kayıt (%50,0), gerçek oranı %62,6; test 26 konuşmacı, 15.894 kayıt (%50,0), gerçek oranı %63,0; ortak konuşmacı 0
 
-**3B.2 Klasik referans tablosu** — `araclar/degerlendir.py` (yerel)
-- [ ] `degerlendir.py`'ye In-the-Wild'ı yarılara göre ölçme seçeneği (`--itw-yarisi gelistirme|test`)
-- [ ] LFCC ile dört klasik model (LR, SVM, RF, XGBoost) ve iki CNN ASVspoof eval ve In-the-Wild test yarısında ölçülür
-- Rapordaki "önceki durum" satırları bunlar. Faz 3'teki In-the-Wild sonuçları bütün kümedeydi; karşılaştırma için test yarısındaki rakamlar kullanılır.
+**3B.2 Klasik referans tablosu ✓** — `araclar/degerlendir.py` (yerel)
+- [x] `degerlendir.py`'ye In-the-Wild'ı yarılara göre ölçme seçeneği (`--itw-yarisi gelistirme|test`)
+- [x] LFCC ile dört klasik model (LR, SVM, RF, XGBoost) ve üç CNN, ASVspoof eval ve In-the-Wild test yarısında ölçüldü
+- [x] Tutarlılık: eski modellerin eval sonuçları Faz 3'tekiyle birebir aynı; In-the-Wild test yarısındaki sonuçlar tüm kümedekilere yakın (ör. SVM %66,8'e karşı %67,3)
+- **Sonuçlar (EER %, In-the-Wild test yarısı, pencereli):**
+
+  | Model | ASVspoof eval | In-the-Wild test |
+  |---|---|---|
+  | LFCC + lojistik regresyon | 24,42 | **27,58** |
+  | LFCC + SVM | 23,44 | 66,83 |
+  | LFCC + XGBoost | 25,10 | 72,88 |
+  | LFCC + Random Forest | 27,81 | 76,67 |
+  | SVM, kırpma kapalı | 11,80 | 81,27 |
+  | CNN | 17,18 | 94,12 |
+  | CNN, kırpma kapalı | 19,18 | 88,24 |
+  | CNN bozulmalı | 15,08 | 81,45 |
+
+- **Beklenmeyen bulgu:** En basit model (lojistik regresyon), gerçek dünyada açık ara en iyisi: şans seviyesinin altında (%27,6, AUC 0,78), ötekilerin hepsi üstünde. Doğrusal olmayan modeller (SVM, ağaçlar, CNN) "stüdyo sesi = gerçek" bölgesini sıkı biçimde öğrenip gerçek dünyada ters çalışıyor; doğrusal model bunu yapamıyor. Bu sonuç test yarısında görüldüğü için model **seçimi** için kullanılmaz, yalnızca raporlanır; Faz 3B'deki kararlar geliştirme yarısında verilir.
 
 **3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`
 - [ ] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
@@ -423,7 +437,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [ ] Dört katman grubu karşılaştırılır: alt (1–8), orta (9–16), üst (17–24), hepsinin ortalaması. Her biri için lojistik regresyon, bozulmalı kopyalarla birlikte; ölçüm In-the-Wild geliştirme yarısında. (4 karşılaştırma)
 - [ ] Seçilen katman grubu üzerinde LR, SVM, XGBoost (3 karşılaştırma); en iyisi "klasik kolun son modeli"
 - [ ] Bütün karşılaştırmalar deney günlüğüne yazılır
-- Beklenti (tahmin): In-the-Wild'da LFCC + SVM'nin %67'sinden %25–40 aralığına inmek
+- Beklenti: LFCC'li en iyi model (lojistik regresyon) In-the-Wild test yarısında %27,6. XLS-R temsilinin bunu belirgin şekilde geçmesi gerekir; geçemezse bu da bir sonuçtur
 
 **3B.6 Bozulmalara MP3 sıkıştırması** — `veri_isleme/ses/bozulmalar.py` (yerel)
 - [ ] `sikistir`: kayıt bellekte MP3'e yazılıp geri okunur (`soundfile`); bit hızı 32–128 kbps arasından rastgele. `soundfile` MP3 yazamazsa `ffmpeg` ile.
