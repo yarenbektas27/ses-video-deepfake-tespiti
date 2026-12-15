@@ -1,0 +1,18 @@
+# Ses CNN deneylerinin ayarları. Ön işleme ayarları ses_veri.yaml'dan okunuyor.
+
+model:
+  kanal_sayilari: [16, 32, 64, 128]   # her evrişim bloğunun çıkış kanalı
+  dropout: 0.3
+  # Log-spektrogram parametreleri; LFCC ile aynı pencere ve adım (25 ms ve 10 ms).
+  fft_boyutu: 512
+  pencere_uzunlugu: 400
+  adim_uzunlugu: 160
+
+egitim:
+  batch: 32
+  epoch_sayisi: 20
+  ogrenme_orani: 0.001
+  agirlik_azalmasi: 0.0001
+  sabir: 4             # dev EER bu kadar epoch iyileşmezse eğitim durur
+  amp: true            # karışık hassasiyet; 4 GB VRAM'de belleği yarıya indirir
+  is_sayisi: 4         # veriyi paralel okuyan işçi sayısı

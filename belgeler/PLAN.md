@@ -170,7 +170,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 | Faz | İçerik | Süre |
 |---|---|---|
 | **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ✓ |
-| **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ~4 gün |
+| **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ✓ |
 | **3** | Ses CNN, In-the-Wild ile genelleme testi | ~5 gün |
 | **4** | Video veri hattı: indirme, tablolar, kareler, yüzler, bölme, gerçek dünya test kümesi | ~1 hafta |
 | **5** | Video modelleri: FFT baseline, CLIP + iki dal, SBI, birleştirme | ~1 hafta |
@@ -232,7 +232,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Faz 1 bitti sayılır:** CUDA çalışıyor; ses verisi indirilmiş ve tablosu doğrulanmış; EDA'da süre ve sessizlik grafikleri var; Celeb-DF formu gönderilmiş.
 
-### Faz 2 — Ses: ön işleme ve klasik ML
+### Faz 2 — Ses: ön işleme ve klasik ML ✓
 
 **Amaç:** İlk çalışan modeli elde etmek. Ses dosyalarından öznitelik çıkarılır, klasik ML modelleri eğitilir ve dev kümesinde EER ile değerlendirilir.
 
@@ -278,21 +278,56 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] En iyi kombinasyonla sessizlik kırpma açık/kapalı karşılaştırması: kırpma kapalıyken dev EER %3,14 → %0,91. Beklenen sonuç; model sessizlik kısayolunu kullanıyor. Kırpma açık kalıyor, In-the-Wild karşılaştırması Faz 3'te (`KARARLAR.md` 9)
 - [x] Her deney `raporlar/deney_gunlugu.md`'ye bir satır olarak yazılır (`egit.py` otomatik yazıyor)
 
-**2.7 Sonuçlar** — `degerlendirme/grafikler.py`, `araclar/ses_klasik_ozet.py`
-- [ ] Dev sonuç tablosu (`raporlar/metrikler/ses_klasik_ozet.csv`) ve ROC eğrileri (`raporlar/grafikler/ses_klasik_roc_*.png`)
+**2.7 Sonuçlar ✓** — `degerlendirme/grafikler.py`, `araclar/ses_klasik_ozet.py`
+- [x] Dev sonuç tablosu (`raporlar/metrikler/ses_klasik_ozet.csv`) ve ROC eğrileri (`raporlar/grafikler/ses_klasik_roc_*.png`)
 - [x] En iyi model kaydedildi (`modeller/ses_lfcc_svm.joblib`)
 - [x] Seçilen öznitelik ve model gerekçesiyle `KARARLAR.md`'ye eklendi (karar 12 ve 13)
-- [ ] Deney günlüğü, özet tablo ve grafikler commit'lenir
+- [x] Deney günlüğü, özet tablo ve grafikler commit'lendi
 - Eval kümesine hâlâ dokunulmaz
 
 **Faz 2 bitti sayılır:** Metrik testleri geçiyor; 8 kombinasyonun dev sonuçları tabloda; sessizlik deneyinin sonucu yazılmış; en iyi model kaydedilmiş.
 
-### Faz 3 — Ses: derin öğrenme
-- `ses_cnn.py`: log-spektrogram üzerinde 4 bloklu küçük 2D CNN
-- `egitici.py`: ses ve video için ortak eğitim döngüsü, AMP, erken durdurma, checkpoint
-- Sessizlik kırpma açık/kapalı karşılaştırması
-- ASVspoof'ta eğit → In-the-Wild'da test; uzun In-the-Wild kayıtları kayan pencerelerle de değerlendirilir (`KARARLAR.md` 10)
-- Eval'de saldırı bazında EER; A07'ye ayrıca bakılır (GAN kullanan tek saldırı, Bölüm 7)
+### Faz 3 — Ses: derin öğrenme ve genelleme testi
+
+**Amaç:** Log-spektrogram üzerinde küçük bir CNN eğitmek, klasik modelle karşılaştırmak ve seçilen modelleri eğitimde hiç görülmemiş verilerde (ASVspoof eval, In-the-Wild) **bir kez** test etmek. Sessizlik kısayolunun gerçek dünyadaki etkisi burada ölçülür.
+
+**Kurulacak paket:** yok (`torch` Faz 1'de kuruldu).
+
+**3.1 Veri kümesi ve tohum** — `veri_isleme/ses/veri_kumesi.py`, `yardimci/tohum.py`, `ayarlar/ses_cnn.yaml`
+- [ ] `SesVeriKumesi`: tablodaki bir bölümün kayıtlarını `on_isle` ile işleyip `(dalga, etiket)` çifti olarak verir; eğitimde her epoch rastgele bir 4 saniyelik dilim, değerlendirmede baştan
+- [ ] Ön işleme her epoch'ta anlık yapılır (diske spektrogram yazılmaz; train için bile birkaç GB tutardı)
+- [ ] `tohum_sabitle`: `random`, `numpy` ve `torch` tohumlarını sabitler
+- [ ] `ses_cnn.yaml`: batch, epoch sayısı, öğrenme oranı, erken durdurma sabrı, model kanal sayıları, spektrogram parametreleri
+- [ ] `testler/test_veri_kumesi.py`
+
+**3.2 Model** — `mimariler/ses_cnn.py`
+- [ ] Log-spektrogram modelin ilk katmanında, GPU'da hesaplanır (`torch.stft`); LFCC'nin başarısı yüksek frekansların önemli olduğunu gösterdiği için mel değil doğrusal frekans ekseni
+- [ ] 4 evrişim bloğu (evrişim + batch normalizasyonu + ReLU + havuzlama), global ortalama havuzlama, dropout, tek çıkış (logit)
+- [ ] `testler/test_ses_cnn.py`: çıktı boyutu, parametre sayısı
+
+**3.3 Eğitim döngüsü** — `egitim/egitici.py`, `egitim/erken_durdurma.py`, `araclar/egit_cnn.py`
+- [ ] AMP (4 GB VRAM için), AdamW, `BCEWithLogitsLoss` (sınıf dengesizliği için `pos_weight`)
+- [ ] Her epoch sonunda dev EER; en iyi model kaydedilir, sabır kadar epoch iyileşme olmazsa eğitim durur
+- [ ] Epoch kayıpları ve dev EER'leri CSV'ye yazılır (öğrenme eğrisi için)
+- [ ] `--sinir` ile küçük bir alt kümede hızlı deneme; süre ölçülür
+
+**3.4 Deneyler**
+- [ ] CNN, sessizlik kırpma açık
+- [ ] CNN, sessizlik kırpma kapalı
+- [ ] Dev sonuçları deney günlüğüne ve klasik modellerle aynı tabloya
+
+**3.5 Genelleme testi (eval kümelerinin tek kullanımı)** — `araclar/degerlendir.py`
+- [ ] Dört model: LFCC + SVM ve CNN, her biri kırpma açık ve kapalı
+- [ ] ASVspoof eval: toplam EER ve saldırı bazında EER (A07–A19; A07 GAN kullanıyor, Bölüm 7)
+- [ ] In-the-Wild: yalnızca ilk 4 saniye ve kayan pencereler (4 sn pencere, 2 sn adım, pencere skorlarının ortalaması) (`KARARLAR.md` 10)
+- [ ] Bu adımdan sonra modellerde değişiklik yapılmaz; yapılırsa raporda açıkça yazılır
+
+**3.6 Sonuçlar**
+- [ ] Dev → eval → In-the-Wild düşüş tablosu ve grafikleri
+- [ ] Sessizlik kısayolunun In-the-Wild'daki etkisi `KARARLAR.md` 9'a yazılır
+- [ ] CNN ile klasik model karşılaştırması `KARARLAR.md`'ye eklenir
+
+**Faz 3 bitti sayılır:** CNN eğitilmiş ve dev sonucu tabloda; dört modelin eval ve In-the-Wild sonuçları tek tabloda; sessizlik kararı gerçek dünya verisiyle doğrulanmış ya da çürütülmüş ve yazılmış.
 
 ### Faz 4 — Video veri hattı
 
