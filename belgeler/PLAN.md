@@ -416,15 +416,17 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 - **Beklenmeyen bulgu:** En basit model (lojistik regresyon), gerçek dünyada açık ara en iyisi: şans seviyesinin altında (%27,6, AUC 0,78), ötekilerin hepsi üstünde. Doğrusal olmayan modeller (SVM, ağaçlar, CNN) "stüdyo sesi = gerçek" bölgesini sıkı biçimde öğrenip gerçek dünyada ters çalışıyor; doğrusal model bunu yapamıyor. Bu sonuç test yarısında görüldüğü için model **seçimi** için kullanılmaz, yalnızca raporlanır; Faz 3B'deki kararlar geliştirme yarısında verilir.
 
-**3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`, `araclar/xlsr_kontrol.py`, `araclar/veri_kontrol.py`'ye `--yalnizca-ses`
-- [ ] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
-- [ ] Repo klonlanır, `pip install -e .` ve `transformers` kurulur; Colab'in paket sürümleriyle testlerin hepsi geçmeli
-- [ ] Veri Colab'in yerel diskine (`veri/ham/`) alınıp açılır. In-the-Wild Hugging Face'ten indirilir (`mueller91/In-The-Wild`, ~7,6 GB). ASVspoof 2019 LA'nın resmi kaynağı Edinburgh DataShare, Colab'in adreslerinden gelen indirmelere 403 veriyor (tarayıcı kimliğiyle de); bu yüzden bilgisayardaki `LA.zip` (7,12 GB) Drive'a bir kere yüklendi, her oturumda oradan kopyalanır. Arşiv 1 GB'tan küçükse (yarım yükleme, hata sayfası) defter durur.
-- [ ] `veri_kontrol.py --yalnizca-ses` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı. In-the-Wild yarıları repodan gelir, yeniden üretilmez.
-- [ ] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır. İlk oturumda repodaki dosyalar Drive'a kopyalanır, sonrakilerde Drive'dakilere dokunulmaz.
-- [ ] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi (`xlsr_kontrol.py`: katman sayısı, boyut, süre, GPU belleği)
+**3B.3 Colab ortamı ✓** — `defterler/colab_ses.ipynb`, `araclar/xlsr_kontrol.py`, `araclar/veri_kontrol.py`'ye `--yalnizca-ses`
+- [x] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
+- [x] Repo klonlanır, `pip install -e .` ve `transformers` kurulur; Colab'in paket sürümleriyle testlerin hepsi geçmeli
+- [x] Veri Colab'in yerel diskine (`veri/ham/`) alınıp açılır. In-the-Wild Hugging Face'ten indirilir (`mueller91/In-The-Wild`, ~7,6 GB). ASVspoof 2019 LA'nın resmi kaynağı Edinburgh DataShare, Colab'in adreslerinden gelen indirmelere 403 veriyor (tarayıcı kimliğiyle de); bu yüzden bilgisayardaki `LA.zip` (7,12 GB) Drive'a bir kere yüklendi, her oturumda oradan kopyalanır. Arşiv 1 GB'tan küçükse (yarım yükleme, hata sayfası) defter durur.
+- [x] `veri_kontrol.py --yalnizca-ses` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı. In-the-Wild yarıları repodan gelir, yeniden üretilmez.
+- [x] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır. İlk oturumda repodaki dosyalar Drive'a kopyalanır, sonrakilerde Drive'dakilere dokunulmaz.
+- [x] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi (`xlsr_kontrol.py`: katman sayısı, boyut, süre, GPU belleği)
 - Defter yalnızca çalıştırma adımlarını içerir; bütün mantık repodaki script'lerde
 - Colab defteri kodu GitHub'dan aldığı için adım iki commit'le kapanır: önce kod (Colab'de çalıştırılabilsin diye), sonra ilk çalıştırmanın gözlemleri
+- Sonuç (16 Aralık, L4): 63 testin hepsi Colab'in sürümleriyle de geçti (pandas 2.2.3, scikit-learn 1.6.1; yerelde 3.1.1 ve 1.9.1). Dosya sayıları ve tablolar yereldekiyle aynı. XLS-R (315 M parametre, fp16): 4 sn kayıt 0,02 sn, en yüksek GPU belleği 671 MB; temsil çıkarmada darboğaz CPU tarafı (ses okuma, ön işleme) olacak.
+- **3B.5 için not:** scikit-learn sürümleri farklı; `.joblib` modeller sürümler arasında güvenilir taşınmıyor. Klasik modeller hangi ortamda eğitilirse orada değerlendirilir ya da sürüm eşitlenir.
 
 **3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py` (Colab)
 - [ ] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
