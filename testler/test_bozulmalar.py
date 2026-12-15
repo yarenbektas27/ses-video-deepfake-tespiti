@@ -11,6 +11,7 @@ from deepfake_tespit.veri_isleme.ses.bozulmalar import (
     bant_sinirla,
     gurultu_ekle,
     rastgele_boz,
+    sikistir,
     yanki_ekle,
 )
 
@@ -20,6 +21,7 @@ AYARLAR = {
     "snr_araligi": [10, 40],
     "kesim_frekansi_araligi": [3000, 7000],
     "yanki_suresi_araligi": [0.1, 0.6],
+    "sikistirma_duzeyi_araligi": [0.5, 0.9],
 }
 
 
@@ -73,3 +75,23 @@ def test_sessiz_kayitta_hata_vermez():
     sessiz = np.zeros(ORNEKLEME_HIZI, dtype=np.float32)
     assert np.all(np.isfinite(rastgele_boz(sessiz, ORNEKLEME_HIZI, AYARLAR,
                                            np.random.default_rng(5))))
+
+
+def test_sikistirma_uzunlugu_korur_ve_yuksek_frekanslari_keser():
+    y = ornek_sinyal()
+    sikistirilmis = sikistir(y, 0.9, ORNEKLEME_HIZI)
+    assert sikistirilmis.shape == y.shape
+    # 24 kbps civarında 4 kHz üstündeki enerji payı belirgin şekilde düşer (ölçülen: 0,50 → 0,33).
+    assert yuksek_frekans_orani(sikistirilmis) < 0.8 * yuksek_frekans_orani(y)
+
+
+def test_sikistirma_sessiz_kayitta_hata_vermez():
+    sessiz = np.zeros(ORNEKLEME_HIZI, dtype=np.float32)
+    assert np.all(np.isfinite(sikistir(sessiz, 0.5, ORNEKLEME_HIZI)))
+
+
+def test_eski_ayarlarda_sikistirma_atlanir():
+    ayarlar = {anahtar: deger for anahtar, deger in AYARLAR.items()
+               if anahtar != "sikistirma_duzeyi_araligi"}
+    bozuk = rastgele_boz(ornek_sinyal(), ORNEKLEME_HIZI, ayarlar, np.random.default_rng(6))
+    assert bozuk.shape == (ORNEKLEME_HIZI,)

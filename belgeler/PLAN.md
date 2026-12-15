@@ -439,10 +439,11 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [ ] Bütün karşılaştırmalar deney günlüğüne yazılır
 - Beklenti: LFCC'li en iyi model (lojistik regresyon) In-the-Wild test yarısında %27,6. XLS-R temsilinin bunu belirgin şekilde geçmesi gerekir; geçemezse bu da bir sonuçtur
 
-**3B.6 Bozulmalara MP3 sıkıştırması** — `veri_isleme/ses/bozulmalar.py` (yerel)
-- [ ] `sikistir`: kayıt bellekte MP3'e yazılıp geri okunur (`soundfile`); bit hızı 32–128 kbps arasından rastgele. `soundfile` MP3 yazamazsa `ffmpeg` ile.
-- [ ] `rastgele_boz`'a eklenir, aynı olasılıkla (%50)
-- [ ] Testler: uzunluk korunuyor, yüksek frekanslar azalıyor, sessiz kayıtta hata yok
+**3B.6 Bozulmalara MP3 sıkıştırması ✓** — `veri_isleme/ses/bozulmalar.py` (yerel)
+- [x] `sikistir`: kayıt bellekte MP3'e yazılıp geri okunur (`soundfile`, libsndfile 1.2.2; `ffmpeg` gerekmedi). Sıkıştırma düzeyi 0,5–0,9 arasından rastgele; 16 kHz'de yaklaşık 80–24 kbps.
+- [x] `rastgele_boz`'a eklendi, aynı olasılıkla (%50). Ayar dosyasında `sikistirma_duzeyi_araligi` yoksa atlanır; eski deneyler aynen tekrarlanabilir.
+- [x] Testler: uzunluk korunuyor, yüksek frekanslar azalıyor, sessiz kayıtta hata yok, eski ayarlarda sıkıştırma atlanıyor (63 testin hepsi geçti)
+- Filtre derecesi ve sönüm katsayısı aynı adımda sabit olarak tanımlandı
 - 3B.4'teki bozulmalı kopyalardan önce yapılır
 
 **3B.7 Derin öğrenme kolu: XLS-R ince ayarı** — `mimariler/ses_xlsr.py`, `araclar/egit_xlsr.py`, `ayarlar/ses_xlsr.yaml` (Colab)
