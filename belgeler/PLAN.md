@@ -419,7 +419,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 **3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`, `araclar/xlsr_kontrol.py`, `araclar/veri_kontrol.py`'ye `--yalnizca-ses`
 - [ ] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
 - [ ] Repo klonlanır, `pip install -e .` ve `transformers` kurulur; Colab'in paket sürümleriyle testlerin hepsi geçmeli
-- [ ] Veri indirilir: ASVspoof 2019 LA (Edinburgh DataShare, `LA.zip`, 7,1 GB) ve In-the-Wild (Hugging Face, `mueller91/In-The-Wild`, ~8 GB); Colab'in yerel diskine (`veri/ham/`) açılır. Arşiv 1 GB'tan küçük inerse (hata sayfası) defter durur.
+- [ ] Veri Colab'in yerel diskine (`veri/ham/`) alınıp açılır. In-the-Wild Hugging Face'ten indirilir (`mueller91/In-The-Wild`, ~7,6 GB). ASVspoof 2019 LA'nın resmi kaynağı Edinburgh DataShare, Colab'in adreslerinden gelen indirmelere 403 veriyor (tarayıcı kimliğiyle de); bu yüzden bilgisayardaki `LA.zip` (7,12 GB) Drive'a bir kere yüklendi, her oturumda oradan kopyalanır. Arşiv 1 GB'tan küçükse (yarım yükleme, hata sayfası) defter durur.
 - [ ] `veri_kontrol.py --yalnizca-ses` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı. In-the-Wild yarıları repodan gelir, yeniden üretilmez.
 - [ ] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır. İlk oturumda repodaki dosyalar Drive'a kopyalanır, sonrakilerde Drive'dakilere dokunulmaz.
 - [ ] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi (`xlsr_kontrol.py`: katman sayısı, boyut, süre, GPU belleği)
