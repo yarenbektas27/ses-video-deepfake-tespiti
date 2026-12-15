@@ -32,3 +32,7 @@ runs/
 # Windows'un oluşturduğu dosyalar.
 Thumbs.db
 desktop.ini
+# Skor dosyaları: egit.py, egit_cnn.py ve degerlendir.py yeniden üretir; özet tablolar (CSV) takip ediliyor.
+# 03 numaralı teşhis defteri bu skorları okur; defterden önce degerlendir.py çalıştırılır.
+raporlar/metrikler/*.npy
+raporlar/metrikler/genelleme_skorlari/
