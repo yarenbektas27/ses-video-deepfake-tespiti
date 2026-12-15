@@ -2,7 +2,10 @@
 
 Kullanım:
     python araclar/veri_kontrol.py
+    python araclar/veri_kontrol.py --yalnizca-ses    (Colab'de; orada video verisi yok)
 """
+
+import argparse
 
 from deepfake_tespit.ayar import VERI_KOKU
 
@@ -30,6 +33,24 @@ DOSYA_KONTROLLERI = [
     ("in_the_wild", "meta.csv"),
     ("celebdf_v2", "List_of_testing_videos.txt"),
 ]
+
+# --yalnizca-ses seçildiğinde kontrol edilen veri setleri.
+SES_VERI_SETLERI = ("asvspoof2019", "in_the_wild")
+
+
+# Komut satırından yalnızca ses verisinin mi kontrol edileceğini okur.
+def argumanlari_oku():
+    ayristirici = argparse.ArgumentParser(description="Ham veri setlerinin dosya sayılarını "
+                                                      "kontrol eder.")
+    ayristirici.add_argument("--yalnizca-ses", action="store_true",
+                             help="Yalnızca ses veri setlerini (ASVspoof, In-the-Wild) kontrol et")
+    return ayristirici.parse_args()
+
+
+# Kontrol listesinden yalnızca istenen veri setlerine ait satırları döndürür.
+# Her satırın ilk öğesi veri setinin adıdır.
+def kontrolleri_sec(kontroller, veri_setleri):
+    return [kontrol for kontrol in kontroller if kontrol[0] in veri_setleri]
 
 
 # Kök klasörün altında adı verilen klasörü veya dosyayı arar.
@@ -74,12 +95,19 @@ def durum_belirle(bulunan, beklenen):
 # Bütün klasör ve dosya kontrollerini çalıştırıp sonuçları yazdırır.
 # Başarısız bir kontrol varsa programı 1 çıkış koduyla bitirir.
 def main():
+    argumanlar = argumanlari_oku()
+    klasor_kontrolleri = KLASOR_KONTROLLERI
+    dosya_kontrolleri = DOSYA_KONTROLLERI
+    if argumanlar.yalnizca_ses:
+        klasor_kontrolleri = kontrolleri_sec(KLASOR_KONTROLLERI, SES_VERI_SETLERI)
+        dosya_kontrolleri = kontrolleri_sec(DOSYA_KONTROLLERI, SES_VERI_SETLERI)
+
     basarisiz_sayisi = 0
 
     print("=" * 50)
     print("Klasör kontrolleri")
     print("=" * 50)
-    for veri_seti, alt_klasor, uzanti, beklenen in KLASOR_KONTROLLERI:
+    for veri_seti, alt_klasor, uzanti, beklenen in klasor_kontrolleri:
         bulunan = dosya_say(VERI_KOKU, veri_seti, alt_klasor, uzanti)
         durum = durum_belirle(bulunan, beklenen)
         if durum != "OK":
@@ -97,7 +125,7 @@ def main():
     print("=" * 50)
     print("Dosya kontrolleri")
     print("=" * 50)
-    for veri_seti, dosya_adi in DOSYA_KONTROLLERI:
+    for veri_seti, dosya_adi in dosya_kontrolleri:
         kok = VERI_KOKU / veri_seti
         dosya_yolu = yol_bul(kok, dosya_adi, klasor_mu=False) if kok.exists() else None
         if dosya_yolu is None:

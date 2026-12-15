@@ -42,6 +42,7 @@ proje1_deepfake/
 │   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
+│   ├── xlsr_kontrol.py           # XLS-R'ın Colab'de tek kayıtla denenmesi (Faz 3B)
 │   ├── ssl_oznitelik_cikar.py    # XLS-R temsilleri (Faz 3B, Colab)
 │   ├── ssl_klasik_egit.py        # XLS-R temsili + klasik modeller (Faz 3B)
 │   ├── egit_xlsr.py              # XLS-R ince ayarı (Faz 3B, Colab)
@@ -415,14 +416,15 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 - **Beklenmeyen bulgu:** En basit model (lojistik regresyon), gerçek dünyada açık ara en iyisi: şans seviyesinin altında (%27,6, AUC 0,78), ötekilerin hepsi üstünde. Doğrusal olmayan modeller (SVM, ağaçlar, CNN) "stüdyo sesi = gerçek" bölgesini sıkı biçimde öğrenip gerçek dünyada ters çalışıyor; doğrusal model bunu yapamıyor. Bu sonuç test yarısında görüldüğü için model **seçimi** için kullanılmaz, yalnızca raporlanır; Faz 3B'deki kararlar geliştirme yarısında verilir.
 
-**3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`
+**3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`, `araclar/xlsr_kontrol.py`, `araclar/veri_kontrol.py`'ye `--yalnizca-ses`
 - [ ] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
-- [ ] Repo klonlanır, `pip install -e .` ve `transformers` kurulur
-- [ ] Veri indirilir: ASVspoof 2019 LA (Zenodo, `LA.zip`, 7,1 GB) ve In-the-Wild (Hugging Face, 8,2 GB); Colab'in yerel diskine (`veri/ham/`) açılır
-- [ ] `veri_kontrol.py` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı
-- [ ] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır
-- [ ] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi
+- [ ] Repo klonlanır, `pip install -e .` ve `transformers` kurulur; Colab'in paket sürümleriyle testlerin hepsi geçmeli
+- [ ] Veri indirilir: ASVspoof 2019 LA (Edinburgh DataShare, `LA.zip`, 7,1 GB) ve In-the-Wild (Hugging Face, `mueller91/In-The-Wild`, ~8 GB); Colab'in yerel diskine (`veri/ham/`) açılır. Arşiv 1 GB'tan küçük inerse (hata sayfası) defter durur.
+- [ ] `veri_kontrol.py --yalnizca-ses` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı. In-the-Wild yarıları repodan gelir, yeniden üretilmez.
+- [ ] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır. İlk oturumda repodaki dosyalar Drive'a kopyalanır, sonrakilerde Drive'dakilere dokunulmaz.
+- [ ] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi (`xlsr_kontrol.py`: katman sayısı, boyut, süre, GPU belleği)
 - Defter yalnızca çalıştırma adımlarını içerir; bütün mantık repodaki script'lerde
+- Colab defteri kodu GitHub'dan aldığı için adım iki commit'le kapanır: önce kod (Colab'de çalıştırılabilsin diye), sonra ilk çalıştırmanın gözlemleri
 
 **3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py` (Colab)
 - [ ] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
