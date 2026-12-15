@@ -14,25 +14,16 @@ import joblib
 import numpy as np
 import yaml
 
-from deepfake_tespit.ayar import (
-    ISLENMIS_VERI_KLASORU,
-    MODEL_KLASORU,
-    RAPOR_KLASORU,
-    ayar_yukle,
+from deepfake_tespit.ayar import ISLENMIS_VERI_KLASORU, MODEL_KLASORU, ayar_yukle
+from deepfake_tespit.degerlendirme.kayit import (
+    dev_skorlarini_kaydet,
+    gunluge_yaz,
+    sonuclari_kaydet,
 )
 from deepfake_tespit.degerlendirme.metrikler import metrikleri_hesapla
 from deepfake_tespit.mimariler.klasik import MODEL_ADLARI, model_olustur, skor_hesapla
 
 VERI_SETI = "asvspoof2019"
-METRIK_KLASORU = RAPOR_KLASORU / "metrikler"
-DENEY_GUNLUGU = RAPOR_KLASORU / "deney_gunlugu.md"
-GUNLUK_BASLIGI = (
-    "# Deney günlüğü\n\n"
-    "| Tarih | Öznitelik | Model | Dev EER | Dev AUC | Eğitim süresi (sn) |\n"
-    "|---|---|---|---|---|---|\n"
-)
-
-
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
     ayrastirici = argparse.ArgumentParser(description="Klasik bir modeli eğitip dev'de ölçer.")
@@ -56,26 +47,6 @@ def bolum_oku(oznitelik_klasoru, bolum):
     X = np.load(oznitelik_yolu)
     y = np.load(oznitelik_klasoru / (on_ek + "_y.npy"))
     return X, y
-
-
-# Metrikleri, kullanılan ayarları ve dev skorlarını raporlar/metrikler/ altına kaydeder.
-def sonuclari_kaydet(deney_adi, kayit):
-    METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
-    with open(METRIK_KLASORU / (deney_adi + ".yaml"), "w", encoding="utf-8") as dosya:
-        yaml.safe_dump(kayit, dosya, allow_unicode=True, sort_keys=False)
-
-
-# Deney günlüğüne bir satır ekler; dosya yoksa önce başlığını yazar.
-def gunluge_yaz(tarih, klasor, model_adi, metrikler, egitim_suresi):
-    if not DENEY_GUNLUGU.exists() or DENEY_GUNLUGU.stat().st_size == 0:
-        DENEY_GUNLUGU.write_text(GUNLUK_BASLIGI, encoding="utf-8")
-
-    satir = ("| " + tarih + " | " + klasor + " | " + model_adi
-             + " | " + str(round(100 * metrikler["eer"], 2)) + "%"
-             + " | " + str(round(metrikler["auc"], 4))
-             + " | " + str(round(egitim_suresi, 1)) + " |\n")
-    with open(DENEY_GUNLUGU, "a", encoding="utf-8") as dosya:
-        dosya.write(satir)
 
 
 # Ayarları okur, modeli train'de eğitir, dev'de ölçer; modeli, metrikleri ve günlüğü kaydeder.
@@ -119,8 +90,8 @@ def main():
         "dev_metrikleri": metrikler,
         "oznitelik_ayarlari": oznitelik_ayarlari,
     })
-    # ROC eğrileri 2.7'de bu skorlardan çizilecek.
-    np.save(METRIK_KLASORU / (deney_adi + "_dev_skorlar.npy"), dev_skorlari)
+    # ROC eğrileri bu skorlardan çiziliyor.
+    dev_skorlarini_kaydet(deney_adi, y_dev, dev_skorlari)
     gunluge_yaz(tarih, klasor, model_adi, metrikler, egitim_suresi)
 
     print("Eğitim süresi (sn):", round(egitim_suresi, 1))

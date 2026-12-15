@@ -33,6 +33,9 @@ GRAFIKLER = [
 def ozet_tablosu_olustur():
     satirlar = []
     for yol in sorted(METRIK_KLASORU.glob("ses_*.yaml")):
+        # Kısa denemeler özet tabloya alınmaz.
+        if yol.stem.endswith("_deneme"):
+            continue
         with open(yol, encoding="utf-8") as dosya:
             kayit = yaml.safe_load(dosya)
         metrikler = kayit["dev_metrikleri"]
@@ -60,9 +63,13 @@ def tabloyu_yaz(tablo):
 
 
 # Bir deneyin dev etiketlerini ve kaydedilmiş dev skorlarını okur; deney yoksa None döndürür.
+# Etiketler skorların yanına kaydedildiyse oradan, eski deneylerde öznitelik klasöründen okunur.
 def deney_skorlarini_oku(klasor, model):
-    skor_yolu = METRIK_KLASORU / ("ses_" + klasor + "_" + model + "_dev_skorlar.npy")
-    etiket_yolu = ISLENMIS_VERI_KLASORU / "ses" / klasor / "asvspoof2019_dev_y.npy"
+    on_ek = "ses_" + klasor + "_" + model
+    skor_yolu = METRIK_KLASORU / (on_ek + "_dev_skorlar.npy")
+    etiket_yolu = METRIK_KLASORU / (on_ek + "_dev_etiketler.npy")
+    if not etiket_yolu.exists():
+        etiket_yolu = ISLENMIS_VERI_KLASORU / "ses" / klasor / "asvspoof2019_dev_y.npy"
     if not skor_yolu.exists() or not etiket_yolu.exists():
         return None
     return np.load(etiket_yolu), np.load(skor_yolu)

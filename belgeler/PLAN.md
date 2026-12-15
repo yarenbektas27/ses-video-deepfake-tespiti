@@ -293,23 +293,24 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Kurulacak paket:** yok (`torch` Faz 1'de kuruldu).
 
-**3.1 Veri kümesi ve tohum** — `veri_isleme/ses/veri_kumesi.py`, `yardimci/tohum.py`, `ayarlar/ses_cnn.yaml`
-- [ ] `SesVeriKumesi`: tablodaki bir bölümün kayıtlarını `on_isle` ile işleyip `(dalga, etiket)` çifti olarak verir; eğitimde her epoch rastgele bir 4 saniyelik dilim, değerlendirmede baştan
-- [ ] Ön işleme her epoch'ta anlık yapılır (diske spektrogram yazılmaz; train için bile birkaç GB tutardı)
-- [ ] `tohum_sabitle`: `random`, `numpy` ve `torch` tohumlarını sabitler
-- [ ] `ses_cnn.yaml`: batch, epoch sayısı, öğrenme oranı, erken durdurma sabrı, model kanal sayıları, spektrogram parametreleri
-- [ ] `testler/test_veri_kumesi.py`
+**3.1 Veri kümesi ve tohum ✓** — `veri_isleme/ses/veri_kumesi.py`, `yardimci/tohum.py`, `ayarlar/ses_cnn.yaml`
+- [x] `SesVeriKumesi`: tablodaki bir bölümün kayıtlarını `on_isle` ile işleyip `(dalga, etiket)` çifti olarak verir; eğitimde her epoch rastgele bir 4 saniyelik dilim, değerlendirmede baştan
+- [x] Ön işleme her epoch'ta anlık yapılır (diske spektrogram yazılmaz; train için bile birkaç GB tutardı)
+- [x] `tohum_sabitle`: `random`, `numpy` ve `torch` tohumlarını sabitler
+- [x] `ses_cnn.yaml`: batch, epoch sayısı, öğrenme oranı, erken durdurma sabrı, model kanal sayıları, spektrogram parametreleri
+- [x] `testler/test_veri_kumesi.py`
 
-**3.2 Model** — `mimariler/ses_cnn.py`
-- [ ] Log-spektrogram modelin ilk katmanında, GPU'da hesaplanır (`torch.stft`); LFCC'nin başarısı yüksek frekansların önemli olduğunu gösterdiği için mel değil doğrusal frekans ekseni
-- [ ] 4 evrişim bloğu (evrişim + batch normalizasyonu + ReLU + havuzlama), global ortalama havuzlama, dropout, tek çıkış (logit)
-- [ ] `testler/test_ses_cnn.py`: çıktı boyutu, parametre sayısı
+**3.2 Model ✓** — `mimariler/ses_cnn.py`
+- [x] Log-spektrogram modelin ilk katmanında, GPU'da hesaplanır (`torch.stft`); LFCC'nin başarısı yüksek frekansların önemli olduğunu gösterdiği için mel değil doğrusal frekans ekseni
+- [x] 4 evrişim bloğu (evrişim + batch normalizasyonu + ReLU + havuzlama), global ortalama havuzlama, dropout, tek çıkış (logit)
+- [x] `testler/test_ses_cnn.py`: çıktı boyutu, parametre sayısı (~98 bin), sessiz kayıtta sonlu çıktı, geri yayılım
 
-**3.3 Eğitim döngüsü** — `egitim/egitici.py`, `egitim/erken_durdurma.py`, `araclar/egit_cnn.py`
+**3.3 Eğitim döngüsü** — `egitim/egitici.py`, `egitim/erken_durdurma.py`, `degerlendirme/kayit.py`, `araclar/egit_cnn.py`
 - [ ] AMP (4 GB VRAM için), AdamW, `BCEWithLogitsLoss` (sınıf dengesizliği için `pos_weight`)
 - [ ] Her epoch sonunda dev EER; en iyi model kaydedilir, sabır kadar epoch iyileşme olmazsa eğitim durur
 - [ ] Epoch kayıpları ve dev EER'leri CSV'ye yazılır (öğrenme eğrisi için)
 - [ ] `--sinir` ile küçük bir alt kümede hızlı deneme; süre ölçülür
+- [ ] Sonuç kaydetme ve deney günlüğü fonksiyonları `degerlendirme/kayit.py`'de toplandı; `egit.py` de onları kullanıyor
 
 **3.4 Deneyler**
 - [ ] CNN, sessizlik kırpma açık
