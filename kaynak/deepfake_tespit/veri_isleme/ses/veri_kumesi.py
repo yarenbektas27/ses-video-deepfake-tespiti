@@ -42,6 +42,7 @@ class SesVeriKumesi(Dataset):
         self.bozulma_ayarlari = bozulma_ayarlari
         self.uretec = None
 
+    # Veri kümesindeki kayıt sayısını döndürür.
     def __len__(self):
         return len(self.yollar)
 
@@ -71,15 +72,18 @@ class SesVeriKumesi(Dataset):
 # verir. Pencere sayısı kayıttan kayda değiştiği için batch boyutu 1 kullanılmalı.
 class PencereliSesVeriKumesi(Dataset):
 
+    # pencere_adimi_sn: art arda iki pencerenin başlangıçları arasındaki süre (saniye).
     def __init__(self, tablo, on_isleme_ayarlari, pencere_adimi_sn, veri_koku=VERI_KOKU):
         self.yollar = [veri_koku / yol for yol in tablo["yol"]]
         self.etiketler = tablo["etiket"].to_numpy()
         self.on_isleme_ayarlari = on_isleme_ayarlari
         self.pencere_adimi_sn = pencere_adimi_sn
 
+    # Veri kümesindeki kayıt sayısını döndürür.
     def __len__(self):
         return len(self.yollar)
 
+    # Bir kaydın bütün pencerelerini (pencere sayısı, kesit uzunluğu) ve etiketini döndürür.
     def __getitem__(self, indeks):
         pencereler = on_isle_pencereli(self.yollar[indeks], self.on_isleme_ayarlari,
                                        self.pencere_adimi_sn)

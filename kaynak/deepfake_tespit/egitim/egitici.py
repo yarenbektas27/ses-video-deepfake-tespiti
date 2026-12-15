@@ -29,9 +29,16 @@ def kayip_fonksiyonu_olustur(etiketler, cihaz):
     return nn.BCEWithLogitsLoss(pos_weight=torch.tensor(oran, dtype=torch.float32, device=cihaz))
 
 
+# Hiçbir şey yazdırmayan varsayılan bildirim fonksiyonu. kaynak/ altındaki kod ekrana yazmaz;
+# ilerleme yazılsın isteniyorsa script'ler bildir=print verir.
+def sessiz(*parcalar):
+    return None
+
+
 # Modeli bir epoch boyunca eğitir ve ortalama kaybı döndürür. AMP açıkken ileri geçiş float16
 # yapılır, GradScaler küçük gradyanların sıfıra yuvarlanmasını önler.
-def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz, amp):
+def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz, amp,
+               bildir=sessiz):
     model.train()
     toplam_kayip = 0.0
     ornek_sayisi = 0
@@ -51,8 +58,8 @@ def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz
         toplam_kayip += kayip.item() * len(etiketler)
         ornek_sayisi += len(etiketler)
         if batch_no % ILERLEME_ARALIGI == 0:
-            print("  batch", batch_no, "/", batch_sayisi,
-                  "| ortalama kayıp:", round(toplam_kayip / ornek_sayisi, 4))
+            bildir("  batch", batch_no, "/", batch_sayisi,
+                   "| ortalama kayıp:", round(toplam_kayip / ornek_sayisi, 4))
 
     return toplam_kayip / ornek_sayisi
 
@@ -83,9 +90,9 @@ def epoch_satiri_yaz(gunluk_yolu, satir):
 
 # Modeli epoch'lar boyunca eğitir. Her epoch sonunda dev EER'ye bakar, en iyi modeli
 # kayit_yolu'na yazar ve sabır kadar epoch iyileşme olmazsa durur. En iyi epoch'un dev
-# metriklerini, skorlarını ve etiketlerini döndürür.
+# metriklerini, skorlarını ve etiketlerini döndürür. İlerleme, verilen bildir fonksiyonuyla yazılır.
 def egit(model, egitim_yukleyici, dev_yukleyici, egitim_etiketleri, ayarlar, cihaz,
-         kayit_yolu, gunluk_yolu, ek_bilgi=None):
+         kayit_yolu, gunluk_yolu, ek_bilgi=None, bildir=sessiz):
     amp = ayarlar["amp"] and cihaz.type == "cuda"
     model.to(cihaz)
     kayip_fonksiyonu = kayip_fonksiyonu_olustur(egitim_etiketleri, cihaz)
@@ -104,7 +111,7 @@ def egit(model, egitim_yukleyici, dev_yukleyici, egitim_etiketleri, ayarlar, cih
     for epoch in range(1, ayarlar["epoch_sayisi"] + 1):
         baslangic = time.time()
         egitim_kaybi = epoch_egit(model, egitim_yukleyici, kayip_fonksiyonu, optimizer,
-                                  olcekleyici, cihaz, amp)
+                                  olcekleyici, cihaz, amp, bildir)
         dev_etiketleri, dev_skorlari = skorlari_hesapla(model, dev_yukleyici, cihaz, amp)
         metrikler = metrikleri_hesapla(dev_etiketleri, dev_skorlari)
         sure = time.time() - baslangic
@@ -123,15 +130,15 @@ def egit(model, egitim_yukleyici, dev_yukleyici, egitim_etiketleri, ayarlar, cih
             "dev_eer": round(metrikler["eer"], 5), "dev_auc": round(metrikler["auc"], 5),
             "sure_sn": round(sure, 1), "en_iyi_mi": en_iyi_mi,
         })
-        print("Epoch", epoch, "/", ayarlar["epoch_sayisi"],
-              "| kayıp:", round(egitim_kaybi, 4),
-              "| dev EER:", str(round(100 * metrikler["eer"], 2)) + "%",
-              "| AUC:", round(metrikler["auc"], 4),
-              "| süre (sn):", round(sure, 1),
-              "| en iyi" if en_iyi_mi else "")
+        bildir("Epoch", epoch, "/", ayarlar["epoch_sayisi"],
+               "| kayıp:", round(egitim_kaybi, 4),
+               "| dev EER:", str(round(100 * metrikler["eer"], 2)) + "%",
+               "| AUC:", round(metrikler["auc"], 4),
+               "| süre (sn):", round(sure, 1),
+               "| en iyi" if en_iyi_mi else "")
 
         if erken_durdurma.durmali_mi():
-            print("Dev EER", ayarlar["sabir"], "epoch boyunca iyileşmedi, eğitim durduruldu.")
+            bildir("Dev EER", ayarlar["sabir"], "epoch boyunca iyileşmedi, eğitim durduruldu.")
             break
 
     return en_iyi

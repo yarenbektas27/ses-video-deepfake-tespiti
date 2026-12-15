@@ -44,9 +44,9 @@ def bolum_oku(oznitelik_klasoru, bolum):
     if not oznitelik_yolu.exists():
         raise FileNotFoundError("Öznitelik dosyası bulunamadı: " + str(oznitelik_yolu)
                                 + ". Önce araclar/oznitelik_cikar.py çalıştırılmalı.")
-    X = np.load(oznitelik_yolu)
-    y = np.load(oznitelik_klasoru / (on_ek + "_y.npy"))
-    return X, y
+    oznitelikler = np.load(oznitelik_yolu)
+    etiketler = np.load(oznitelik_klasoru / (on_ek + "_y.npy"))
+    return oznitelikler, etiketler
 
 
 # Ayarları okur, modeli train'de eğitir, dev'de ölçer; modeli, metrikleri ve günlüğü kaydeder.

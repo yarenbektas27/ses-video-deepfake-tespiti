@@ -11,6 +11,7 @@ KUCUK_SAYI = 1e-6
 # çıkması yüksek frekansların önemli olduğunu gösterdi, mel ölçeği o bölgeyi sıkıştırırdı.
 class LogSpektrogram(nn.Module):
 
+    # Parametreler örnek sayısı cinsinden; 16 kHz'de 400 ve 160 örnek 25 ms ve 10 ms eder.
     def __init__(self, fft_boyutu, pencere_uzunlugu, adim_uzunlugu):
         super().__init__()
         self.fft_boyutu = fft_boyutu
@@ -46,6 +47,7 @@ def evrisim_blogu(giris_kanali, cikis_kanali):
 # havuzlama → dropout → tek çıkış. Çıkış bir logit; sigmoid'den geçince P(sahte) olur.
 class SesCNN(nn.Module):
 
+    # kanal_sayilari: her evrişim bloğunun çıkış kanalı; blok sayısını listenin uzunluğu belirler.
     def __init__(self, kanal_sayilari, dropout, fft_boyutu, pencere_uzunlugu, adim_uzunlugu):
         super().__init__()
         self.spektrogram = LogSpektrogram(fft_boyutu, pencere_uzunlugu, adim_uzunlugu)
@@ -65,10 +67,10 @@ class SesCNN(nn.Module):
 
     # (batch, örnek) boyutundaki dalgalar için (batch,) boyutunda logit döndürür.
     def forward(self, dalga):
-        x = self.giris_normalizasyonu(self.spektrogram(dalga))
-        x = self.bloklar(x)
-        x = self.havuzlama(x).flatten(1)
-        return self.cikis(self.dropout(x)).squeeze(1)
+        haritalar = self.giris_normalizasyonu(self.spektrogram(dalga))
+        haritalar = self.bloklar(haritalar)
+        vektorler = self.havuzlama(haritalar).flatten(1)
+        return self.cikis(self.dropout(vektorler)).squeeze(1)
 
 
 # ses_cnn.yaml'daki "model" kısmından modeli kurar.

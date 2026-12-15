@@ -32,8 +32,9 @@ def roc_egrileri_ciz(egriler, baslik, kayit_yolu):
         en_dusuk_tespit = min(en_dusuk_tespit, np.interp(1e-3, yanlis_alarm, dogru_tespit))
 
     # Bu kesikli çizginin eğrilerle kesiştiği yerler EER noktalarıdır.
-    x = np.logspace(-3, 0, 200)
-    eksen.plot(x, 1 - x, "--", color="gray", linewidth=0.8, label="EER çizgisi")
+    yanlis_alarm_noktalari = np.logspace(-3, 0, 200)
+    eksen.plot(yanlis_alarm_noktalari, 1 - yanlis_alarm_noktalari, "--", color="gray",
+               linewidth=0.8, label="EER çizgisi")
     eksen.set_xlabel("Yanlış alarm oranı (gerçeğe sahte deme)")
     eksen.set_ylabel("Doğru tespit oranı (sahteyi yakalama)")
     eksen.set_title(baslik)

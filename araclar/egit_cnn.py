@@ -109,6 +109,7 @@ def main():
         gunluk_yolu=METRIK_KLASORU / (deney_adi + "_epochlar.csv"),
         ek_bilgi={"model_ayarlari": cnn_ayarlari["model"],
                   "on_isleme_ayarlari": on_isleme_ayarlari},
+        bildir=print,
     )
     egitim_suresi = time.time() - baslangic
 

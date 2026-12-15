@@ -35,12 +35,14 @@ def yapay_yukleyici(ornek_sayisi, tohum):
 # Girişten tek logit üreten en basit model.
 class DogrusalModel(nn.Module):
 
+    # Sekiz girişli tek bir doğrusal katman.
     def __init__(self):
         super().__init__()
         self.katman = nn.Linear(8, 1)
 
-    def forward(self, x):
-        return self.katman(x).squeeze(1)
+    # (batch, 8) girişten (batch,) logit döndürür.
+    def forward(self, girdiler):
+        return self.katman(girdiler).squeeze(1)
 
 
 def test_erken_durdurma_sabir_dolunca_durur():

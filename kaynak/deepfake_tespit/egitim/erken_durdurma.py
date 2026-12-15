@@ -4,6 +4,7 @@
 # Takip edilen metrik küçüldükçe iyileşiyor kabul edilir (EER gibi).
 class ErkenDurdurma:
 
+    # sabir: iyileşme olmadan beklenecek epoch sayısı.
     def __init__(self, sabir):
         self.sabir = sabir
         self.en_iyi_deger = None

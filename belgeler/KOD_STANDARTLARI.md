@@ -180,6 +180,7 @@ from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE   # 3. Projenin ken
 
 - Proje içi import'lar her zaman tam yolla yazılır: `from deepfake_tespit.veri_isleme.ses.tablo import ...`
 - `from x import *` kullanılmaz.
+- Grafik çizen dosyalarda `matplotlib.use("Agg")` import'lardan önce çağrılmak zorunda olduğu için, ondan sonra gelen import'lar `# noqa: E402` ile işaretlenir. Kuraldan tek bilinçli sapma budur.
 - Yaygın kısaltmalar: `numpy as np`, `pandas as pd`, `matplotlib.pyplot as plt`, `soundfile as sf`.
 
 ### Biçim
@@ -194,6 +195,7 @@ from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE   # 3. Projenin ken
 
 - Her fonksiyon **tek bir iş** yapar. Bir fonksiyonu anlatırken "ve" demek gerekiyorsa ikiye bölünür.
 - **`kaynak/` altındaki kod ekrana yazdırmaz, değer döndürür.** Yazdırma işi `araclar/` script'lerinde ve notebook'larda yapılır.
+  - Uzun süren bir işin (ör. eğitim döngüsü) ilerlemesi yazılacaksa fonksiyon bir `bildir` parametresi alır. Varsayılanı hiçbir şey yazmaz; script `bildir=print` verir.
 - Fonksiyonlar girdilerini değiştirmez. Bir tabloyu değiştirmek gerekiyorsa önce `.copy()` alınır.
 - Varsayılan parametre değerleri sabitlerden gelir: `def ses_yukle(yol, ornekleme_hizi=ORNEKLEME_HIZI)`.
 
