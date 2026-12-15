@@ -40,7 +40,9 @@ from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
 )
 
 PENCERE_ADIMI_SN = 2.0
-IS_SAYISI = 8
+# 16 GB RAM'de belleği zorlamamak için paralel süreç sayıları sınırlı tutuluyor.
+IS_SAYISI = 4
+PARALEL_SUREC_SAYISI = 4
 BATCH = 64
 DENEME_ORNEK_SAYISI = 300
 SKOR_KLASORU = METRIK_KLASORU / "genelleme_skorlari"
@@ -55,6 +57,9 @@ MODELLER = [
     {"ad": "cnn_kirpma_acik", "tur": "cnn", "dosya": "ses_log_spektrogram_cnn.pt"},
     {"ad": "cnn_kirpma_kapali", "tur": "cnn",
      "dosya": "ses_log_spektrogram_sessizlik_kapali_cnn.pt"},
+    # In-the-Wild sonuçları görüldükten sonra eklendi (PLAN.md 3.6); raporda böyle belirtilmeli.
+    {"ad": "cnn_bozulmali_kirpma_acik", "tur": "cnn",
+     "dosya": "ses_log_spektrogram_bozulmali_cnn.pt"},
 ]
 
 # (test adı, veri seti, bölüm, pencereli mi). Pencereli testte kaydın tamamı 4 sn'lik pencerelere
@@ -120,7 +125,7 @@ def klasik_skorlar(bilgi, veri_seti, bolum, pencereli, tablo):
                           / (veri_seti + "_" + bolum + "_X.npy"))
         return skor_hesapla(model, np.load(oznitelik_yolu)[tablo["satir"].to_numpy()])
 
-    oznitelikler = Parallel(n_jobs=-1)(
+    oznitelikler = Parallel(n_jobs=PARALEL_SUREC_SAYISI)(
         delayed(pencere_oznitelikleri)(VERI_KOKU / yol, on_isleme_ayarlari, oznitelik_ayarlari)
         for yol in tablo["yol"]
     )
@@ -179,6 +184,9 @@ def main():
         np.save(SKOR_KLASORU / (test_adi + ek + "_etiketler.npy"), etiketler)
 
         for bilgi in MODELLER:
+            if not (MODEL_KLASORU / bilgi["dosya"]).exists():
+                print("Atlandı (model dosyası yok):", bilgi["dosya"])
+                continue
             baslangic = time.time()
             if bilgi["tur"] == "klasik":
                 skorlar = klasik_skorlar(bilgi, veri_seti, bolum, pencereli, tablo)

@@ -16,3 +16,12 @@ egitim:
   sabir: 4             # dev EER bu kadar epoch iyileşmezse eğitim durur
   amp: true            # karışık hassasiyet; 4 GB VRAM'de belleği yarıya indirir
   is_sayisi: 4         # veriyi paralel okuyan işçi sayısı
+
+# Eğitim kayıtlarına gerçek dünya koşullarını taklit eden bozulmalar (egit_cnn.py --bozulmali).
+# Her bozulma "olasilik" ile uygulanır; parametresi aralıktan rastgele seçilir.
+bozulma:
+  acik: false
+  olasilik: 0.5
+  snr_araligi: [10, 40]                 # dB; küçük değer daha gürültülü
+  kesim_frekansi_araligi: [3000, 7500]  # Hz; alçak geçiren filtrenin kesim frekansı
+  yanki_suresi_araligi: [0.1, 0.6]      # sn; sesin 60 dB sönmesi için geçen süre

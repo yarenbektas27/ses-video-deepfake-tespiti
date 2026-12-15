@@ -22,12 +22,13 @@ AYARLAR = {
 }
 
 
-# Sahte örneklerde ilk özelliği büyük olan, kolay ayrılabilir yapay veri ve yükleyicisini döndürür.
+# Sahte örneklerde ilk özelliği 6 birim kaydırılmış, kolay ayrılabilir yapay veri ve yükleyicisini
+# döndürür. Bu ayrımda en iyi modelin bile EER'si yaklaşık %0,1; eşik (%10) bol pay bırakıyor.
 def yapay_yukleyici(ornek_sayisi, tohum):
     uretec = torch.Generator().manual_seed(tohum)
     etiketler = (torch.rand(ornek_sayisi, generator=uretec) < 0.8).float()
     girdiler = torch.randn(ornek_sayisi, 8, generator=uretec)
-    girdiler[:, 0] += 3 * etiketler
+    girdiler[:, 0] += 6 * etiketler
     return DataLoader(TensorDataset(girdiler, etiketler), batch_size=16), etiketler
 
 
@@ -53,6 +54,8 @@ def test_erken_durdurma_sabir_dolunca_durur():
 
 
 def test_egitim_ogrenir_en_iyi_modeli_ve_gunlugu_kaydeder(tmp_path):
+    # Modelin başlangıç ağırlıkları her çalıştırmada aynı olsun diye.
+    torch.manual_seed(0)
     egitim_yukleyici, egitim_etiketleri = yapay_yukleyici(400, tohum=0)
     dev_yukleyici, _ = yapay_yukleyici(200, tohum=1)
     kayit_yolu = tmp_path / "model.pt"

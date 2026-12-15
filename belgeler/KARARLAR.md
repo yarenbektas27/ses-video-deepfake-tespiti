@@ -66,6 +66,7 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Saldırıya göre: A04 (0.03 sn), A01 (0.10 sn) ve A03 (0.33 sn) gerçek kayıtlardan (0.78 sn) çok daha kısa, A05 (0.83 sn) benzer, A02 (1.08 sn) daha uzun bir sessizlikle başlıyor.
   - Sadece sessizlik süreleriyle eğitilen lojistik regresyonun dev AUC'si: baştaki sessizlik 0.737, sondaki sessizlik 0.547, ikisi birlikte 0.740.
 - **Takip (Faz 2.6):** LFCC + SVM, sessizlik kırpılmadan eğitildiğinde dev EER %3,14'ten %0,91'e düştü (AUC 0,9956 → 0,9996). Beklenen sonuç buydu: Kırpma kapalıyken model sessizlik kısayolunu da kullanabiliyor ve dev kümesi aynı kısayolu taşıdığı için orada daha iyi görünüyor. Bu iyileşme modelin sahteliği daha iyi anladığını göstermiyor. Karar değişmedi, kırpma açık kalıyor. İki modelin In-the-Wild karşılaştırması Faz 3'te yapılacak; kırpılmış modelin orada daha iyi olması bekleniyor.
+- **Gerçek dünya sonucu (Faz 3.5):** In-the-Wild'da (kaydın tamamı, pencereli) kırpma SVM'de beklendiği gibi işe yaradı (EER %81,5 → %67,3), CNN'de ters etki yaptı (%87,7 → %93,4). ASVspoof eval'de ise SVM kırpmasız daha iyi (%11,8 → %23,4), çünkü eval de aynı stüdyodan geliyor ve sessizlik kısayolunu taşıyor. Karar değişmedi: kırpma açık kalıyor. Ama sessizlik, In-the-Wild'daki asıl sorunun yanında küçük kalıyor (karar 15).
 - **Sınırlılık:** Ölçüm tek bir eşikle (40 dB) ve librosa'nın varsayılan penceresiyle (2048 örnek) yapıldı. Ön işlemede kırpma kenarlarının daha hassas olması için daha kısa bir pencere kullanılıyor.
 
 ## 10. In-the-Wild'daki uzun kayıtlar
@@ -99,4 +100,37 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Gerekçe:** En düşük dev EER'yi (%3,14) ve en yüksek AUC'yi (0,9956) verdi; eğitimi 6 saniye sürüyor. XGBoost (%4,07) yakın ikinci.
 - **Gözlem:** Random Forest'ın AUC'si iyi (LFCC'de 0,989) ama 0,5 eşiğindeki dengeli doğruluğu düşük (LFCC'de 0,86, MFCC'de 0,58). Olasılıkları çoğunluk sınıfına (sahte) kaydığı için bu eşikte gerçek kayıtların bir kısmına da "sahte" diyor. Skorların sıralaması iyi olsa da eşik seçimi sonucu çok etkiliyor; ana metriğin eşikten bağımsız EER olmasının bir sebebi de bu (karar 6).
 - **Sınırlılık:** Hiperparametreler ayar dosyasındaki varsayılanlarla bırakıldı, arama yapılmadı.
+
+## 14. Klasik model ile CNN karşılaştırması
+
+- **Karar:** Ses tarafının ana derin öğrenme modeli, log-spektrogram üzerinde 4 bloklu küçük bir CNN (~98 bin parametre). Faz 3.6'daki bozulmalı sürümü (karar 16) son model olarak kullanılıyor.
+- **Kanıt (EER %):**
+
+  | Model | Dev | ASVspoof eval | In-the-Wild |
+  |---|---|---|---|
+  | SVM (LFCC), kırpma açık | 3,14 | 23,44 | 67,28 |
+  | CNN, kırpma açık | 0,00 | 17,18 | 93,41 |
+  | CNN bozulmalı, kırpma açık | 1,03 | 15,08 | 76,60 |
+
+- **Gözlem:** CNN dev'de hatasız; dev artık modelleri ayırt edemiyor. Eğitimde görülmemiş saldırılarda (eval) CNN SVM'den iyi, ama gerçek dünyada daha kötü. Daha güçlü model, eğitim verisinin kendine özgü özelliklerini de daha iyi öğreniyor.
+- **Saldırı bazında:** GAN kullanan A07 bütün modellerde kolay (CNN'de %0,02). Zor olanlar A10, A12 (sinirsel vocoder: WaveRNN, WaveNet), A13 ve A17 (ses dönüştürme).
+
+## 15. In-the-Wild'daki ters tahmin
+
+- **Bulgu:** In-the-Wild'da bütün modeller şanstan kötü (EER %67–93, AUC 0,03–0,30); gerçek kayıtlara sistematik olarak "sahte", sahtelere "gerçek" diyorlar. Bu bir kod hatası değil: Müller vd. (2022), 4 saniyelik log-spektrogram LCNN için ASVspoof eval'de %22,3, In-the-Wild'da %91,1 EER bildiriyor; bizim CNN %17,2 ve %93,4.
+- **Teşhis:** `03_ses_genelleme_teshisi.ipynb`, her gruptan 500 kayıt.
+  - In-the-Wild gerçek kayıtlarının gürültü tabanı ASVspoof gerçeklerinden ~15 dB yüksek (ortanca −36 dB'ye karşı −51 dB).
+  - Bant genişliği ve yüksek frekans payı, ASVspoof'ta sahte kayıtların gittiği yöne kaymış: bant genişliği ASVspoof gerçek 3,8 kHz, sahte 3,35 kHz, In-the-Wild gerçek 3,1 kHz; yüksek frekans payı −20,8, −22,3 ve −24 dB.
+  - CNN, gürültü seviyesinden bağımsız olarak In-the-Wild gerçeklerinin neredeyse hepsine 1,0 veriyor.
+  - In-the-Wild sahteleri içinde CNN'in skoru yüksek frekans payıyla artıyor (Spearman 0,45); model üretim izlerini de öğrenmiş, ama alan farkı bunu bastırıyor.
+- **Yorum:** ASVspoof'un gerçek sınıfı çok dar: bütün gerçek kayıtlar aynı stüdyoda, 107 kişiden alınmış; sahte sınıfı ise çeşitli. Model "gerçek"i o stüdyonun sesi olarak öğrenmiş, ondan farklı her şeyi sahte sayıyor.
+- **Yapılmayan:** Skorları ters çevirmek In-the-Wild'da AUC'yi 0,97'ye çıkarırdı, ama bu kararı test etiketlerine bakarak vermek olur.
+
+## 16. Bozulmalı eğitim
+
+- **Karar:** Ses CNN'i, eğitim kayıtlarına gürültü (SNR 10–40 dB), yankı (0,1–0,6 sn) ve bant sınırlaması (3–7,5 kHz) eklenerek eğitiliyor. Her biri %50 olasılıkla, gerçek ve sahte kayıtlara aynı şekilde uygulanıyor.
+- **Gerekçe:** Teşhis (karar 15), gerçek dünyadaki gerçek kayıtların daha gürültülü ve dar bantlı olduğunu gösterdi. Bu koşullar eğitimde iki sınıfta da bulunursa, model onları sınıf ipucu olarak kullanamaz.
+- **Kanıt:** In-the-Wild EER %93,4 → %76,6 (AUC 0,03 → 0,16), ASVspoof eval %17,2 → %15,1. Dev %0 → %1,03.
+- **Sınırlılık:** İyileşme var, ama model gerçek dünyada hâlâ şanstan kötü. Bozulmalar gürültü ve bant farkını kapatıyor, gerçek sınıfının tek bir stüdyodan gelmesini kapatamıyor. Asıl çözüm, eğitime başka kaynaklardan gerçek konuşma eklemek; zaman kısıtı nedeniyle yapılmadı, rapora gelecek çalışma olarak yazılacak.
+- **Dürüstlük notu:** Bu deney In-the-Wild sonuçları görüldükten sonra tasarlandı. Bozulma aralıkları literatürdeki tipik değerlerden seçildi ve In-the-Wild'a bakılarak ayarlanmadı; tek bir deney yapıldı.
 

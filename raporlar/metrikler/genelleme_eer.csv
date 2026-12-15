@@ -1,4 +1,5 @@
 model,asvspoof_eval,in_the_wild_ilk_4sn,in_the_wild_pencereli
+cnn_bozulmali_kirpma_acik,15.08,75.29,76.6
 cnn_kirpma_acik,17.18,93.19,93.41
 cnn_kirpma_kapali,19.18,86.48,87.68
 svm_kirpma_acik,23.44,66.24,67.28

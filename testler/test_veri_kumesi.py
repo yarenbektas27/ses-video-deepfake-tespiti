@@ -94,3 +94,17 @@ def test_pencereli_veri_kumesi_uzun_kaydi_pencerelere_boler(tmp_path):
     # Gürültü kaydı kırpılmaz: 10 sn, 4 sn pencere, 2 sn adım -> 0, 2, 4, 6 -> 4 pencere.
     assert uzun.shape == (4, KESIT_UZUNLUGU)
     assert etiket.item() == ETIKET_SAHTE
+
+
+def test_bozulma_yalnizca_egitimde_uygulanir(tmp_path):
+    tablo = ornek_tablo_olustur(tmp_path)
+    bozulma = {"acik": True, "olasilik": 1.0, "snr_araligi": [10, 10],
+               "kesim_frekansi_araligi": [3000, 3000], "yanki_suresi_araligi": [0.3, 0.3]}
+    temiz = SesVeriKumesi(tablo, AYARLAR, veri_koku=tmp_path)[0][0]
+    degerlendirme = SesVeriKumesi(tablo, AYARLAR, veri_koku=tmp_path, bozulma_ayarlari=bozulma)
+    egitim = SesVeriKumesi(tablo, AYARLAR, egitim_mi=True, veri_koku=tmp_path,
+                           bozulma_ayarlari=bozulma)
+    # Kısa kayıt eğitimde de baştan alınır; fark yalnızca bozulmadan gelir.
+    assert torch.equal(degerlendirme[0][0], temiz)
+    assert not torch.equal(egitim[0][0], temiz)
+    assert egitim[0][0].shape == (KESIT_UZUNLUGU,)

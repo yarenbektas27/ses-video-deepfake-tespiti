@@ -59,9 +59,10 @@ proje1_deepfake/
 ├── defterler/                    # sadece keşif (EDA)
 │   ├── 01_ses_kesif.ipynb
 │   ├── 02_ses_sessizlik_analizi.ipynb
-│   ├── 03_video_kesif.ipynb
-│   ├── 04_yuz_kontrol.ipynb
-│   └── 05_video_frekans_analizi.ipynb   # GAN ve üretici izleri
+│   ├── 03_ses_genelleme_teshisi.ipynb    # In-the-Wild'daki ters tahminlerin sebebi
+│   ├── 04_video_kesif.ipynb
+│   ├── 05_yuz_kontrol.ipynb
+│   └── 06_video_frekans_analizi.ipynb   # GAN ve üretici izleri
 │
 ├── kaynak/
 │   └── deepfake_tespit/          # asıl kodun paketi
@@ -171,7 +172,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 |---|---|---|
 | **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ✓ |
 | **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ✓ |
-| **3** | Ses CNN, In-the-Wild ile genelleme testi | ~5 gün |
+| **3** | Ses CNN, In-the-Wild ile genelleme testi | ✓ |
 | **4** | Video veri hattı: indirme, tablolar, kareler, yüzler, bölme, gerçek dünya test kümesi | ~1 hafta |
 | **5** | Video modelleri: FFT baseline, CLIP + iki dal, SBI, birleştirme | ~1 hafta |
 | **6** | Analiz: genelleme, hata analizi, ablasyonlar | ~4 gün |
@@ -287,7 +288,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Faz 2 bitti sayılır:** Metrik testleri geçiyor; 8 kombinasyonun dev sonuçları tabloda; sessizlik deneyinin sonucu yazılmış; en iyi model kaydedilmiş.
 
-### Faz 3 — Ses: derin öğrenme ve genelleme testi
+### Faz 3 — Ses: derin öğrenme ve genelleme testi ✓
 
 **Amaç:** Log-spektrogram üzerinde küçük bir CNN eğitmek, klasik modelle karşılaştırmak ve seçilen modelleri eğitimde hiç görülmemiş verilerde (ASVspoof eval, In-the-Wild) **bir kez** test etmek. Sessizlik kısayolunun gerçek dünyadaki etkisi burada ölçülür.
 
@@ -318,17 +319,36 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] Dev sonuçları deney günlüğünde
 - **Not:** İki CNN de dev'de hatasız. Dev'deki saldırılar (A01–A06) train'dekilerle aynı olduğu için dev artık iki modeli ayırt edemiyor; asıl karşılaştırma 3.5'te. Dev EER epoch'lar arasında dalgalanıyor (ör. kırpma açıkta 4. epoch'ta %3,57), bu yüzden en iyi epoch'un ağırlıkları saklanıyor.
 
-**3.5 Genelleme testi (eval kümelerinin tek kullanımı)** — `araclar/degerlendir.py`, `on_isleme.py`'ye pencereleme, `veri_kumesi.py`'ye `PencereliSesVeriKumesi`
-- [ ] `--deneme`: kod eval yerine dev'in küçük bir parçasında denenir, test kümelerine bakılmaz
-- [ ] Dört model: LFCC + SVM ve CNN, her biri kırpma açık ve kapalı
-- [ ] ASVspoof eval: toplam EER ve saldırı bazında EER (A07–A19; A07 GAN kullanıyor, Bölüm 7)
-- [ ] In-the-Wild: yalnızca ilk 4 saniye ve kayan pencereler (4 sn pencere, 2 sn adım, pencere skorlarının ortalaması) (`KARARLAR.md` 10)
-- [ ] Bu adımdan sonra modellerde değişiklik yapılmaz; yapılırsa raporda açıkça yazılır
+**3.5 Genelleme testi (eval kümelerinin tek kullanımı) ✓** — `araclar/degerlendir.py`, `on_isleme.py`'ye pencereleme, `veri_kumesi.py`'ye `PencereliSesVeriKumesi`
+- [x] `--deneme`: kod eval yerine dev'in küçük bir parçasında denenir, test kümelerine bakılmaz
+- [x] Dört model: LFCC + SVM ve CNN, her biri kırpma açık ve kapalı
+- [x] ASVspoof eval: toplam EER ve saldırı bazında EER (A07–A19; A07 GAN kullanıyor, Bölüm 7)
+- [x] In-the-Wild: yalnızca ilk 4 saniye ve kayan pencereler (4 sn pencere, 2 sn adım, pencere skorlarının ortalaması) (`KARARLAR.md` 10)
+- [x] Bu adımdan sonra modellerde değişiklik yapılmaz; yapılırsa raporda açıkça yazılır
+- **Sonuçlar (EER %):**
 
-**3.6 Sonuçlar**
-- [ ] Dev → eval → In-the-Wild düşüş tablosu ve grafikleri
-- [ ] Sessizlik kısayolunun In-the-Wild'daki etkisi `KARARLAR.md` 9'a yazılır
-- [ ] CNN ile klasik model karşılaştırması `KARARLAR.md`'ye eklenir
+  | Model | ASVspoof eval | In-the-Wild ilk 4 sn | In-the-Wild pencereli |
+  |---|---|---|---|
+  | SVM, kırpma açık | 23,44 | 66,24 | 67,28 |
+  | SVM, kırpma kapalı | 11,80 | 80,19 | 81,46 |
+  | CNN, kırpma açık | 17,18 | 93,19 | 93,41 |
+  | CNN, kırpma kapalı | 19,18 | 86,48 | 87,68 |
+
+- In-the-Wild'da bütün modellerin EER'si %50'nin üstünde, AUC'leri 0,03–0,30: modeller şanstan da kötü, yani gerçek kayıtlara sistematik olarak "sahte", sahtelere "gerçek" diyor. Müller vd. (2022) aynı düzeni bildiriyor: 4 sn log-spektrogram LCNN'de ASVspoof eval %22,3, In-the-Wild %91,1.
+- Skorları ters çevirmek (AUC 0,97 gibi görünür) test etiketlerine bakarak karar vermek olur; yapılmayacak.
+- Saldırı bazında: A07 (GAN) bütün modellerde kolay (CNN %0,02); A10, A12, A13 ve A17 zor.
+
+**3.6 Teşhis ve düzeltme deneyi ✓** (In-the-Wild sonuçları görüldükten sonra eklendi; raporda böyle belirtilecek)
+- [x] `defterler/03_ses_genelleme_teshisi.ipynb`: In-the-Wild gerçekleri ~15 dB daha gürültülü ve daha dar bantlı; CNN onların neredeyse hepsine 1,0 veriyor (`KARARLAR.md` 15)
+- [x] `veri_isleme/ses/bozulmalar.py`: gürültü (SNR 10–40 dB), yankı (0,1–0,6 sn), bant sınırlaması (3–7,5 kHz); her biri %50 olasılıkla, iki sınıfa aynı şekilde
+- [x] CNN bozulmalı eğitim (kırpma açık): en iyi epoch 10, dev EER %1,03; 17,7 dk
+- [x] Beş modelle `degerlendir.py` yeniden çalıştırıldı; ilk dört modelin sonuçları birebir aynı çıktı. Bozulmalı CNN: eval %15,08, In-the-Wild %76,60 (bozulmasız CNN'de %17,18 ve %93,41)
+- Bozulma aralıkları literatürdeki tipik değerlerden seçildi, In-the-Wild'a bakılarak ayarlanmadı ve bu deneyden sonra değiştirilmedi
+- Not: 16 GB RAM'de notebook ile eğitim aynı anda çalışınca bellek yetmedi; ağır işler sırayla yapılıyor, paralel süreç sayıları 4 ile sınırlı
+
+**3.7 Sonuçlar ✓** — `araclar/ses_genelleme_grafik.py`
+- [x] Dev → eval → In-the-Wild tablosu (`raporlar/metrikler/ses_genelleme_ozet.csv`) ve grafiği (`raporlar/grafikler/ses_genelleme_eer.png`)
+- [x] `KARARLAR.md`: 9'a gerçek dünya sonucu; 14 (CNN ve klasik model), 15 (ters tahmin ve teşhisi), 16 (bozulmalı eğitim)
 
 **Faz 3 bitti sayılır:** CNN eğitilmiş ve dev sonucu tabloda; dört modelin eval ve In-the-Wild sonuçları tek tabloda; sessizlik kararı gerçek dünya verisiyle doğrulanmış ya da çürütülmüş ve yazılmış.
 
@@ -420,14 +440,14 @@ Başvuru ve sonrası:
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
 - [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma
 - [ ] Yüz bulunamayan kareler tabloya işaretlenir; yüzü olmayan video yalnızca tam kare dalıyla değerlendirilir
-- [ ] `defterler/04_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
+- [ ] `defterler/05_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
 
 **4.5 Bölme** — `veri_isleme/bolme.py`
 - [ ] Celeb-DF: kimlik bazlı train/val (aynı kişi iki tarafta olamaz)
 - [ ] GenVideo: üretici bazlı; test üreticileri eğitimde hiç görülmez
 - [ ] Listeler `veri/bolumler/` altına yazılır
 
-**4.6 Keşif** — `defterler/03_video_kesif.ipynb`, `05_video_frekans_analizi.ipynb`
+**4.6 Keşif** — `defterler/04_video_kesif.ipynb`, `06_video_frekans_analizi.ipynb`
 - [ ] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü)
 - [ ] Filigran kontrolü: üretilmiş videolarda üretici logosu varsa model logoyu öğrenebilir
 - [ ] Gerçek ve sahte karelerin ortalama frekans spektrumu: GAN'ların ve yukarı örneklemenin bıraktığı izler, Celeb-DF ve GenVideo için ayrı ayrı

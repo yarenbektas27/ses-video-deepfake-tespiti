@@ -4,6 +4,7 @@ Kullanım (proje kökünden):
     python araclar/egit_cnn.py --sinir 2000 --epoch 2     (süre ölçmek için kısa deneme)
     python araclar/egit_cnn.py                             (tam eğitim, sessizlik kırpma açık)
     python araclar/egit_cnn.py --sessizlik-kapali          (sessizlik deneyi)
+    python araclar/egit_cnn.py --bozulmali                 (gürültü, yankı, bant sınırlaması)
 """
 
 import argparse
@@ -35,6 +36,8 @@ def secenekleri_oku():
     ayrastirici = argparse.ArgumentParser(description="Ses CNN'ini eğitir.")
     ayrastirici.add_argument("--sessizlik-kapali", action="store_true",
                              help="Sessizlik kırpmayı yalnızca bu eğitim için kapatır.")
+    ayrastirici.add_argument("--bozulmali", action="store_true",
+                             help="Eğitim kayıtlarına ses_cnn.yaml'daki bozulmaları uygular.")
     ayrastirici.add_argument("--sinir", type=int,
                              help="Train ve dev'den rastgele N kayıt alır (kısa deneme için).")
     ayrastirici.add_argument("--epoch", type=int,
@@ -73,6 +76,10 @@ def main():
     if secenekler.sessizlik_kapali:
         on_isleme_ayarlari["sessizlik_kirp"] = False
         oznitelik = oznitelik + "_sessizlik_kapali"
+    bozulma_ayarlari = cnn_ayarlari["bozulma"]
+    if secenekler.bozulmali:
+        bozulma_ayarlari["acik"] = True
+        oznitelik = oznitelik + "_bozulmali"
     deney_adi = "ses_" + oznitelik + "_cnn" + ("_deneme" if secenekler.sinir else "")
 
     tohum_sabitle()
@@ -83,7 +90,8 @@ def main():
     batch = egitim_ayarlari["batch"]
     is_sayisi = egitim_ayarlari["is_sayisi"]
     egitim_yukleyici = yukleyici_olustur(
-        SesVeriKumesi(egitim_tablosu, on_isleme_ayarlari, egitim_mi=True),
+        SesVeriKumesi(egitim_tablosu, on_isleme_ayarlari, egitim_mi=True,
+                      bozulma_ayarlari=bozulma_ayarlari),
         batch, True, is_sayisi, cihaz)
     dev_yukleyici = yukleyici_olustur(
         SesVeriKumesi(dev_tablosu, on_isleme_ayarlari, egitim_mi=False),
@@ -113,7 +121,7 @@ def main():
         "en_iyi_epoch": en_iyi["epoch"],
         "egitim_suresi_sn": round(egitim_suresi, 1),
         "dev_metrikleri": en_iyi["metrikler"],
-        "oznitelik_ayarlari": {"on_isleme": on_isleme_ayarlari},
+        "oznitelik_ayarlari": {"on_isleme": on_isleme_ayarlari, "bozulma": bozulma_ayarlari},
     })
     dev_skorlarini_kaydet(deney_adi, en_iyi["etiketler"], en_iyi["skorlar"])
     # Kısa denemeler asıl deney günlüğünü kirletmesin diye günlüğe yazılmaz.
