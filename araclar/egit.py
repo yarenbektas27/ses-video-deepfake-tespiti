@@ -26,15 +26,15 @@ from deepfake_tespit.mimariler.klasik import MODEL_ADLARI, model_olustur, skor_h
 VERI_SETI = "asvspoof2019"
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
-    ayrastirici = argparse.ArgumentParser(description="Klasik bir modeli eğitip dev'de ölçer.")
-    ayrastirici.add_argument("--tur", choices=["mfcc", "lfcc"],
+    ayristirici = argparse.ArgumentParser(description="Klasik bir modeli eğitip dev'de ölçer.")
+    ayristirici.add_argument("--tur", choices=["mfcc", "lfcc"],
                              help="Öznitelik türü; verilmezse ses_klasik.yaml'daki değer.")
-    ayrastirici.add_argument("--model", choices=MODEL_ADLARI,
+    ayristirici.add_argument("--model", choices=MODEL_ADLARI,
                              help="Model adı; verilmezse ses_klasik.yaml'daki değer.")
-    ayrastirici.add_argument("--klasor",
+    ayristirici.add_argument("--klasor",
                              help="veri/islenmis/ses/ altındaki öznitelik klasörü; "
                                   "verilmezse öznitelik türünün adı.")
-    return ayrastirici.parse_args()
+    return ayristirici.parse_args()
 
 
 # Bir bölümün öznitelik matrisini ve etiketlerini okur.

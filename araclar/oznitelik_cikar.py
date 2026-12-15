@@ -4,6 +4,7 @@ Kullanım (proje kökünden):
     python araclar/oznitelik_cikar.py --tur lfcc
     python araclar/oznitelik_cikar.py --tur mfcc
     python araclar/oznitelik_cikar.py --tur lfcc --sinir 500      (süre ölçmek için kısa deneme)
+    python araclar/oznitelik_cikar.py --tur lfcc --sessizlik-kapali (sessizlik deneyi için)
 """
 
 import argparse
@@ -31,14 +32,17 @@ PARCALAR = [
 
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
-    ayrastirici = argparse.ArgumentParser(description="Ses öznitelik vektörlerini çıkarır.")
-    ayrastirici.add_argument("--tur", choices=["mfcc", "lfcc"],
+    ayristirici = argparse.ArgumentParser(description="Ses öznitelik vektörlerini çıkarır.")
+    ayristirici.add_argument("--tur", choices=["mfcc", "lfcc"],
                              help="Öznitelik türü; verilmezse ses_klasik.yaml'daki değer.")
-    ayrastirici.add_argument("--sinir", type=int, default=None,
+    ayristirici.add_argument("--sinir", type=int, default=None,
                              help="Her bölümden yalnızca ilk N kaydı işler (süre ölçmek için).")
-    ayrastirici.add_argument("--is-sayisi", type=int, default=-1,
+    ayristirici.add_argument("--sessizlik-kapali", action="store_true",
+                             help="Sessizlik kırpmayı kapatır; çıktı <tür>_sessizlik_kapali "
+                                  "klasörüne yazılır.")
+    ayristirici.add_argument("--is-sayisi", type=int, default=-1,
                              help="Paralel çalışacak işlem sayısı. -1 bütün işlemci çekirdekleri.")
-    return ayrastirici.parse_args()
+    return ayristirici.parse_args()
 
 
 # Tek bir ses dosyasını ön işleyip öznitelik vektörünü döndürür.
@@ -74,7 +78,14 @@ def main():
     if secenekler.tur:
         oznitelik_ayarlari["tur"] = secenekler.tur
 
-    cikti_klasoru = ISLENMIS_VERI_KLASORU / "ses" / oznitelik_ayarlari["tur"]
+    klasor_adi = oznitelik_ayarlari["tur"]
+    # Sessizlik deneyinde ayar dosyası değiştirilmeden yalnızca bu çalıştırma için kırpma kapatılır;
+    # çıktı ayrı klasöre gider, asıl öznitelikler ezilmez.
+    if secenekler.sessizlik_kapali:
+        on_isleme_ayarlari["sessizlik_kirp"] = False
+        klasor_adi = klasor_adi + "_sessizlik_kapali"
+
+    cikti_klasoru = ISLENMIS_VERI_KLASORU / "ses" / klasor_adi
     cikti_klasoru.mkdir(parents=True, exist_ok=True)
 
     # Hangi ayarlarla çıkarıldığı bilinsin diye ayarları özniteliklerin yanına kaydediyoruz.

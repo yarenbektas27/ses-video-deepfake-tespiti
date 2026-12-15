@@ -81,12 +81,12 @@ TESTLER = [
 
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
-    ayrastirici = argparse.ArgumentParser(description="Ses modellerini test kümelerinde ölçer.")
-    ayrastirici.add_argument("--deneme", action="store_true",
+    ayristirici = argparse.ArgumentParser(description="Ses modellerini test kümelerinde ölçer.")
+    ayristirici.add_argument("--deneme", action="store_true",
                              help="Test kümeleri yerine dev'in küçük bir parçasını kullanır.")
-    ayrastirici.add_argument("--itw-yarisi", choices=["gelistirme", "test"],
+    ayristirici.add_argument("--itw-yarisi", choices=["gelistirme", "test"],
                              help="In-the-Wild'ın yalnızca bu yarısını kullanır (itw_bol.py).")
-    return ayrastirici.parse_args()
+    return ayristirici.parse_args()
 
 
 # Testin tablosunu okur. Tablodaki "satir" sütunu, kaydedilmiş öznitelik matrisindeki satır

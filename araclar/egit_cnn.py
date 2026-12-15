@@ -33,16 +33,16 @@ DEGERLENDIRME_BATCH_CARPANI = 2
 
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
-    ayrastirici = argparse.ArgumentParser(description="Ses CNN'ini eğitir.")
-    ayrastirici.add_argument("--sessizlik-kapali", action="store_true",
+    ayristirici = argparse.ArgumentParser(description="Ses CNN'ini eğitir.")
+    ayristirici.add_argument("--sessizlik-kapali", action="store_true",
                              help="Sessizlik kırpmayı yalnızca bu eğitim için kapatır.")
-    ayrastirici.add_argument("--bozulmali", action="store_true",
+    ayristirici.add_argument("--bozulmali", action="store_true",
                              help="Eğitim kayıtlarına ses_cnn.yaml'daki bozulmaları uygular.")
-    ayrastirici.add_argument("--sinir", type=int,
+    ayristirici.add_argument("--sinir", type=int,
                              help="Train ve dev'den rastgele N kayıt alır (kısa deneme için).")
-    ayrastirici.add_argument("--epoch", type=int,
+    ayristirici.add_argument("--epoch", type=int,
                              help="Epoch sayısı; verilmezse ses_cnn.yaml'daki değer.")
-    return ayrastirici.parse_args()
+    return ayristirici.parse_args()
 
 
 # Bir bölümün tablosunu okur; sınır verilirse sınıf oranını koruyarak rastgele alt küme alır.
