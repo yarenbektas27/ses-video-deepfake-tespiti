@@ -10,6 +10,7 @@ PROJE_KOKU = Path(__file__).resolve().parents[2]
 VERI_KOKU = PROJE_KOKU / "veri" / "ham"
 ARA_VERI_KLASORU = PROJE_KOKU / "veri" / "ara"
 ISLENMIS_VERI_KLASORU = PROJE_KOKU / "veri" / "islenmis"
+BOLUM_KLASORU = PROJE_KOKU / "veri" / "bolumler"
 MODEL_KLASORU = PROJE_KOKU / "modeller"
 RAPOR_KLASORU = PROJE_KOKU / "raporlar"
 AYAR_KLASORU = PROJE_KOKU / "ayarlar"

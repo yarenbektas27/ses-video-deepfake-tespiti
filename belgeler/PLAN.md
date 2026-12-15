@@ -29,6 +29,7 @@ proje1_deepfake/
 │   ├── ses_veri.yaml
 │   ├── ses_klasik.yaml
 │   ├── ses_cnn.yaml
+│   ├── ses_xlsr.yaml             # XLS-R ince ayarı (Faz 3B)
 │   ├── video_veri.yaml
 │   ├── video_klasik.yaml         # FFT + klasik ML
 │   ├── video_clip.yaml           # CLIP öznitelikleri + başlıklar
@@ -40,6 +41,10 @@ proje1_deepfake/
 │   ├── ses_hazirla.py
 │   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
+│   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
+│   ├── ssl_oznitelik_cikar.py    # XLS-R temsilleri (Faz 3B, Colab)
+│   ├── ssl_klasik_egit.py        # XLS-R temsili + klasik modeller (Faz 3B)
+│   ├── egit_xlsr.py              # XLS-R ince ayarı (Faz 3B, Colab)
 │   ├── video_oznitelik_cikar.py  # CLIP ve FFT öznitelikleri
 │   ├── egit.py
 │   ├── degerlendir.py
@@ -60,6 +65,7 @@ proje1_deepfake/
 │   ├── 01_ses_kesif.ipynb
 │   ├── 02_ses_sessizlik_analizi.ipynb
 │   ├── 03_ses_genelleme_teshisi.ipynb    # In-the-Wild'daki ters tahminlerin sebebi
+│   ├── colab_ses.ipynb                   # Faz 3B'nin Colab adımları
 │   ├── 04_video_kesif.ipynb
 │   ├── 05_yuz_kontrol.ipynb
 │   └── 06_video_frekans_analizi.ipynb   # GAN ve üretici izleri
@@ -82,11 +88,13 @@ proje1_deepfake/
 │       │       └── bozulmalar.py # sıkıştırma, bulanıklık, yeniden boyutlandırma
 │       ├── oznitelikler/
 │       │   ├── ses_oznitelik.py  # MFCC, LFCC, spektrogram
+│       │   ├── ssl_oznitelik.py  # XLS-R temsilleri
 │       │   ├── video_oznitelik.py  # FFT spektrumu
 │       │   └── clip_oznitelik.py   # CLIP görüntü öznitelikleri
 │       ├── mimariler/
 │       │   ├── klasik.py         # SVM, XGBoost vb. (ses ve video ortak)
 │       │   ├── ses_cnn.py
+│       │   ├── ses_xlsr.py       # XLS-R + katman ağırlıklı havuzlama + sınıflandırıcı
 │       │   ├── video_baslik.py   # CLIP üzerindeki küçük sınıflandırıcı başlıklar
 │       │   └── video_cnn.py      # EfficientNet-B0 (zaman kalırsa)
 │       ├── egitim/
@@ -173,6 +181,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 | **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ✓ |
 | **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ✓ |
 | **3** | Ses CNN, In-the-Wild ile genelleme testi | ✓ |
+| **3B** | Ses: Colab'de XLS-R (temsil + klasik model, ince ayar), In-the-Wild bölmesi | ~3 gün |
 | **4** | Video veri hattı: indirme, tablolar, kareler, yüzler, bölme, gerçek dünya test kümesi | ~1 hafta |
 | **5** | Video modelleri: FFT baseline, CLIP + iki dal, SBI, birleştirme | ~1 hafta |
 | **6** | Analiz: genelleme, hata analizi, ablasyonlar | ~4 gün |
@@ -190,8 +199,10 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla paralel yürür; indirme beklenirken boş durulmaz.
 
 **Kısa vadeli hedefler:**
-- 13 Aralık gecesi: Faz 2 biter, Faz 3'e geçilir
-- 16 Aralık Çarşamba: Faz 3 biter, Faz 4'e geçilir
+- 13 Aralık gecesi: Faz 2 biter, Faz 3'e geçilir ✓
+- 15 Aralık: Faz 3 biter ✓ (hedeften bir gün önce)
+- 16–18 Aralık: Faz 3B (video bekletiliyor)
+- 19 Aralık'tan itibaren: Faz 4
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
 
@@ -351,6 +362,120 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] `KARARLAR.md`: 9'a gerçek dünya sonucu; 14 (CNN ve klasik model), 15 (ters tahmin ve teşhisi), 16 (bozulmalı eğitim)
 
 **Faz 3 bitti sayılır:** CNN eğitilmiş ve dev sonucu tabloda; dört modelin eval ve In-the-Wild sonuçları tek tabloda; sessizlik kararı gerçek dünya verisiyle doğrulanmış ya da çürütülmüş ve yazılmış.
+
+### Faz 3B — Ses: Colab ile önceden eğitilmiş model (XLS-R)
+
+**Amaç:** Ses modellerini gerçek dünyada çalışır hâle getirmek. Faz 3, sorunun modelin gücünde değil özniteliklerde olduğunu gösterdi (`KARARLAR.md` 15): LFCC ve log-spektrogram, ASVspoof'un tek stüdyodan gelen gerçek kayıtlarının özelliklerine takılıyor. Bu fazda elle tasarlanmış öznitelikler yerine, 128 dilde yüz binlerce saatlik konuşmayla önceden eğitilmiş XLS-R (wav2vec 2.0, 300 milyon parametre) modelinin temsilleri kullanılır. Video tarafındaki CLIP kararıyla aynı fikir.
+
+İki kol var:
+- **Klasik kol:** Sınıflandırıcı aynı kalır (LR, SVM, XGBoost), öznitelik LFCC'den XLS-R temsiline geçer.
+- **Derin öğrenme kolu:** XLS-R'ın kendisi ince ayarlanır.
+
+**Video bu faz boyunca bekletiliyor.** Arada boşluk olursa yalnızca Faz 4.1'in hafif işleri (arşivleri inceleme, gerçek dünya videolarını toplama) yapılır.
+
+**Nerede çalışılır:**
+- **Yerel:** Kod yazımı, testler, klasik modellerin eğitimi (CPU), commit'ler.
+- **Colab:** GPU isteyen her şey: XLS-R temsil çıkarma ve ince ayar. Önerilen GPU L4 (24 GB, bf16); yoksa T4 (iki kat yavaş), varsa A100. Veri Colab'e doğrudan indirilir, kod GitHub'dan klonlanır, kalıcı çıktılar Drive'a yazılır.
+
+**Değerlendirme düzeni** (bu fazın en önemli kuralı): ASVspoof eval ve In-the-Wild'ın sonuçlarını Faz 3'te bir kez gördük. Bundan sonraki iyileştirmelerin sonuçları olduğundan iyi görünmesin diye:
+
+| Küme | Kullanım |
+|---|---|
+| ASVspoof train | Eğitim |
+| ASVspoof dev | Eğitim sırasında kayıp ve EER takibi (modelleri artık ayırt edemiyor) |
+| In-the-Wild **geliştirme** (konuşmacıların yarısı) | Seçenekler arasında karar. **En fazla 8 karşılaştırma**, hepsi deney günlüğüne yazılır |
+| In-the-Wild **test** (diğer yarı) | Yalnızca son modeller, bir kez. Raporun gerçek dünya rakamı |
+| ASVspoof eval | Yalnızca son modeller, bir kez |
+
+**Kurulacak paketler:** Colab'de `transformers` (XLS-R için); yerelde de demo için kurulacak (3B.8). Colab'de PyTorch, Colab'in kendi sürümü kalır; `requirements.txt`'deki `torch==...+cu132` satırı orada kurulmaz.
+
+**3B.1 In-the-Wild'ı konuşmacıya göre bölme** — `veri_isleme/bolme.py`, `araclar/itw_bol.py` (yerel)
+- [ ] `konusmaci_bazli_bol`: konuşmacıları iki gruba ayırır. Aynı kişi iki tarafta olamaz. İki tarafın kayıt sayısı ve gerçek/sahte oranı dengelenir (en kalabalık konuşmacıdan başlayıp hangi taraf eksikse ona ekleyerek). Tohum sabit.
+- [ ] Obama (3.636 kayıt) gibi büyük konuşmacılar yüzünden tam eşitlik olmayabilir; sapma %5'i geçmemeli
+- [ ] Çıktı: `veri/bolumler/in_the_wild_gelistirme.csv` ve `in_the_wild_test.csv` (dosya kimliği, konuşmacı, etiket). Git'e girer.
+- [ ] `testler/test_bolme.py`: konuşmacı çakışması yok, oranlar dengeli, aynı tohumla aynı sonuç
+- Doğrulama: iki yarının konuşmacı sayısı, kayıt sayısı ve gerçek oranı ekrana yazılır
+
+**3B.2 Klasik referans tablosu** — `araclar/degerlendir.py` (yerel)
+- [ ] `degerlendir.py`'ye In-the-Wild'ı yarılara göre ölçme seçeneği (`--itw-yarisi gelistirme|test`)
+- [ ] LFCC ile dört klasik model (LR, SVM, RF, XGBoost) ve iki CNN ASVspoof eval ve In-the-Wild test yarısında ölçülür
+- Rapordaki "önceki durum" satırları bunlar. Faz 3'teki In-the-Wild sonuçları bütün kümedeydi; karşılaştırma için test yarısındaki rakamlar kullanılır.
+
+**3B.3 Colab ortamı** — `defterler/colab_ses.ipynb`
+- [ ] Drive bağlantısı; Drive'da `deepfake_colab/` klasörü (modeller, temsiller, günlükler)
+- [ ] Repo klonlanır, `pip install -e .` ve `transformers` kurulur
+- [ ] Veri indirilir: ASVspoof 2019 LA (Zenodo, `LA.zip`, 7,1 GB) ve In-the-Wild (Hugging Face, 8,2 GB); Colab'in yerel diskine (`veri/ham/`) açılır
+- [ ] `veri_kontrol.py` ve `ses_hazirla.py` çalıştırılır; dosya sayıları yereldekiyle aynı olmalı
+- [ ] `modeller/` ve `raporlar/` klasörleri Drive'a bağlanır (sembolik bağlantı); oturum kopsa da çıktılar kalır
+- [ ] GPU kontrolü (`pytorch_gpu_kontrol.py`) ve XLS-R'ın bir kayıtta denenmesi
+- Defter yalnızca çalıştırma adımlarını içerir; bütün mantık repodaki script'lerde
+
+**3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py` (Colab)
+- [ ] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
+- [ ] Her kayıt Faz 2'deki gibi ön işlenir (16 kHz, kırpma, normalize, 4 sn); XLS-R'ın 25 çıkışının (evrişim çıkışı + 24 transformer katmanı) her biri zaman boyunca ortalanır → kayıt başına 25 × 1.024
+- [ ] İlk tur: train, dev ve In-the-Wild geliştirme yarısı, bütün katmanlar (~65 bin kayıt, float16'da ~3,3 GB; Colab diskinde)
+- [ ] Train'in **bozulmalı iki kopyası** da çıkarılır (gürültü, yankı, bant sınırlaması, MP3); klasik model de "temiz ses = gerçek" kısayolunu öğrenmesin
+- [ ] Katman seçimi yapıldıktan sonra (3B.5) yalnızca seçilen katmanlar için ASVspoof eval ve In-the-Wild test yarısı çıkarılır; bu dosyalar Drive'a kopyalanır
+- [ ] Önce 500 kayıtla süre ölçülür
+- Tahmini süre: L4'te ~1–1,5 saat; ~2–3 birim
+
+**3B.5 Klasik kol: katman seçimi ve modeller** — `araclar/ssl_klasik_egit.py` (Colab veya yerel, CPU)
+- [ ] Dört katman grubu karşılaştırılır: alt (1–8), orta (9–16), üst (17–24), hepsinin ortalaması. Her biri için lojistik regresyon, bozulmalı kopyalarla birlikte; ölçüm In-the-Wild geliştirme yarısında. (4 karşılaştırma)
+- [ ] Seçilen katman grubu üzerinde LR, SVM, XGBoost (3 karşılaştırma); en iyisi "klasik kolun son modeli"
+- [ ] Bütün karşılaştırmalar deney günlüğüne yazılır
+- Beklenti (tahmin): In-the-Wild'da LFCC + SVM'nin %67'sinden %25–40 aralığına inmek
+
+**3B.6 Bozulmalara MP3 sıkıştırması** — `veri_isleme/ses/bozulmalar.py` (yerel)
+- [ ] `sikistir`: kayıt bellekte MP3'e yazılıp geri okunur (`soundfile`); bit hızı 32–128 kbps arasından rastgele. `soundfile` MP3 yazamazsa `ffmpeg` ile.
+- [ ] `rastgele_boz`'a eklenir, aynı olasılıkla (%50)
+- [ ] Testler: uzunluk korunuyor, yüksek frekanslar azalıyor, sessiz kayıtta hata yok
+- 3B.4'teki bozulmalı kopyalardan önce yapılır
+
+**3B.7 Derin öğrenme kolu: XLS-R ince ayarı** — `mimariler/ses_xlsr.py`, `araclar/egit_xlsr.py`, `ayarlar/ses_xlsr.yaml` (Colab)
+- [ ] Model: XLS-R 300M; ses özelliklerini çıkaran alt evrişim katmanları dondurulur, 24 transformer katmanı eğitilir
+- [ ] Üstünde: 25 çıkışın öğrenilen ağırlıklarla toplamı (model hangi katmana ne kadar güveneceğini kendisi öğrenir) → zaman boyunca ortalama → küçük bir sınıflandırıcı (1.024 → 256 → 1)
+- [ ] İki öğrenme oranı: XLS-R için 1e-5, sınıflandırıcı için 1e-3 (önceden öğrenilmiş bilgi bozulmasın). `egitici.py`'ye parametre grupları desteği eklenir.
+- [ ] Batch 16, 4 sn kesit, bf16, 6 epoch; sınıf ağırlıklı kayıp; bozulmalar (MP3 dahil) açık
+- [ ] Her epoch sonunda: dev EER, In-the-Wild geliştirme yarısında EER; model Drive'a kaydedilir. Kopan oturumda kaldığı epoch'tan devam (`--devam`).
+- [ ] Hangi epoch'un kullanılacağı In-the-Wild geliştirme yarısına göre seçilir (1 karşılaştırma; dev doymuş olduğu için)
+- [ ] Önce `--sinir 2000 --epoch 1` ile süre ve bellek ölçülür
+- Tahmini süre: L4'te 3–5 saat; ~6–9 birim
+- Beklenti: literatürde yalnızca ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11. Bizim daha basit ve kısa eğitilen sürüm için tahmin %10–25.
+
+**3B.8 Son ölçüm** — `araclar/degerlendir.py` (Colab, sonra yerel)
+- [ ] `degerlendir.py`'ye iki model türü eklenir: XLS-R temsili + klasik model, ince ayarlı XLS-R
+- [ ] Son modeller ASVspoof eval ve In-the-Wild test yarısında **bir kez** ölçülür (ilk 4 sn ve pencereli; saldırı bazında EER):
+  - LFCC + SVM (önceki klasik)
+  - CNN bozulmalı (önceki derin öğrenme)
+  - XLS-R temsili + en iyi klasik model (3B.5)
+  - İnce ayarlı XLS-R (3B.7)
+- [ ] **Referans:** Hugging Face'teki hazır, ASVspoof 2019 LA ile eğitilmiş bir XLS-R modeli (ör. W2V2-AASIST) aynı test yarısında çalıştırılır (lisansı kontrol edilir). Kendi modelimiz yerine değil, "literatürün en iyisi bu veride ne yapıyor" sorusu için.
+- [ ] İnce ayarlı model yerelde de çalıştırılır (fp16 çıkarım 4 GB VRAM'e sığar); demo için gerekli. `transformers` yerelde kurulup `requirements.txt`'ye eklenir.
+
+**3B.9 Sonuçlar ve teşhis tekrarı**
+- [ ] Son tablo: model × (dev, ASVspoof eval, In-the-Wild test); `ses_genelleme_grafik.py` yeni modellerle güncellenir
+- [ ] `03_ses_genelleme_teshisi.ipynb`'nin skor bölümü yeni modelle tekrar çalıştırılır: In-the-Wild gerçekleri artık 1,0'a yığılıyor mu, yoksa dağılıyor mu?
+- [ ] `KARARLAR.md`: In-the-Wild bölmesi; klasik kolda katman seçimi; ince ayar sonucu ve ses tarafının son modeli
+- [ ] README'nin durum tablosu güncellenir
+
+**Faz 3B bitti sayılır:** In-the-Wild bölmesi commit'lenmiş; iki kolun son modeli seçilmiş ve test yarısında bir kez ölçülmüş; son tablo, grafik ve kararlar yazılmış; ince ayarlı model yerelde çalışıyor.
+
+**Takvim ve maliyet:**
+
+| Gün | Adımlar | Colab |
+|---|---|---|
+| 1 | 3B.1, 3B.2, 3B.6 (yerel); 3B.3 (Colab kurulumu) | ~1 birim |
+| 2 | 3B.4, 3B.5 | L4, ~2 saat, ~4 birim |
+| 2–3 | 3B.7 | L4, ~5 saat, ~9 birim |
+| 3 | 3B.8, 3B.9 | ~1 birim |
+
+Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana göre değişebiliyor).
+
+**Riskler:**
+- L4 bulunamazsa T4'te ince ayar ~2 kat sürer; batch 8'e düşürülür.
+- In-the-Wild geliştirme yarısında çok seçenek denenirse ona da aşırı uyum olur; karşılaştırma sayısı önceden sınırlandı (en fazla 8).
+- Colab oturumu kopabilir; her epoch'ta Drive'a kayıt ve `--devam` seçeneği bunun için.
+- Yeni modeller de In-the-Wild'da beklenenden kötü çıkarsa sonuç yine raporlanır; o durumda teşhis tekrarı (3B.9) nedeni gösterir.
 
 ### Faz 4 — Video veri hattı
 
