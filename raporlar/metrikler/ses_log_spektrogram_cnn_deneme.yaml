@@ -1,0 +1,40 @@
+tarih: 2026-12-15 15:32
+oznitelik_klasoru: log_spektrogram
+model: cnn
+model_parametreleri:
+  model:
+    kanal_sayilari:
+    - 16
+    - 32
+    - 64
+    - 128
+    dropout: 0.3
+    fft_boyutu: 512
+    pencere_uzunlugu: 400
+    adim_uzunlugu: 160
+  egitim:
+    batch: 32
+    epoch_sayisi: 2
+    ogrenme_orani: 0.001
+    agirlik_azalmasi: 0.0001
+    sabir: 4
+    amp: true
+    is_sayisi: 4
+en_iyi_epoch: 2
+egitim_suresi_sn: 48.3
+dev_metrikleri:
+  auc: 0.9703064066852368
+  eer: 0.09808410897479448
+  eer_esigi: 0.7846492528915405
+  esik: 0.5
+  dogruluk: 0.9465
+  dengeli_dogruluk: 0.7584686459677967
+  f1: 0.9709160097852677
+oznitelik_ayarlari:
+  on_isleme:
+    ornekleme_hizi: 16000
+    kesit_suresi: 4.0
+    uzatma_yontemi: tekrar
+    tepe_normalize: true
+    sessizlik_kirp: true
+    sessizlik_esigi_db: 40

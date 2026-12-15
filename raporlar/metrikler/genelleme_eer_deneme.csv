@@ -1,0 +1,5 @@
+model,asvspoof_eval,in_the_wild_ilk_4sn,in_the_wild_pencereli
+cnn_kirpma_acik,0.0,0.0,0.0
+cnn_kirpma_kapali,0.0,0.0,0.0
+svm_kirpma_acik,0.37,0.37,0.37
+svm_kirpma_kapali,0.0,0.0,0.0

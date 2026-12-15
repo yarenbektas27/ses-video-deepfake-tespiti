@@ -1,0 +1,13 @@
+test,model,eer_yuzde,auc
+asvspoof_eval,svm_kirpma_acik,0.37,0.9993
+asvspoof_eval,svm_kirpma_kapali,0.0,1.0
+asvspoof_eval,cnn_kirpma_acik,0.0,1.0
+asvspoof_eval,cnn_kirpma_kapali,0.0,1.0
+in_the_wild_ilk_4sn,svm_kirpma_acik,0.37,0.9993
+in_the_wild_ilk_4sn,svm_kirpma_kapali,0.0,1.0
+in_the_wild_ilk_4sn,cnn_kirpma_acik,0.0,1.0
+in_the_wild_ilk_4sn,cnn_kirpma_kapali,0.0,1.0
+in_the_wild_pencereli,svm_kirpma_acik,0.37,0.9993
+in_the_wild_pencereli,svm_kirpma_kapali,0.0,1.0
+in_the_wild_pencereli,cnn_kirpma_acik,0.0,1.0
+in_the_wild_pencereli,cnn_kirpma_kapali,0.0,1.0

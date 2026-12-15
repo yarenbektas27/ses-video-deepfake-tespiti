@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import Dataset, get_worker_info
 
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, TOHUM, VERI_KOKU
-from deepfake_tespit.veri_isleme.ses.on_isleme import on_isle
+from deepfake_tespit.veri_isleme.ses.on_isleme import on_isle, on_isle_pencereli
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "ses"
 
@@ -56,3 +56,23 @@ class SesVeriKumesi(Dataset):
                         egitim_mi=self.egitim_mi, uretec=uretec)
         etiket = torch.tensor(self.etiketler[indeks], dtype=torch.float32)
         return torch.from_numpy(dalga), etiket
+
+
+# Her kaydı kaydın tamamını kapsayan 4 saniyelik pencerelere bölüp (pencereler, etiket) olarak
+# verir. Pencere sayısı kayıttan kayda değiştiği için batch boyutu 1 kullanılmalı.
+class PencereliSesVeriKumesi(Dataset):
+
+    def __init__(self, tablo, on_isleme_ayarlari, pencere_adimi_sn, veri_koku=VERI_KOKU):
+        self.yollar = [veri_koku / yol for yol in tablo["yol"]]
+        self.etiketler = tablo["etiket"].to_numpy()
+        self.on_isleme_ayarlari = on_isleme_ayarlari
+        self.pencere_adimi_sn = pencere_adimi_sn
+
+    def __len__(self):
+        return len(self.yollar)
+
+    def __getitem__(self, indeks):
+        pencereler = on_isle_pencereli(self.yollar[indeks], self.on_isleme_ayarlari,
+                                       self.pencere_adimi_sn)
+        etiket = torch.tensor(self.etiketler[indeks], dtype=torch.float32)
+        return torch.from_numpy(pencereler), etiket

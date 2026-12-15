@@ -12,3 +12,5 @@
 | 2026-12-15 01:19 | mfcc | random_forest | 18.74% | 0.8917 | 3.7 |
 | 2026-12-15 01:19 | mfcc | xgboost | 19.3% | 0.8918 | 3.7 |
 | 2026-12-15 01:30 | lfcc_sessizlik_kapali | svm | 0.91% | 0.9996 | 3.7 |
+| 2026-12-15 15:53 | log_spektrogram | cnn | 0.0% | 1.0 | 1009.5 |
+| 2026-12-15 16:05 | log_spektrogram_sessizlik_kapali | cnn | 0.0% | 1.0 | 744.1 |

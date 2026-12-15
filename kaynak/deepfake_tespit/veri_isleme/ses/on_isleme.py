@@ -66,19 +66,44 @@ def uzunluk_sabitle(y, ornek_sayisi, uzatma_yontemi="tekrar", rastgele_kes=False
     return np.pad(y, (0, ornek_sayisi - len(y)))
 
 
+# Kaydı yükler; ayarlara göre sessizliği kırpar ve normalize eder. Uzunluk henüz sabitlenmez.
+def yukle_kirp_normalize(ses_yolu, ayarlar):
+    y = ses_yukle(ses_yolu, ayarlar["ornekleme_hizi"])
+    if ayarlar["sessizlik_kirp"]:
+        y = sessizlik_kirp(y, ayarlar["sessizlik_esigi_db"])
+    if ayarlar["tepe_normalize"]:
+        y = tepe_normalize(y)
+    return y
+
+
 # Bir ses dosyasına ayar dosyasındaki ön işleme adımlarını sırayla uygular:
 # yükleme, sessizlik kırpma, normalizasyon ve sabit uzunluğa getirme.
 def on_isle(ses_yolu, ayarlar, egitim_mi=False, uretec=None):
-    ornekleme_hizi = ayarlar["ornekleme_hizi"]
-    y = ses_yukle(ses_yolu, ornekleme_hizi)
-
-    if ayarlar["sessizlik_kirp"]:
-        y = sessizlik_kirp(y, ayarlar["sessizlik_esigi_db"])
-
-    if ayarlar["tepe_normalize"]:
-        y = tepe_normalize(y)
-
-    ornek_sayisi = int(ayarlar["kesit_suresi"] * ornekleme_hizi)
+    y = yukle_kirp_normalize(ses_yolu, ayarlar)
+    ornek_sayisi = int(ayarlar["kesit_suresi"] * ayarlar["ornekleme_hizi"])
     y = uzunluk_sabitle(y, ornek_sayisi, ayarlar["uzatma_yontemi"],
                         rastgele_kes=egitim_mi, uretec=uretec)
     return y.astype(np.float32)
+
+
+# Kaydı, aralarında adım kadar kayma olan sabit uzunluklu pencerelere böler. Kayıt bir pencereden
+# kısaysa uzatılmış tek pencere döner. Son pencere kaydın sonuna hizalanır, böylece kaydın
+# sonundaki konuşma dışarıda kalmaz.
+def pencerelere_bol(y, pencere_uzunlugu, adim_uzunlugu, uzatma_yontemi="tekrar"):
+    if len(y) <= pencere_uzunlugu:
+        return uzunluk_sabitle(y, pencere_uzunlugu, uzatma_yontemi)[np.newaxis, :]
+
+    baslangiclar = list(range(0, len(y) - pencere_uzunlugu + 1, adim_uzunlugu))
+    if baslangiclar[-1] + pencere_uzunlugu < len(y):
+        baslangiclar.append(len(y) - pencere_uzunlugu)
+    return np.stack([y[baslangic:baslangic + pencere_uzunlugu] for baslangic in baslangiclar])
+
+
+# on_isle ile aynı adımlar; ama tek bir kesit yerine kaydın tamamını kapsayan pencereleri
+# (pencere sayısı, kesit uzunluğu) boyutunda döndürür. Uzun kayıtların testinde kullanılır.
+def on_isle_pencereli(ses_yolu, ayarlar, pencere_adimi_sn):
+    y = yukle_kirp_normalize(ses_yolu, ayarlar)
+    ornekleme_hizi = ayarlar["ornekleme_hizi"]
+    pencereler = pencerelere_bol(y, int(ayarlar["kesit_suresi"] * ornekleme_hizi),
+                                 int(pencere_adimi_sn * ornekleme_hizi), ayarlar["uzatma_yontemi"])
+    return pencereler.astype(np.float32)

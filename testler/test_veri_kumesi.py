@@ -12,7 +12,11 @@ import torch
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
-from deepfake_tespit.veri_isleme.ses.veri_kumesi import SesVeriKumesi, tablo_oku
+from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
+    PencereliSesVeriKumesi,
+    SesVeriKumesi,
+    tablo_oku,
+)
 
 ORNEKLEME_HIZI = 16000
 AYARLAR = {
@@ -79,3 +83,14 @@ def test_tablo_oku_bolume_gore_suzer(tmp_path):
 def test_tablo_yoksa_hata_verir(tmp_path):
     with pytest.raises(FileNotFoundError):
         tablo_oku("olmayan", tablo_klasoru=tmp_path)
+
+
+def test_pencereli_veri_kumesi_uzun_kaydi_pencerelere_boler(tmp_path):
+    veri_kumesi = PencereliSesVeriKumesi(ornek_tablo_olustur(tmp_path), AYARLAR,
+                                         pencere_adimi_sn=2.0, veri_koku=tmp_path)
+    kisa, _ = veri_kumesi[0]
+    uzun, etiket = veri_kumesi[1]
+    assert kisa.shape == (1, KESIT_UZUNLUGU)
+    # Gürültü kaydı kırpılmaz: 10 sn, 4 sn pencere, 2 sn adım -> 0, 2, 4, 6 -> 4 pencere.
+    assert uzun.shape == (4, KESIT_UZUNLUGU)
+    assert etiket.item() == ETIKET_SAHTE

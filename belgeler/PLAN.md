@@ -305,19 +305,21 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] 4 evrişim bloğu (evrişim + batch normalizasyonu + ReLU + havuzlama), global ortalama havuzlama, dropout, tek çıkış (logit)
 - [x] `testler/test_ses_cnn.py`: çıktı boyutu, parametre sayısı (~98 bin), sessiz kayıtta sonlu çıktı, geri yayılım
 
-**3.3 Eğitim döngüsü** — `egitim/egitici.py`, `egitim/erken_durdurma.py`, `degerlendirme/kayit.py`, `araclar/egit_cnn.py`
-- [ ] AMP (4 GB VRAM için), AdamW, `BCEWithLogitsLoss` (sınıf dengesizliği için `pos_weight`)
-- [ ] Her epoch sonunda dev EER; en iyi model kaydedilir, sabır kadar epoch iyileşme olmazsa eğitim durur
-- [ ] Epoch kayıpları ve dev EER'leri CSV'ye yazılır (öğrenme eğrisi için)
-- [ ] `--sinir` ile küçük bir alt kümede hızlı deneme; süre ölçülür
-- [ ] Sonuç kaydetme ve deney günlüğü fonksiyonları `degerlendirme/kayit.py`'de toplandı; `egit.py` de onları kullanıyor
+**3.3 Eğitim döngüsü ✓** — `egitim/egitici.py`, `egitim/erken_durdurma.py`, `degerlendirme/kayit.py`, `araclar/egit_cnn.py`
+- [x] AMP (4 GB VRAM için), AdamW, `BCEWithLogitsLoss` (sınıf dengesizliği için `pos_weight`)
+- [x] Her epoch sonunda dev EER; en iyi model kaydedilir, sabır kadar epoch iyileşme olmazsa eğitim durur
+- [x] Epoch kayıpları ve dev EER'leri CSV'ye yazılır (öğrenme eğrisi için)
+- [x] `--sinir` ile küçük bir alt kümede hızlı deneme: 2.000 + 2.000 kayıt, 2 epoch → dev EER %9,81; ilk epoch 41 sn (işçilerin açılması ve diskten ilk okuma), ikinci 6 sn
+- [x] Sonuç kaydetme ve deney günlüğü fonksiyonları `degerlendirme/kayit.py`'de toplandı; `egit.py` de onları kullanıyor
 
-**3.4 Deneyler**
-- [ ] CNN, sessizlik kırpma açık
-- [ ] CNN, sessizlik kırpma kapalı
-- [ ] Dev sonuçları deney günlüğüne ve klasik modellerle aynı tabloya
+**3.4 Deneyler ✓**
+- [x] CNN, sessizlik kırpma açık: en iyi epoch 10, dev EER %0,00 (AUC 1,0); 14 epoch, 16,8 dk
+- [x] CNN, sessizlik kırpma kapalı: en iyi epoch 6, dev EER %0,00 (AUC 1,0); 10 epoch, 12,4 dk
+- [x] Dev sonuçları deney günlüğünde
+- **Not:** İki CNN de dev'de hatasız. Dev'deki saldırılar (A01–A06) train'dekilerle aynı olduğu için dev artık iki modeli ayırt edemiyor; asıl karşılaştırma 3.5'te. Dev EER epoch'lar arasında dalgalanıyor (ör. kırpma açıkta 4. epoch'ta %3,57), bu yüzden en iyi epoch'un ağırlıkları saklanıyor.
 
-**3.5 Genelleme testi (eval kümelerinin tek kullanımı)** — `araclar/degerlendir.py`
+**3.5 Genelleme testi (eval kümelerinin tek kullanımı)** — `araclar/degerlendir.py`, `on_isleme.py`'ye pencereleme, `veri_kumesi.py`'ye `PencereliSesVeriKumesi`
+- [ ] `--deneme`: kod eval yerine dev'in küçük bir parçasında denenir, test kümelerine bakılmaz
 - [ ] Dört model: LFCC + SVM ve CNN, her biri kırpma açık ve kapalı
 - [ ] ASVspoof eval: toplam EER ve saldırı bazında EER (A07–A19; A07 GAN kullanıyor, Bölüm 7)
 - [ ] In-the-Wild: yalnızca ilk 4 saniye ve kayan pencereler (4 sn pencere, 2 sn adım, pencere skorlarının ortalaması) (`KARARLAR.md` 10)

@@ -10,6 +10,7 @@ import soundfile as sf
 
 from deepfake_tespit.veri_isleme.ses.on_isleme import (
     on_isle,
+    pencerelere_bol,
     sessizlik_kirp,
     ses_yukle,
     tepe_normalize,
@@ -123,3 +124,22 @@ def test_on_isle_ciktisi_her_zaman_kesit_uzunlugunda(tmp_path, egitim_mi):
     y = on_isle(ses_yolu, TEST_AYARLARI, egitim_mi=egitim_mi, uretec=np.random.default_rng(0))
     assert len(y) == int(TEST_AYARLARI["kesit_suresi"] * ORNEKLEME_HIZI)
     assert y.dtype == np.float32
+
+
+def test_kisa_kayit_tek_pencere_olur():
+    pencereler = pencerelere_bol(np.ones(100, dtype=np.float32), 400, 200)
+    assert pencereler.shape == (1, 400)
+
+
+def test_pencereler_kaydin_tamamini_kapsar():
+    # 1000 örnek, 400'lük pencere, 200 adım: 0, 200, 400 ve sona hizalı 600 -> 4 pencere.
+    y = np.arange(1000, dtype=np.float32)
+    pencereler = pencerelere_bol(y, 400, 200)
+    assert pencereler.shape == (4, 400)
+    assert pencereler[0, 0] == 0
+    assert pencereler[-1, -1] == 999
+
+
+def test_pencere_tam_oturuyorsa_fazladan_pencere_eklenmez():
+    # 1000 örnek, 400'lük pencere, 300 adım: 0, 300, 600 (600 + 400 = 1000) -> 3 pencere.
+    assert pencerelere_bol(np.zeros(1000, dtype=np.float32), 400, 300).shape == (3, 400)
