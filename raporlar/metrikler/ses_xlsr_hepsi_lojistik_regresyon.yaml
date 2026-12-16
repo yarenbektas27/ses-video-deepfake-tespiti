@@ -1,0 +1,24 @@
+tarih: 2026-12-17 01:25
+temsil: xlsr_hepsi
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+egitim_ornegi: 76140
+egitim_suresi_sn: 5.3
+dev_metrikleri:
+  auc: 0.999713009323958
+  eer: 0.006391421767017659
+  eer_esigi: 0.9944684505462646
+  esik: 0.5
+  dogruluk: 0.9951698599259379
+  dengeli_dogruluk: 0.9818401298583521
+  f1: 0.9973124300111982
+in_the_wild_gelistirme_metrikleri:
+  auc: 0.9127128735505666
+  eer: 0.17093682396819815
+  eer_esigi: 0.9972037076950073
+  esik: 0.5
+  dogruluk: 0.7697828139754486
+  dengeli_dogruluk: 0.806202706878961
+  f1: 0.7551717212291624

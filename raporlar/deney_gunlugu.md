@@ -15,3 +15,9 @@
 | 2026-12-15 15:53 | log_spektrogram | cnn | 0.0% | 1.0 | 1009.5 |
 | 2026-12-15 16:05 | log_spektrogram_sessizlik_kapali | cnn | 0.0% | 1.0 | 744.1 |
 | 2026-12-15 21:44 | log_spektrogram_bozulmali | cnn | 1.03% | 0.9994 | 1062.0 |
+| 2026-12-17 01:25 | xlsr_alt | lojistik_regresyon (In-the-Wild geliştirme EER %25.97) | 0.94% | 0.9992 | 9.3 |
+| 2026-12-17 01:25 | xlsr_orta | lojistik_regresyon (In-the-Wild geliştirme EER %15.71) | 0.9% | 0.9994 | 7.0 |
+| 2026-12-17 01:25 | xlsr_ust | lojistik_regresyon (In-the-Wild geliştirme EER %16.65) | 0.8% | 0.9996 | 7.3 |
+| 2026-12-17 01:25 | xlsr_hepsi | lojistik_regresyon (In-the-Wild geliştirme EER %17.09) | 0.64% | 0.9997 | 5.3 |
+| 2026-12-17 01:28 | xlsr_orta | svm (In-the-Wild geliştirme EER %15.14) | 0.49% | 0.9998 | 31.6 |
+| 2026-12-17 01:30 | xlsr_orta | xgboost (In-the-Wild geliştirme EER %17.63) | 1.02% | 0.9992 | 89.5 |

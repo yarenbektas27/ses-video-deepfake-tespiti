@@ -1,0 +1,24 @@
+tarih: 2026-12-17 01:28
+temsil: xlsr_orta
+model: svm
+model_parametreleri:
+  C: 1.0
+  kernel: rbf
+egitim_ornegi: 20000
+egitim_suresi_sn: 31.6
+dev_metrikleri:
+  auc: 0.9998081506760192
+  eer: 0.004866449353609121
+  eer_esigi: 0.6031965314857549
+  esik: 0.5
+  dogruluk: 0.9958138786024795
+  dengeli_dogruluk: 0.9849798472837838
+  f1: 0.9976699377156428
+in_the_wild_gelistirme_metrikleri:
+  auc: 0.9263979882563617
+  eer: 0.15141554444505598
+  eer_esigi: 0.5306158223970602
+  esik: 0.5
+  dogruluk: 0.8311614730878187
+  dengeli_dogruluk: 0.8428235956530759
+  f1: 0.7973401843735832

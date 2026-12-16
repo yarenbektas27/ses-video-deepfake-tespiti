@@ -1,0 +1,25 @@
+tarih: 2026-12-17 01:30
+temsil: xlsr_orta
+model: xgboost
+model_parametreleri:
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+egitim_ornegi: 76140
+egitim_suresi_sn: 89.5
+dev_metrikleri:
+  auc: 0.9991886317332266
+  eer: 0.010237491121313995
+  eer_esigi: 0.8732887506484985
+  esik: 0.5
+  dogruluk: 0.9928755433907583
+  dengeli_dogruluk: 0.9758690902874356
+  f1: 0.9960355678992989
+in_the_wild_gelistirme_metrikleri:
+  auc: 0.9093917184913616
+  eer: 0.17626201775516165
+  eer_esigi: 0.6400337219238281
+  esik: 0.5
+  dogruluk: 0.8077431539187914
+  dengeli_dogruluk: 0.8203907066926883
+  f1: 0.7718511878081578

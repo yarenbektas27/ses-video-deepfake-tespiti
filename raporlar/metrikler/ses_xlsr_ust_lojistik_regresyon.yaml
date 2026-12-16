@@ -1,0 +1,24 @@
+tarih: 2026-12-17 01:25
+temsil: xlsr_ust
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+egitim_ornegi: 76140
+egitim_suresi_sn: 7.3
+dev_metrikleri:
+  auc: 0.9995903025033811
+  eer: 0.007983670821976237
+  eer_esigi: 0.9843662977218628
+  esik: 0.5
+  dogruluk: 0.9950893575913702
+  dengeli_dogruluk: 0.9844023806425775
+  f1: 0.9972656775292483
+in_the_wild_gelistirme_metrikleri:
+  auc: 0.9147403318191633
+  eer: 0.16653537273562424
+  eer_esigi: 0.9936853051185608
+  esik: 0.5
+  dogruluk: 0.7746301542335536
+  dengeli_dogruluk: 0.8069445373455313
+  f1: 0.756064322703734

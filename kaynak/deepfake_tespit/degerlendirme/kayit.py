@@ -28,15 +28,20 @@ def dev_skorlarini_kaydet(deney_adi, etiketler, skorlar):
     np.save(METRIK_KLASORU / (deney_adi + "_dev_etiketler.npy"), np.asarray(etiketler))
 
 
-# Deney günlüğüne bir satır ekler; dosya yoksa önce başlığını yazar.
-def gunluge_yaz(tarih, oznitelik, model_adi, metrikler, egitim_suresi):
-    if not DENEY_GUNLUGU.exists() or DENEY_GUNLUGU.stat().st_size == 0:
-        DENEY_GUNLUGU.parent.mkdir(parents=True, exist_ok=True)
-        DENEY_GUNLUGU.write_text(GUNLUK_BASLIGI, encoding="utf-8")
+# Deney günlüğüne bir satır ekler; dosya yoksa önce başlığını yazar. not_metni verilirse model
+# adının yanına parantez içinde yazılır (ör. In-the-Wild geliştirme yarısındaki sonuç); tablonun
+# sütunları değişmesin diye ayrı sütun açılmıyor.
+def gunluge_yaz(tarih, oznitelik, model_adi, metrikler, egitim_suresi, not_metni=None,
+                gunluk_yolu=DENEY_GUNLUGU):
+    if not gunluk_yolu.exists() or gunluk_yolu.stat().st_size == 0:
+        gunluk_yolu.parent.mkdir(parents=True, exist_ok=True)
+        gunluk_yolu.write_text(GUNLUK_BASLIGI, encoding="utf-8")
 
+    if not_metni:
+        model_adi = model_adi + " (" + not_metni + ")"
     satir = ("| " + tarih + " | " + oznitelik + " | " + model_adi
              + " | " + str(round(100 * metrikler["eer"], 2)) + "%"
              + " | " + str(round(metrikler["auc"], 4))
              + " | " + str(round(egitim_suresi, 1)) + " |\n")
-    with open(DENEY_GUNLUGU, "a", encoding="utf-8") as dosya:
+    with open(gunluk_yolu, "a", encoding="utf-8") as dosya:
         dosya.write(satir)

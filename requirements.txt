@@ -4,6 +4,9 @@
 torch==2.15.0+cu132
 torchvision==0.29.2+cu132
 
+# Önceden eğitilmiş ses modeli (XLS-R) için gerekli kütüphaneler:
+transformers==5.24.1
+
 # Veri işleme için gerekli kütüphaneler:
 pandas==3.1.1
 PyYAML==6.0.4
@@ -14,10 +17,14 @@ soundfile==0.14.0
 
 # Makine öğrenmesi için gerekli kütüphaneler:
 scikit-learn==1.9.1
+xgboost==3.2.0
+joblib==1.6.0
 
 # Görselleştirme için gerekli kütüphaneler:
 matplotlib==3.11.2
 
+# Testler için gerekli kütüphaneler:
+pytest==9.2.0
+
 # Notebook desteği için gerekli kütüphaneler:
 ipykernel==7.4.0
-transformers==5.24.1

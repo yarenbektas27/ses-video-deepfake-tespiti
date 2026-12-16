@@ -440,11 +440,31 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] Colab'de önce 500 kayıtla süre ölçülür, sonra tam çıkarım (~117 bin kayıt)
 - Sonuç (16 Aralık, L4): tam çıkarım 860 sn (~14 dk, ~0,5 birim; plandaki tahmin 1–1,5 saatti). Kayıt başına ASVspoof'ta 6,5–6,7 ms, In-the-Wild'da 11,9 ms. Train ve iki kopyası 25.380, dev 24.844, In-the-Wild geliştirme 15.885 kayıt; hepsi (kayıt, 4, 1.024), toplam ~944 MB
 
-**3B.5 Klasik kol: katman seçimi ve modeller** — `araclar/ssl_klasik_egit.py` (Colab veya yerel, CPU)
-- [ ] Dört katman grubu karşılaştırılır: alt (1–8), orta (9–16), üst (17–24), hepsinin ortalaması. Her biri için lojistik regresyon, bozulmalı kopyalarla birlikte; ölçüm In-the-Wild geliştirme yarısında. (4 karşılaştırma)
-- [ ] Seçilen katman grubu üzerinde LR, SVM, XGBoost (3 karşılaştırma); en iyisi "klasik kolun son modeli"
-- [ ] Bütün karşılaştırmalar deney günlüğüne yazılır
+**3B.5 Klasik kol: katman seçimi ve modeller ✓** — `araclar/ssl_klasik_egit.py`, `ayarlar/ses_xlsr.yaml` (`klasik`), `degerlendirme/kayit.py` (yerel, CPU)
+- Yerelde çalışılıyor: GPU gerekmiyor, işlem birimi harcanmıyor ve scikit-learn sürümü önceki modellerle aynı (1.9.1; Colab'de 1.6.1). Temsiller Drive'dan `veri/islenmis/ses/xlsr/` altına indirildi.
+- Eğitim: ASVspoof train + iki bozulmalı kopyası (76.140 kayıt). Model parametreleri Faz 2'dekilerle aynı (`ses_klasik.yaml`).
+- Karar ölçütü **önceden belirlendi**: In-the-Wild geliştirme yarısındaki EER; dev EER yalnızca kontrol için. Eşitlikte daha basit model.
+- [x] **Katman aşaması:** dört katman grubu (alt 1–8, orta 9–16, üst 17–24, hepsi 0–24), her biri için lojistik regresyon (4 karşılaştırma)
+- [x] **Model aşaması:** seçilen grupta SVM ve XGBoost (2 karşılaştırma; lojistik regresyon katman aşamasından). En iyisi klasik kolun son modeli
+  - SVM (RBF) 76.140 kayıtla yarım saatten uzun sürüyor (süre örnek sayısıyla ~1,5–2. kuvvetten artıyor, tek çekirdek); sınıf oranı korunarak seçilen 20.000 kayıtla eğitiliyor. Raporda belirtilecek.
+- [x] Toplam 6 karşılaştırma (sınır 8). Script, sınırı aşacak bir çalıştırmayı eğitime başlamadan reddediyor; aynı grup ve model tekrar çalıştırılırsa yeni karşılaştırma sayılmıyor
+- [x] Her karşılaştırma deney günlüğüne (model sütununda In-the-Wild geliştirme EER'ı ile) ve `raporlar/metrikler/ssl_klasik_karsilastirma.csv`'ye yazılır
+- Not: In-the-Wild'da kaydın temsili, pencere temsillerinin ortalaması (Faz 3'te pencere skorlarının ortalaması alınıyordu)
 - Beklenti: LFCC'li en iyi model (lojistik regresyon) In-the-Wild test yarısında %27,6. XLS-R temsilinin bunu belirgin şekilde geçmesi gerekir; geçemezse bu da bir sonuçtur
+- `requirements.txt`'ye Faz 2'den beri eksik olan xgboost, joblib ve pytest eklendi; transformers kendi başlığına taşındı
+- **Sonuçlar (17 Aralık, EER %):**
+
+  | Grup | Model | Dev | In-the-Wild geliştirme | AUC |
+  |---|---|---|---|---|
+  | orta | **SVM** (20.000 örnek) | 0,49 | **15,14** | 0,926 |
+  | orta | lojistik regresyon | 0,90 | 15,71 | 0,923 |
+  | üst | lojistik regresyon | 0,80 | 16,65 | 0,915 |
+  | hepsi | lojistik regresyon | 0,64 | 17,09 | 0,913 |
+  | orta | XGBoost | 1,02 | 17,63 | 0,909 |
+  | alt | lojistik regresyon | 0,94 | 25,97 | 0,825 |
+
+- **Klasik kolun son modeli: XLS-R (orta katmanlar) + SVM.** Önceden konan kurala göre seçildi; lojistik regresyondan farkı 0,6 puan ve 28 konuşmacılık geliştirme yarısında anlamlı olmayabilir, raporda belirtilecek.
+- Bulgular: (1) Yalnızca öznitelik değişince aynı lojistik regresyon gerçek dünyada şansın çok altına indi (AUC 0,92). (2) Orta katmanlar en iyi; alt katmanlar açıkça geride. (3) Dev bütün gruplarda %0,6–0,9; dev'e bakılsaydı "hepsi" seçilirdi. (4) LFCC'de ters çalışan SVM, XLS-R temsiliyle en iyi model oldu: 3B.2'deki sorun modelden çok LFCC'nin kısayolu kolay sunmasından kaynaklanıyordu.
 
 **3B.6 Bozulmalara MP3 sıkıştırması ✓** — `veri_isleme/ses/bozulmalar.py` (yerel)
 - [x] `sikistir`: kayıt bellekte MP3'e yazılıp geri okunur (`soundfile`, libsndfile 1.2.2; `ffmpeg` gerekmedi). Sıkıştırma düzeyi 0,5–0,9 arasından rastgele; 16 kHz'de yaklaşık 80–24 kbps.

@@ -18,6 +18,14 @@ temsil:
     ust: [17, 24]
     hepsi: [0, 24]
 
+# XLS-R temsilleri üzerinde klasik modeller (araclar/ssl_klasik_egit.py, 3B.5).
+# Model parametreleri Faz 2'dekilerle aynı: ses_klasik.yaml.
+klasik:
+  karsilastirma_siniri: 8      # In-the-Wild geliştirme yarısında en fazla bu kadar karşılaştırma
+  # RBF çekirdekli SVM'nin süresi örnek sayısının karesiyle artıyor; train ve iki kopyası
+  # (76.140 kayıt) yerine sınıf oranı korunarak seçilen bu kadar kayıtla eğitiliyor.
+  svm_ornek_sayisi: 20000
+
 # Bozulmalı kopyalar için. Değerler ses_cnn.yaml'daki bozulmalarla aynı (KARARLAR.md, karar 16).
 bozulma:
   acik: true
