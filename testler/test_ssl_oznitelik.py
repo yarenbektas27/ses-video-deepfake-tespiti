@@ -1,7 +1,6 @@
 """XLS-R temsil çıkarma fonksiyonlarının doğru boyutta ve doğru ortalamayla çalıştığını doğrular.
 
-Gerçek XLS-R indirilmiyor; aynı yapıda (24 katman, katman normalizasyonu önde) ama çok küçük ve
-rastgele ağırlıklı bir model geçici klasöre kurulup oradan yükleniyor.
+Gerçek XLS-R indirilmiyor; conftest.py'deki küçük model kullanılıyor.
 
 Kullanım (proje kökünden):
     pytest
@@ -10,7 +9,6 @@ Kullanım (proje kökünden):
 import numpy as np
 import pytest
 import torch
-from transformers import Wav2Vec2Config, Wav2Vec2FeatureExtractor, Wav2Vec2Model
 
 from deepfake_tespit.oznitelikler.ssl_oznitelik import (
     katman_gruplarini_ortala,
@@ -22,24 +20,15 @@ from deepfake_tespit.oznitelikler.ssl_oznitelik import (
 ORNEKLEME_HIZI = 16000
 # Testler hızlı olsun diye 1 saniyelik pencereler.
 PENCERE_UZUNLUGU = 16000
+# XLS-R'ın transformer katmanı sayısı; çıkış sayısı bunun bir fazlası (evrişim çıkışı da var).
 KATMAN_SAYISI = 24
-GIZLI_BOYUT = 16
 GRUPLAR = {"alt": [1, 8], "orta": [9, 16], "ust": [17, 24], "hepsi": [0, 24]}
 
 
-# XLS-R ile aynı yapıda ama çok küçük bir modeli geçici klasöre kaydedip yükler. Bütün testler
-# aynı modeli kullansın diye modül başına bir kez kurulur.
+# conftest.py'deki küçük XLS-R'ı ve özellik çıkarıcısını işlemcide yükler.
 @pytest.fixture(scope="module")
-def minik_xlsr(tmp_path_factory):
-    klasor = str(tmp_path_factory.mktemp("minik_xlsr"))
-    torch.manual_seed(0)
-    model_ayarlari = Wav2Vec2Config(hidden_size=GIZLI_BOYUT, num_hidden_layers=KATMAN_SAYISI,
-                                    num_attention_heads=2, intermediate_size=32,
-                                    conv_dim=(16,) * 7, feat_extract_norm="layer",
-                                    do_stable_layer_norm=True, num_conv_pos_embeddings=16)
-    Wav2Vec2Model(model_ayarlari).save_pretrained(klasor)
-    Wav2Vec2FeatureExtractor(do_normalize=True, return_attention_mask=True).save_pretrained(klasor)
-    return xlsr_yukle(klasor, torch.device("cpu"))
+def minik_xlsr(minik_xlsr_klasoru):
+    return xlsr_yukle(minik_xlsr_klasoru, torch.device("cpu"))
 
 
 # Rastgele gürültüden (pencere sayısı, pencere uzunluğu) boyutunda pencereler üretir.
@@ -61,7 +50,7 @@ def test_temsil_boyutu_ve_tipi(minik_xlsr):
     ozellik_cikarici, model = minik_xlsr
     temsiller = temsil_cikar(model, ozellik_cikarici, ornek_pencereler(5), ORNEKLEME_HIZI,
                              GRUPLAR, batch=2)
-    assert temsiller.shape == (5, len(GRUPLAR), GIZLI_BOYUT)
+    assert temsiller.shape == (5, len(GRUPLAR), model.config.hidden_size)
     assert temsiller.dtype == np.float16
     assert np.isfinite(temsiller).all()
 

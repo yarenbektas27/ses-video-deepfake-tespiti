@@ -474,9 +474,11 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - 3B.4'teki bozulmalı kopyalardan önce yapılır
 
 **3B.7 Derin öğrenme kolu: XLS-R ince ayarı** — `mimariler/ses_xlsr.py`, `araclar/egit_xlsr.py`, `ayarlar/ses_xlsr.yaml` (Colab)
-- [ ] Model: XLS-R 300M; ses özelliklerini çıkaran alt evrişim katmanları dondurulur, 24 transformer katmanı eğitilir
-- [ ] Üstünde: 25 çıkışın öğrenilen ağırlıklarla toplamı (model hangi katmana ne kadar güveneceğini kendisi öğrenir) → zaman boyunca ortalama → küçük bir sınıflandırıcı (1.024 → 256 → 1)
-- [ ] İki öğrenme oranı: XLS-R için 1e-5, sınıflandırıcı için 1e-3 (önceden öğrenilmiş bilgi bozulmasın). `egitici.py`'ye parametre grupları desteği eklenir.
+- [x] Model (`mimariler/ses_xlsr.py`): XLS-R 300M; ses özelliklerini çıkaran alt evrişim katmanları dondurulur, 24 transformer katmanı eğitilir. Ham ses modelin içinde, GPU'da normalize edilir (Wav2Vec2FeatureExtractor ile aynı sonuç, testle doğrulandı)
+- [x] Üstünde: 25 çıkışın öğrenilen ağırlıklarla toplamı (model hangi katmana ne kadar güveneceğini kendisi öğrenir) → zaman boyunca ortalama → küçük bir sınıflandırıcı (1.024 → 256 → 1). Eğitimden sonra katman ağırlıklarına bakılacak: 3B.5'teki "orta katmanlar en iyi" bulgusuyla örtüşüyor mu?
+- [x] Kodlayıcının son katman normalizasyonu donduruldu: transformers 5'te `hidden_states`'in son elemanı bu normalizasyondan önceki çıktı, normalizasyon hesaba girmiyor (testle doğrulandı; davranış transformers sürümüne bağlı, yerelde ve Colab'de 5.24.1)
+- [x] Katman atlama (0,1) ve zaman maskeleme (0,05) XLS-R'ın varsayılanına bırakılmadı, ayar dosyasına açıkça yazıldı
+- [ ] İki öğrenme oranı: XLS-R için 1e-5, sınıflandırıcı için 1e-3 (önceden öğrenilmiş bilgi bozulmasın). Parametre grupları modelde hazır (`parametre_gruplari`, testli); `egitici.py`'ye desteği eklenecek.
 - [ ] Batch 16, 4 sn kesit, bf16, 6 epoch; sınıf ağırlıklı kayıp; bozulmalar (MP3 dahil) açık
 - [ ] Her epoch sonunda: dev EER, In-the-Wild geliştirme yarısında EER; model Drive'a kaydedilir. Kopan oturumda kaldığı epoch'tan devam (`--devam`).
 - [ ] Hangi epoch'un kullanılacağı In-the-Wild geliştirme yarısına göre seçilir (1 karşılaştırma; dev doymuş olduğu için)

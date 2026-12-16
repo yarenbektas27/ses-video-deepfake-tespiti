@@ -26,6 +26,15 @@ klasik:
   # (76.140 kayıt) yerine sınıf oranı korunarak seçilen bu kadar kayıtla eğitiliyor.
   svm_ornek_sayisi: 20000
 
+# XLS-R ince ayarı (mimariler/ses_xlsr.py, 3B.7). Eğitim ayarları eğitim kodu yazılınca eklenecek.
+ince_ayar:
+  gizli_boyut: 256                # sınıflandırıcının ara katmanı (1024 -> 256 -> 1)
+  dropout: 0.3
+  # Eğitim sırasında XLS-R'ın kendi düzenlileştirmeleri; Hugging Face'in wav2vec 2.0
+  # varsayılanlarıyla aynı değerler, varsayılana bırakılmadan açıkça yazıldı.
+  katman_atlama_olasiligi: 0.1    # her adımda bir transformer katmanının atlanma olasılığı
+  zaman_maskesi_olasiligi: 0.05   # zaman adımlarının maskelenmeye başlama olasılığı
+
 # Bozulmalı kopyalar için. Değerler ses_cnn.yaml'daki bozulmalarla aynı (KARARLAR.md, karar 16).
 bozulma:
   acik: true
