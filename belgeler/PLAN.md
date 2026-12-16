@@ -428,7 +428,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - Sonuç (16 Aralık, L4): 63 testin hepsi Colab'in sürümleriyle de geçti (pandas 2.2.3, scikit-learn 1.6.1; yerelde 3.1.1 ve 1.9.1). Dosya sayıları ve tablolar yereldekiyle aynı. XLS-R (315 M parametre, fp16): 4 sn kayıt 0,02 sn, en yüksek GPU belleği 671 MB; temsil çıkarmada darboğaz CPU tarafı (ses okuma, ön işleme) olacak.
 - **3B.5 için not:** scikit-learn sürümleri farklı; `.joblib` modeller sürümler arasında güvenilir taşınmıyor. Klasik modeller hangi ortamda eğitilirse orada değerlendirilir ya da sürüm eşitlenir.
 
-**3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py`, `ayarlar/ses_xlsr.yaml`, `veri_kumesi.py`'ye `TemsilVeriKumesi` (Colab)
+**3B.4 XLS-R temsillerini çıkarma ✓** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py`, `ayarlar/ses_xlsr.yaml`, `veri_kumesi.py`'ye `TemsilVeriKumesi` (Colab)
 - [x] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
 - [x] Her kayıt Faz 2'deki gibi ön işlenir (16 kHz, kırpma, normalize, 4 sn). ASVspoof'ta kaydın başından tek pencere; In-the-Wild'da kaydın tamamını kapsayan pencereler (4 sn, 2 sn adım), pencere temsillerinin ortalaması kaydın temsili (Faz 3'teki pencereli değerlendirmeyle aynı)
 - [x] XLS-R'ın 25 çıkışının her biri zaman boyunca ortalanır, sonra **dört katman grubunun ortalaması** saklanır: alt (1–8), orta (9–16), üst (17–24), hepsi (0–24) → kayıt başına 4 × 1.024, float16
@@ -437,8 +437,8 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] Her parça ayrı dosyaya yazılır (`veri/islenmis/ses/xlsr/`, Colab'de Drive'a bağlı); dosyası olan parça atlanır, kopan oturum kaldığı yerden devam eder. Klasördeki temsiller başka ayarlarla çıkarılmışsa script durur
 - [x] Test kümeleri (ASVspoof eval, In-the-Wild test yarısı) yalnızca `--test-kumeleri` ile ve son ölçümde (3B.8) çıkarılır
 - [x] Testler: katman grubu ortalaması, batch büyüklüğünden bağımsızlık, pencerelerin kayıtlara göre ortalanması, bozulmalı kopyaların tekrarlanabilirliği, In-the-Wild yarısının seçimi (73 testin hepsi geçiyor)
-- [ ] Colab'de önce 500 kayıtla süre ölçülür, sonra tam çıkarım (~117 bin kayıt)
-- Tahmini süre: L4'te ~1–1,5 saat; ~2–3 birim
+- [x] Colab'de önce 500 kayıtla süre ölçülür, sonra tam çıkarım (~117 bin kayıt)
+- Sonuç (16 Aralık, L4): tam çıkarım 860 sn (~14 dk, ~0,5 birim; plandaki tahmin 1–1,5 saatti). Kayıt başına ASVspoof'ta 6,5–6,7 ms, In-the-Wild'da 11,9 ms. Train ve iki kopyası 25.380, dev 24.844, In-the-Wild geliştirme 15.885 kayıt; hepsi (kayıt, 4, 1.024), toplam ~944 MB
 
 **3B.5 Klasik kol: katman seçimi ve modeller** — `araclar/ssl_klasik_egit.py` (Colab veya yerel, CPU)
 - [ ] Dört katman grubu karşılaştırılır: alt (1–8), orta (9–16), üst (17–24), hepsinin ortalaması. Her biri için lojistik regresyon, bozulmalı kopyalarla birlikte; ölçüm In-the-Wild geliştirme yarısında. (4 karşılaştırma)
