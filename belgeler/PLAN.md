@@ -428,13 +428,16 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - Sonuç (16 Aralık, L4): 63 testin hepsi Colab'in sürümleriyle de geçti (pandas 2.2.3, scikit-learn 1.6.1; yerelde 3.1.1 ve 1.9.1). Dosya sayıları ve tablolar yereldekiyle aynı. XLS-R (315 M parametre, fp16): 4 sn kayıt 0,02 sn, en yüksek GPU belleği 671 MB; temsil çıkarmada darboğaz CPU tarafı (ses okuma, ön işleme) olacak.
 - **3B.5 için not:** scikit-learn sürümleri farklı; `.joblib` modeller sürümler arasında güvenilir taşınmıyor. Klasik modeller hangi ortamda eğitilirse orada değerlendirilir ya da sürüm eşitlenir.
 
-**3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py` (Colab)
-- [ ] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
-- [ ] Her kayıt Faz 2'deki gibi ön işlenir (16 kHz, kırpma, normalize, 4 sn); XLS-R'ın 25 çıkışının (evrişim çıkışı + 24 transformer katmanı) her biri zaman boyunca ortalanır → kayıt başına 25 × 1.024
-- [ ] İlk tur: train, dev ve In-the-Wild geliştirme yarısı, bütün katmanlar (~65 bin kayıt, float16'da ~3,3 GB; Colab diskinde)
-- [ ] Train'in **bozulmalı iki kopyası** da çıkarılır (gürültü, yankı, bant sınırlaması, MP3); klasik model de "temiz ses = gerçek" kısayolunu öğrenmesin
-- [ ] Katman seçimi yapıldıktan sonra (3B.5) yalnızca seçilen katmanlar için ASVspoof eval ve In-the-Wild test yarısı çıkarılır; bu dosyalar Drive'a kopyalanır
-- [ ] Önce 500 kayıtla süre ölçülür
+**3B.4 XLS-R temsillerini çıkarma** — `oznitelikler/ssl_oznitelik.py`, `araclar/ssl_oznitelik_cikar.py`, `ayarlar/ses_xlsr.yaml`, `veri_kumesi.py`'ye `TemsilVeriKumesi` (Colab)
+- [x] Model: `facebook/wav2vec2-xls-r-300m`, dondurulmuş, fp16
+- [x] Her kayıt Faz 2'deki gibi ön işlenir (16 kHz, kırpma, normalize, 4 sn). ASVspoof'ta kaydın başından tek pencere; In-the-Wild'da kaydın tamamını kapsayan pencereler (4 sn, 2 sn adım), pencere temsillerinin ortalaması kaydın temsili (Faz 3'teki pencereli değerlendirmeyle aynı)
+- [x] XLS-R'ın 25 çıkışının her biri zaman boyunca ortalanır, sonra **dört katman grubunun ortalaması** saklanır: alt (1–8), orta (9–16), üst (17–24), hepsi (0–24) → kayıt başına 4 × 1.024, float16
+  - Plandan sapma: Önce 25 × 1.024 saklanacaktı. Bozulmalı kopyalarla bu ~6 GB tutuyor; Drive'da `LA.zip`'ten sonra ~3,8 GB yer var. 3B.5 zaten yalnızca bu dört grubu karşılaştırıyor; grup ortalamaları ~1 GB tutuyor ve Drive'a sığıyor, böylece oturum koparsa kaybolmuyor.
+- [x] Train'in **bozulmalı iki kopyası** (gürültü, yankı, bant sınırlaması, MP3). Bozulma, (tohum, kopya, kayıt sırası) ile kurulan üreteçle yapılır; işçi sayısından bağımsız, her çalıştırmada aynı
+- [x] Her parça ayrı dosyaya yazılır (`veri/islenmis/ses/xlsr/`, Colab'de Drive'a bağlı); dosyası olan parça atlanır, kopan oturum kaldığı yerden devam eder. Klasördeki temsiller başka ayarlarla çıkarılmışsa script durur
+- [x] Test kümeleri (ASVspoof eval, In-the-Wild test yarısı) yalnızca `--test-kumeleri` ile ve son ölçümde (3B.8) çıkarılır
+- [x] Testler: katman grubu ortalaması, batch büyüklüğünden bağımsızlık, pencerelerin kayıtlara göre ortalanması, bozulmalı kopyaların tekrarlanabilirliği, In-the-Wild yarısının seçimi (73 testin hepsi geçiyor)
+- [ ] Colab'de önce 500 kayıtla süre ölçülür, sonra tam çıkarım (~117 bin kayıt)
 - Tahmini süre: L4'te ~1–1,5 saat; ~2–3 birim
 
 **3B.5 Klasik kol: katman seçimi ve modeller** — `araclar/ssl_klasik_egit.py` (Colab veya yerel, CPU)

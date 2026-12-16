@@ -15,6 +15,8 @@ from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
     PencereliSesVeriKumesi,
     SesVeriKumesi,
+    TemsilVeriKumesi,
+    pencereleri_birlestir,
     tablo_oku,
 )
 
@@ -28,6 +30,10 @@ AYARLAR = {
     "sessizlik_esigi_db": 40,
 }
 KESIT_UZUNLUGU = 64000
+# Her bozulmanın kesin uygulandığı ayarlar; bozulmanın etkisi testlerde görünsün diye.
+BOZULMA = {"acik": True, "olasilik": 1.0, "snr_araligi": [10, 10],
+           "kesim_frekansi_araligi": [3000, 3000], "yanki_suresi_araligi": [0.3, 0.3],
+           "sikistirma_duzeyi_araligi": [0.7, 0.7]}
 
 
 # Geçici klasöre biri kısa (1 sn), biri uzun (10 sn) iki ses dosyası yazar ve tablolarını döndürür.
@@ -108,3 +114,42 @@ def test_bozulma_yalnizca_egitimde_uygulanir(tmp_path):
     assert torch.equal(degerlendirme[0][0], temiz)
     assert not torch.equal(egitim[0][0], temiz)
     assert egitim[0][0].shape == (KESIT_UZUNLUGU,)
+
+
+def test_temsil_veri_kumesi_tek_pencere_ya_da_pencereler_verir(tmp_path):
+    tablo = ornek_tablo_olustur(tmp_path)
+    tek = TemsilVeriKumesi(tablo, AYARLAR, veri_koku=tmp_path)
+    pencereli = TemsilVeriKumesi(tablo, AYARLAR, pencere_adimi_sn=2.0, veri_koku=tmp_path)
+    assert tek[1].shape == (1, KESIT_UZUNLUGU)
+    assert pencereli[1].shape == (4, KESIT_UZUNLUGU)
+    # Tek pencere, değerlendirmedeki SesVeriKumesi ile aynı kesit olmalı.
+    assert torch.equal(tek[1][0], SesVeriKumesi(tablo, AYARLAR, veri_koku=tmp_path)[1][0])
+
+
+def test_bozulmali_kopya_tekrarlanabilir_ve_kopyalar_farkli(tmp_path):
+    tablo = ornek_tablo_olustur(tmp_path)
+
+    # Aynı kopya numarası, ayrı kurulmuş veri kümelerinde de aynı bozulmayı vermeli.
+    def kopya(numara):
+        return TemsilVeriKumesi(tablo, AYARLAR, bozulma_ayarlari=BOZULMA, kopya_no=numara,
+                                veri_koku=tmp_path)[0]
+
+    temiz = TemsilVeriKumesi(tablo, AYARLAR, veri_koku=tmp_path)[0]
+    assert torch.equal(kopya(1), kopya(1))
+    assert not torch.equal(kopya(1), kopya(2))
+    assert not torch.equal(kopya(1), temiz)
+    assert kopya(1).shape == temiz.shape
+
+
+def test_bozulmali_kopya_ayarsiz_hata_verir(tmp_path):
+    with pytest.raises(ValueError):
+        TemsilVeriKumesi(ornek_tablo_olustur(tmp_path), AYARLAR, kopya_no=1, veri_koku=tmp_path)
+
+
+def test_pencereleri_birlestir_kayitlarin_pencere_sayisini_tutar(tmp_path):
+    veri_kumesi = TemsilVeriKumesi(ornek_tablo_olustur(tmp_path), AYARLAR, pencere_adimi_sn=2.0,
+                                   veri_koku=tmp_path)
+    yukleyici = DataLoader(veri_kumesi, batch_size=2, collate_fn=pencereleri_birlestir)
+    pencereler, pencere_sayilari = next(iter(yukleyici))
+    assert pencere_sayilari == [1, 4]
+    assert pencereler.shape == (5, KESIT_UZUNLUGU)

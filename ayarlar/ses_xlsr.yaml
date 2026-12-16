@@ -1,0 +1,28 @@
+# XLS-R ayarları (Faz 3B).
+# Temsil çıkarma (3B.4) bu dosyayı kullanıyor; ince ayarın (3B.7) ayarları da buraya eklenecek.
+
+model:
+  ad: facebook/wav2vec2-xls-r-300m   # Hugging Face'teki ad; 300 milyon parametre, 24 katman
+
+# Dondurulmuş XLS-R'dan temsil çıkarma (araclar/ssl_oznitelik_cikar.py).
+temsil:
+  batch: 32                    # kayıt sayısı; pencereler de GPU'ya bu büyüklükte verilir
+  is_sayisi: 8                 # sesi paralel okuyup ön işleyen işçi sayısı
+  pencere_adimi_sn: 2.0        # In-the-Wild pencereleri arası adım; degerlendir.py ile aynı
+  bozulmali_kopya_sayisi: 2    # train'in bozulmalı kopyaları
+  # XLS-R'ın 25 çıkışı: 0 = evrişim çıkışı, 1-24 = transformer katmanları.
+  # Her grup, aralıktaki katmanların (iki uç dahil) ortalaması. Sıra, kaydedilen dizideki sıra.
+  katman_gruplari:
+    alt: [1, 8]
+    orta: [9, 16]
+    ust: [17, 24]
+    hepsi: [0, 24]
+
+# Bozulmalı kopyalar için. Değerler ses_cnn.yaml'daki bozulmalarla aynı (KARARLAR.md, karar 16).
+bozulma:
+  acik: true
+  olasilik: 0.5
+  snr_araligi: [10, 40]                 # dB; küçük değer daha gürültülü
+  kesim_frekansi_araligi: [3000, 7500]  # Hz; alçak geçiren filtrenin kesim frekansı
+  yanki_suresi_araligi: [0.1, 0.6]      # sn; sesin 60 dB sönmesi için geçen süre
+  sikistirma_duzeyi_araligi: [0.5, 0.9] # MP3; 0.5 ≈ 80 kbps, 0.9 ≈ 24 kbps

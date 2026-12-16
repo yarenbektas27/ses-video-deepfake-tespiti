@@ -89,3 +89,47 @@ class PencereliSesVeriKumesi(Dataset):
                                        self.pencere_adimi_sn)
         etiket = torch.tensor(self.etiketler[indeks], dtype=torch.float32)
         return torch.from_numpy(pencereler), etiket
+
+
+# Dondurulmuş bir modelden temsil çıkarmak için her kaydı pencereler hâlinde verir.
+# pencere_adimi_sn verilmezse kaydın başından kesilen tek bir pencere alınır (Faz 2'deki gibi);
+# verilirse kaydın tamamını kapsayan pencereler alınır (Faz 3'teki pencereli değerlendirme gibi).
+# kopya_no 0'dan büyükse pencerelere bozulma uygulanır. Üreteç (tohum, kopya_no, kayıt sırası)
+# ile kurulduğu için aynı kayıt, işçi sayısından bağımsız olarak her çalıştırmada aynı bozulur;
+# farklı kopyalar ise farklı bozulur.
+class TemsilVeriKumesi(Dataset):
+
+    # bozulma_ayarlari: bozulmalı kopya istenirse rastgele_boz'un beklediği ayarlar.
+    def __init__(self, tablo, on_isleme_ayarlari, pencere_adimi_sn=None, bozulma_ayarlari=None,
+                 kopya_no=0, veri_koku=VERI_KOKU):
+        if kopya_no > 0 and bozulma_ayarlari is None:
+            raise ValueError("Bozulmalı kopya için bozulma ayarları verilmeli.")
+        self.yollar = [veri_koku / yol for yol in tablo["yol"]]
+        self.on_isleme_ayarlari = on_isleme_ayarlari
+        self.pencere_adimi_sn = pencere_adimi_sn
+        self.bozulma_ayarlari = bozulma_ayarlari
+        self.kopya_no = kopya_no
+
+    # Veri kümesindeki kayıt sayısını döndürür.
+    def __len__(self):
+        return len(self.yollar)
+
+    # Bir kaydın pencerelerini (pencere sayısı, kesit uzunluğu) olarak döndürür.
+    def __getitem__(self, indeks):
+        if self.pencere_adimi_sn is None:
+            pencereler = on_isle(self.yollar[indeks], self.on_isleme_ayarlari)[np.newaxis, :]
+        else:
+            pencereler = on_isle_pencereli(self.yollar[indeks], self.on_isleme_ayarlari,
+                                           self.pencere_adimi_sn)
+        if self.kopya_no > 0:
+            uretec = np.random.default_rng([TOHUM, self.kopya_no, indeks])
+            ornekleme_hizi = self.on_isleme_ayarlari["ornekleme_hizi"]
+            pencereler = np.stack([rastgele_boz(pencere, ornekleme_hizi, self.bozulma_ayarlari,
+                                                uretec) for pencere in pencereler])
+        return torch.from_numpy(pencereler.astype(np.float32))
+
+
+# TemsilVeriKumesi'nin bir batch'teki kayıtlarını birleştirir: bütün pencereler alt alta konur,
+# hangi pencerenin hangi kayda ait olduğu bilinsin diye her kaydın pencere sayısı da döndürülür.
+def pencereleri_birlestir(kayitlar):
+    return torch.cat(kayitlar), [len(pencereler) for pencereler in kayitlar]
