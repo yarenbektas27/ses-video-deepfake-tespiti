@@ -21,7 +21,6 @@ from joblib import Parallel, delayed
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import (
-    BOLUM_KLASORU,
     ETIKET_GERCEK,
     ISLENMIS_VERI_KLASORU,
     MODEL_KLASORU,
@@ -34,6 +33,7 @@ from deepfake_tespit.egitim.egitici import cihaz_sec, skorlari_hesapla
 from deepfake_tespit.mimariler.klasik import skor_hesapla
 from deepfake_tespit.mimariler.ses_cnn import model_olustur
 from deepfake_tespit.oznitelikler.ses_oznitelik import oznitelik_vektoru
+from deepfake_tespit.veri_isleme.bolme import itw_yarisi_sec
 from deepfake_tespit.veri_isleme.ses.on_isleme import on_isle_pencereli
 from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
     PencereliSesVeriKumesi,
@@ -95,12 +95,7 @@ def test_tablosu(veri_seti, bolum, deneme, itw_yarisi=None):
     tablo = tablo_oku(veri_seti, bolum)
     tablo["satir"] = np.arange(len(tablo))
     if itw_yarisi and veri_seti == "in_the_wild":
-        liste_yolu = BOLUM_KLASORU / ("in_the_wild_" + itw_yarisi + ".csv")
-        if not liste_yolu.exists():
-            raise FileNotFoundError("Bölme listesi bulunamadı: " + str(liste_yolu)
-                                    + ". Önce araclar/itw_bol.py çalıştırılmalı.")
-        secilenler = set(pd.read_csv(liste_yolu)["dosya_id"])
-        tablo = tablo[tablo["dosya_id"].isin(secilenler)].reset_index(drop=True)
+        tablo = itw_yarisi_sec(tablo, itw_yarisi)
     if deneme:
         oran = DENEME_ORNEK_SAYISI / len(tablo)
         parcalar = [grup.sample(frac=oran, random_state=TOHUM)

@@ -24,6 +24,8 @@ from deepfake_tespit.degerlendirme.metrikler import metrikleri_hesapla
 from deepfake_tespit.mimariler.klasik import MODEL_ADLARI, model_olustur, skor_hesapla
 
 VERI_SETI = "asvspoof2019"
+
+
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Klasik bir modeli eğitip dev'de ölçer.")

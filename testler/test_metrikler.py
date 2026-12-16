@@ -11,7 +11,6 @@ from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, metrikleri_hesapla
 
 
-
 def test_mukemmel_ayrimda_eer_sifir_auc_bir():
     etiketler = [ETIKET_GERCEK] * 3 + [ETIKET_SAHTE] * 3
     skorlar = [0.1, 0.2, 0.3, 0.7, 0.8, 0.9]

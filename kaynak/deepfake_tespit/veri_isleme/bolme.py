@@ -1,8 +1,9 @@
 """Veri setlerini, aynı kişi iki tarafa düşmeyecek şekilde (sızıntısız) bölümlere ayırır."""
 
 import numpy as np
+import pandas as pd
 
-from deepfake_tespit.ayar import ETIKET_GERCEK, TOHUM
+from deepfake_tespit.ayar import BOLUM_KLASORU, ETIKET_GERCEK, TOHUM
 
 TARAFLAR = ("gelistirme", "test")
 
@@ -46,3 +47,20 @@ def konusmaci_bazli_bol(tablo, tohum=TOHUM):
         gercek_sayilari[secilen] += satir["gercek"]
         atamalar[konusmaci] = TARAFLAR[secilen]
     return atamalar
+
+
+# In-the-Wild'ın bir yarısının listesinin (itw_bol.py'nin yazdığı) yolunu döndürür.
+def itw_liste_yolu(taraf, bolum_klasoru=BOLUM_KLASORU):
+    if taraf not in TARAFLAR:
+        raise ValueError("Bilinmeyen taraf: " + str(taraf) + ". Seçenekler: " + str(TARAFLAR))
+    return bolum_klasoru / ("in_the_wild_" + taraf + ".csv")
+
+
+# In-the-Wild tablosundan yalnızca istenen yarının kayıtlarını seçer; satırların sırası korunur.
+def itw_yarisi_sec(tablo, taraf, bolum_klasoru=BOLUM_KLASORU):
+    liste_yolu = itw_liste_yolu(taraf, bolum_klasoru)
+    if not liste_yolu.exists():
+        raise FileNotFoundError("Bölme listesi bulunamadı: " + str(liste_yolu)
+                                + ". Önce araclar/itw_bol.py çalıştırılmalı.")
+    secilenler = set(pd.read_csv(liste_yolu)["dosya_id"])
+    return tablo[tablo["dosya_id"].isin(secilenler)].reset_index(drop=True)

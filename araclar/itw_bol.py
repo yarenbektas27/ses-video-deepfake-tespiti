@@ -8,7 +8,7 @@ Kullanım (proje kökünden):
 """
 
 from deepfake_tespit.ayar import BOLUM_KLASORU, ETIKET_GERCEK
-from deepfake_tespit.veri_isleme.bolme import TARAFLAR, konusmaci_bazli_bol
+from deepfake_tespit.veri_isleme.bolme import TARAFLAR, itw_liste_yolu, konusmaci_bazli_bol
 from deepfake_tespit.veri_isleme.ses.veri_kumesi import tablo_oku
 
 SUTUNLAR = ["dosya_id", "konusmaci", "etiket"]
@@ -23,7 +23,7 @@ def main():
     BOLUM_KLASORU.mkdir(parents=True, exist_ok=True)
     for taraf in TARAFLAR:
         yari = tablo[tablo["taraf"] == taraf]
-        yari[SUTUNLAR].to_csv(BOLUM_KLASORU / ("in_the_wild_" + taraf + ".csv"), index=False)
+        yari[SUTUNLAR].to_csv(itw_liste_yolu(taraf), index=False)
         gercek_orani = (yari["etiket"] == ETIKET_GERCEK).mean()
         print(taraf, "| konuşmacı:", yari["konusmaci"].nunique(), "| kayıt:", len(yari),
               "| pay: %" + str(round(100 * len(yari) / len(tablo), 1)),
