@@ -510,15 +510,23 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - Tahmini süre: L4'te 3–5 saat; ~6–9 birim
 - Beklenti: literatürde yalnızca ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11. Bizim daha basit ve kısa eğitilen sürüm için tahmin %10–25.
 
-**3B.8 Son ölçüm** — `araclar/degerlendir.py` (Colab, sonra yerel)
-- [ ] `degerlendir.py`'ye iki model türü eklenir: XLS-R temsili + klasik model, ince ayarlı XLS-R
+**3B.8 Son ölçüm** — `araclar/degerlendir.py` (yerel)
+- **Plandan sapma:** Ölçüm Colab yerine yerelde yapılıyor. RTX 3050'nin 4 GB belleği XLS-R'ın fp16 çıkarımına ve ince ayarlı modelin tahminine yetiyor; Colab kurulumu ve veri kopyalaması gerekmiyor. Gerçek süre `--deneme` ile ölçülür
+- [x] `degerlendir.py`'ye iki model türü eklendi:
+  - `xlsr_orta_svm`: önceden çıkarılmış temsilleri kullanır; kayıtlar temsil dosyasının kimlik listesiyle eşleştirilir (satır sırasına güvenilmez). In-the-Wild temsilleri yalnızca pencereli çıkarıldığı için "ilk 4 sn" testinde ölçülmez, tabloda boş kalır
+  - `xlsr_ince_ayar`: kaydındaki ayarlarla kurulur (önceden eğitilmiş ağırlıklar indirilmez, `model_olustur(..., onceden_egitilmis=False)`); bf16 (kart desteklemiyorsa fp16), pencereli testte pencere olasılıklarının ortalaması (eğitimdekiyle aynı)
+  - `--modeller` ile yalnızca seçilen modeller çalışır; çıktı adlarına `_kismi` eklenir, tam tablonun üzerine yazılmaz
+  - Klasik modellerin pencere ortalaması ortak `pencere_ortalamasi`'na, deneme örneklemesi `sinif_oraniyla_ornekle`'ye geçti (aynı 300 kaydı seçtiği doğrulandı). `grup_adlari` ortak modüle (`ssl_oznitelik.py`) taşındı
+- [ ] Test temsilleri yerelde çıkarılır: `ssl_oznitelik_cikar.py --test-kumeleri --is-sayisi 4` (ASVspoof eval 71.237 kayıt, In-the-Wild test yarısı 15.894 kayıt). Not: pencere ortalaması artık float32 bölünüyor (3B.7); geliştirme temsilleriyle fark yalnızca float16 yuvarlamasında
+- [ ] İnce ayarlı model Drive'dan (`deepfake_colab/modeller/ses_xlsr_ince_ayar.pt`) `modeller/`'e indirilir
+- [ ] `degerlendir.py --deneme --modeller xlsr_orta_svm xlsr_ince_ayar` ile kod ve süre denenir
 - [ ] Son modeller ASVspoof eval ve In-the-Wild test yarısında **bir kez** ölçülür (ilk 4 sn ve pencereli; saldırı bazında EER):
   - LFCC + SVM (önceki klasik)
   - CNN bozulmalı (önceki derin öğrenme)
   - XLS-R temsili + en iyi klasik model (3B.5)
   - İnce ayarlı XLS-R (3B.7)
 - [ ] **Referans:** Hugging Face'teki hazır, ASVspoof 2019 LA ile eğitilmiş bir XLS-R modeli (ör. W2V2-AASIST) aynı test yarısında çalıştırılır (lisansı kontrol edilir). Kendi modelimiz yerine değil, "literatürün en iyisi bu veride ne yapıyor" sorusu için.
-- [ ] İnce ayarlı model yerelde de çalıştırılır (fp16 çıkarım 4 GB VRAM'e sığar); demo için gerekli. `transformers` yerelde kurulup `requirements.txt`'ye eklenir.
+- [ ] İnce ayarlı model yerelde de çalıştırılır (bu ölçümle birlikte gösterilmiş olur); demo için gerekli. `transformers` yerelde kurulu ve `requirements.txt`'de
 
 **3B.9 Sonuçlar ve teşhis tekrarı**
 - [ ] Son tablo: model × (dev, ASVspoof eval, In-the-Wild test); `ses_genelleme_grafik.py` yeni modellerle güncellenir

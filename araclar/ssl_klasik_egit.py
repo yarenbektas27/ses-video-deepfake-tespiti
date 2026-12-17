@@ -21,13 +21,13 @@ from datetime import datetime
 import joblib
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.model_selection import train_test_split
 
 from deepfake_tespit.ayar import ISLENMIS_VERI_KLASORU, MODEL_KLASORU, TOHUM, ayar_yukle
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU, gunluge_yaz, sonuclari_kaydet
 from deepfake_tespit.degerlendirme.metrikler import metrikleri_hesapla
 from deepfake_tespit.mimariler.klasik import model_olustur, skor_hesapla
+from deepfake_tespit.oznitelikler.ssl_oznitelik import grup_adlari
 
 TEMSIL_KLASORU = ISLENMIS_VERI_KLASORU / "ses" / "xlsr"
 EGITIM_PARCALARI = ["asvspoof2019_train", "asvspoof2019_train_bozulmali1",
@@ -48,14 +48,6 @@ def secenekleri_oku():
     ayristirici.add_argument("--grup", default=None,
                              help="model aşamasında kullanılacak katman grubu (ör. orta).")
     return ayristirici.parse_args()
-
-
-# Temsiller çıkarılırken kullanılan katman gruplarının adlarını, dizideki sırasıyla döndürür.
-# Sıra, ssl_oznitelik_cikar.py'nin ayarlar.yaml'a yazdığı sıradır (sort_keys=False ile
-# yazılıyor); dosya elle düzenlenip anahtarlar sıralanırsa gruplar karışır.
-def grup_adlari():
-    with open(TEMSIL_KLASORU / "ayarlar.yaml", encoding="utf-8") as dosya:
-        return list(yaml.safe_load(dosya)["temsil"]["katman_gruplari"])
 
 
 # Bir parçanın yalnızca istenen katman grubunu (kayıt, 1024) float32 olarak ve etiketlerini okur.
@@ -161,7 +153,7 @@ def main():
     secenekler = secenekleri_oku()
     klasik_ayarlari = ayar_yukle("ses_xlsr.yaml")["klasik"]
     model_parametreleri = ayar_yukle("ses_klasik.yaml")["model"]["parametreler"]
-    gruplar = grup_adlari()
+    gruplar = grup_adlari(TEMSIL_KLASORU)
 
     if secenekler.asama == "katman":
         isler = [(grup, KATMAN_ASAMASI_MODELI) for grup in gruplar]

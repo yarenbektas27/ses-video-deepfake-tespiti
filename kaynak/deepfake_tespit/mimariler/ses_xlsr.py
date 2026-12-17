@@ -7,7 +7,7 @@ Logit büyükse kayıt sahte. Hangi katmana ne kadar güvenileceğini model kend
 
 import torch
 from torch import nn
-from transformers import Wav2Vec2Model
+from transformers import Wav2Vec2Config, Wav2Vec2Model
 
 # Wav2Vec2FeatureExtractor'ın normalizasyonda kullandığı küçük sayı; sessiz kayıtta sıfıra
 # bölmeyi önler.
@@ -83,11 +83,13 @@ class SesXLSR(nn.Module):
 
 # Ayar sözlüğüne göre önceden eğitilmiş XLS-R'ı yükleyip modeli kurar. Eğitim sırasındaki
 # düzenlileştirmeler (katman atlama, zaman maskeleme) XLS-R'ın varsayılanına bırakılmaz,
-# ayar dosyasından açıkça verilir.
-def model_olustur(model_adi, ince_ayar_ayarlari):
-    xlsr = Wav2Vec2Model.from_pretrained(
-        model_adi,
-        layerdrop=ince_ayar_ayarlari["katman_atlama_olasiligi"],
-        mask_time_prob=ince_ayar_ayarlari["zaman_maskesi_olasiligi"],
-    )
+# ayar dosyasından açıkça verilir. onceden_egitilmis False ise yalnızca yapı kurulur, ağırlıklar
+# indirilmez; ince ayarlı model kayıttan yüklenirken önceden eğitilmiş ağırlıklar zaten ezilir.
+def model_olustur(model_adi, ince_ayar_ayarlari, onceden_egitilmis=True):
+    ayarlar = {"layerdrop": ince_ayar_ayarlari["katman_atlama_olasiligi"],
+               "mask_time_prob": ince_ayar_ayarlari["zaman_maskesi_olasiligi"]}
+    if onceden_egitilmis:
+        xlsr = Wav2Vec2Model.from_pretrained(model_adi, **ayarlar)
+    else:
+        xlsr = Wav2Vec2Model(Wav2Vec2Config.from_pretrained(model_adi, **ayarlar))
     return SesXLSR(xlsr, ince_ayar_ayarlari["gizli_boyut"], ince_ayar_ayarlari["dropout"])

@@ -11,6 +11,7 @@ import pytest
 import torch
 
 from deepfake_tespit.oznitelikler.ssl_oznitelik import (
+    grup_adlari,
     katman_gruplarini_ortala,
     temsil_cikar,
     xlsr_yukle,
@@ -60,3 +61,11 @@ def test_batch_buyuklugu_sonucu_degistirmez(minik_xlsr):
     tek_tek = temsil_cikar(model, ozellik_cikarici, pencereler, ORNEKLEME_HIZI, GRUPLAR, batch=1)
     toplu = temsil_cikar(model, ozellik_cikarici, pencereler, ORNEKLEME_HIZI, GRUPLAR, batch=5)
     assert np.allclose(tek_tek, toplu, atol=1e-2)
+
+
+def test_grup_adlari_dosyadaki_sirayla_okunur(tmp_path):
+    # Alfabetik olmayan sıra korunmalı; temsil dizisindeki grup sırası buna bağlı.
+    (tmp_path / "ayarlar.yaml").write_text(
+        "temsil:\n  katman_gruplari:\n    orta: [9, 16]\n    alt: [1, 8]\n    ust: [17, 24]\n",
+        encoding="utf-8")
+    assert grup_adlari(tmp_path) == ["orta", "alt", "ust"]

@@ -108,3 +108,13 @@ def test_son_katman_cikisi_normalizasyondan_once_aliniyor(model):
 def test_katman_atlama_acikken_hata_verir(minik_xlsr_klasoru):
     with pytest.raises(ValueError):
         model_olustur(minik_xlsr_klasoru, {**AYARLAR, "katman_atlama_olasiligi": 0.1})
+
+
+def test_agirliksiz_kurulan_model_kayittan_yuklenince_ayni_ciktiyi_verir(
+        minik_xlsr_klasoru, model):
+    model.eval()
+    yeni = model_olustur(minik_xlsr_klasoru, AYARLAR, onceden_egitilmis=False).eval()
+    yeni.load_state_dict(model.state_dict())
+    dalgalar = ornek_dalgalar(2)
+    with torch.no_grad():
+        assert torch.allclose(model(dalgalar), yeni(dalgalar))

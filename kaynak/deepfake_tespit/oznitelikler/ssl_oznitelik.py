@@ -7,7 +7,16 @@ ortalaması alınır. Bir pencerenin temsili (grup sayısı, 1024) boyutundadır
 
 import numpy as np
 import torch
+import yaml
 from transformers import AutoFeatureExtractor, Wav2Vec2Model
+
+
+# Temsiller çıkarılırken kullanılan katman gruplarının adlarını, temsil dizisindeki sırasıyla
+# döndürür. Sıra, ssl_oznitelik_cikar.py'nin klasördeki ayarlar.yaml'a yazdığı sıradır
+# (sort_keys=False ile yazılıyor); dosya elle düzenlenip anahtarlar sıralanırsa gruplar karışır.
+def grup_adlari(temsil_klasoru):
+    with open(temsil_klasoru / "ayarlar.yaml", encoding="utf-8") as dosya:
+        return list(yaml.safe_load(dosya)["temsil"]["katman_gruplari"])
 
 
 # XLS-R'ı ve girdiyi hazırlayan özellik çıkarıcıyı yükler. GPU'da yarım hassasiyet (float16)
