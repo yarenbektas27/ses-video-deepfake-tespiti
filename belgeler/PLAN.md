@@ -43,6 +43,7 @@ proje1_deepfake/
 │   ├── video_hazirla.py          # video tabloları (biçim bilgileriyle)
 │   ├── video_ozellikleri.py      # çözünürlük, kare hızı, süre, bit hızı özeti
 │   ├── kare_cikar.py             # videolardan kare şeritleri
+│   ├── yuz_cikar.py              # videolardan yüz şeritleri
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
 │   ├── xlsr_kontrol.py           # XLS-R'ın Colab'de tek kayıtla denenmesi (Faz 3B)
@@ -650,9 +651,15 @@ Başvuru ve sonrası:
   - GenVideo: 21.491 şerit (10.000 gerçek, 11.491 sahte); 372 ZeroScope videosu atlandı (16x576). ZeroScope'ta 1.619 test videosu kalıyor
 - [ ] Birkaç şeride gözle bakılır (gerçek ve sahte, iki veri seti)
 
-**4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
-- [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma
-- [ ] Yüz bulunamayan kareler tabloya işaretlenir; yüzü olmayan video yalnızca tam kare dalıyla değerlendirilir
+**4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`, `araclar/yuz_cikar.py`, `video_veri.yaml` (`yuzler`)
+- [x] Yüzler, kare şeritleriyle **aynı 16 andan** (aynı pencere ve hedef zamanlar) ama kırpılmamış karelerden alınır; şeritteki 224'lük orta kırpımda yüz kesilmiş olabilir. Yüz şeridindeki k. kare, kare şeridindeki k. kareyle aynı an
+- [x] Yüz tespiti OpenCV YuNet (2023mar); kare, uzun kenarı 640'ı geçmeyecek şekilde küçültülüp aranır. Güveni 0,9'un altındaki ve kenarı 40 pikselden küçük yüzler sayılmaz; birden fazla yüz varsa en büyüğü
+- [x] Kırpma: yüz kutusunun uzun kenarının 1,3 katı kare alan, 224×224, JPEG 90. Karenin dışına taşan kısım siyahla doldurulur; yüz hep ortada
+- [x] Yüz bulunamayan karede en yakın yüzlü karenin kutusu kullanılır. 16 karenin en az 8'inde yüz yoksa video yüzsüz sayılır, yüz şeridi çıkarılmaz; yüzsüz video yalnızca tam kare dalıyla değerlendirilir
+- [x] Model ilk çalıştırmada `modeller/yuz/`'a indirilir (Git LFS'teki asıl dosya `media.githubusercontent.com`'dan; GitHub'ın "raw" adresi yalnızca işaretçi dosyasını veriyor) ve SHA-256 özeti kontrol edilir
+- [x] Her videonun durumu, yüzlü kare sayısı, ortalama güveni ve yüzün karenin kısa kenarına oranı `veri/ara/video/yuz_bilgileri.csv`'de; özet yüz bulunma oranını alt küme ve etiket başına verir. Yüzün olup olmaması da sınıfla ilişkili olabilir (GenVideo'da gerçeklerin çoğunda insan var, üretilmişlerde olmayabilir); bu yüzden yüz dalı Celeb-DF ile eğitilecek (Faz 5)
+- [x] Testler (`testler/test_yuzler.py`): geometri sahte bir bulucuyla doğrulanır, model testlerde indirilmez
+- [ ] Önce `--sinir 200` (Celeb-DF'de neredeyse her videoda yüz bulunmalı; bulucunun gerçek videolarda doğru çalıştığının ölçüsü), sonra hepsi
 - [ ] `defterler/05_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
 
 **4.5 Bölme** — `veri_isleme/bolme.py`
