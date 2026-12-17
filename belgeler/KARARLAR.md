@@ -151,3 +151,13 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Ölçüm (Faz 6):** Yalnızca biçim bilgilerine (süre, kare hızı, çözünürlük, bit hızı) bakan basit bir model eğitilir; kısayolun ne kadar güçlü olduğu sayıyla gösterilir ve asıl modelle karşılaştırılır.
 - **Not:** 137 sahte video (%0,6) okunamıyor: dosyanın sonu eksik ya da OpenCV'nin açamadığı bir kodek. Çıkarırken her dosyanın boyutu arşivdekiyle karşılaştırıldı; bu videolar veri setinde de böyle. Tablolara alınmıyorlar.
 
+## 18. Video bölmesi ve yüz dalının verisi
+
+- **Karar (bölme):** Celeb-DF'nin eğitim havuzu kişi bazlı train ve val'e ayrılıyor; resmi test listesi değişmiyor. Sahte bir video iki kişiye bağlı (`id0_id16_0000`: id0'ın videosuna id16'nın yüzü). Ünlülerin ve YouTube videolarının ayrı ayrı %20'si val'e ayrılıyor. Videonun bütün kişileri val'deyse val, hiçbiri değilse train; iki kişisi farklı taraflara düşen sahte dışarıda bırakılıyor. GenVideo'da kişi bilgisi yok; bölme video bazında rastgele, SEINE ve ZeroScope testte, gerçeklerin %15'i val ve %15'i test.
+- **Gerekçe:** Aynı kişinin yüzü (ya da aynı gerçek videonun arka planı) hem train'de hem val'de olursa model kişiyi ya da videoyu ezberleyip val'de olduğundan iyi görünür. Gerçek video ile ondan üretilen sahte, yüz dışında her şeyiyle aynı; ikisi farklı taraflara düşmemeli.
+- **Kanıt:** `araclar/video_bol.py` çıktısı; train ile val'in ortak kişisi 0. Celeb-DF: train 567 gerçek / 3.276 sahte, val 145 / 165, test 178 / 340.
+- **Bedel:** Havuzdaki sahtelerin %35'i (1.858) dışarıda kaldı. Kabul edildi: kaybedilen yalnızca çoğunluktaki sınıf; SBI gerçek yüzlerden ek sahte üretecek. Val oranını düşürmek dışarıda kalanları azaltırdı ama val'deki sahte sayısını da düşürürdü.
+- **Sınırlılıklar:** Celeb-DF'nin resmi testi kişi bazlı ayrılmamış; test kümesindeki 56 ünlünün 45'i train'de de var (karşılaştırılabilirlik için listeye dokunulmadı). GenVideo'da gerçek videoların hangi kaynak klipten kesildiği bilinmiyor; aynı klipten iki parça farklı bölümlere düşebilir.
+- **Karar (yüz dalı):** Yüz dalı yalnızca Celeb-DF (ve SBI) ile eğitiliyor; GenVideo tam kare dalının verisi.
+- **Gerekçe:** Celeb-DF'nin neredeyse bütün videolarında yüz bulundu (6.528'de 6.527) ve yüzün boyutu gerçek ile sahtede aynı (karenin kısa kenarının ~%38'i). GenVideo'da yüz bulunma oranı sınıfla ilişkili (gerçeklerde %29, sahtelerde %11–23); yüz dalı GenVideo ile eğitilseydi "yüz var mı" bir ipucuna dönüşebilirdi.
+

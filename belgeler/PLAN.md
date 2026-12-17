@@ -44,6 +44,7 @@ proje1_deepfake/
 │   ├── video_ozellikleri.py      # çözünürlük, kare hızı, süre, bit hızı özeti
 │   ├── kare_cikar.py             # videolardan kare şeritleri
 │   ├── yuz_cikar.py              # videolardan yüz şeritleri
+│   ├── video_bol.py              # train / val / test bölmesi
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
 │   ├── xlsr_kontrol.py           # XLS-R'ın Colab'de tek kayıtla denenmesi (Faz 3B)
@@ -91,6 +92,7 @@ proje1_deepfake/
 │       │       ├── tablo.py
 │       │       ├── kareler.py    # kare örnekleme, kare şeritleri
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
+│       │       ├── bolme.py      # kişi bazlı (Celeb-DF) ve rastgele (GenVideo) bölme
 │       │       ├── sbi.py        # Self-Blended Images: gerçek yüzden sahte örnek üretme
 │       │       └── bozulmalar.py # sıkıştırma, bulanıklık, yeniden boyutlandırma
 │       ├── oznitelikler/
@@ -659,13 +661,28 @@ Başvuru ve sonrası:
 - [x] Model ilk çalıştırmada `modeller/yuz/`'a indirilir (Git LFS'teki asıl dosya `media.githubusercontent.com`'dan; GitHub'ın "raw" adresi yalnızca işaretçi dosyasını veriyor) ve SHA-256 özeti kontrol edilir
 - [x] Her videonun durumu, yüzlü kare sayısı, ortalama güveni ve yüzün karenin kısa kenarına oranı `veri/ara/video/yuz_bilgileri.csv`'de; özet yüz bulunma oranını alt küme ve etiket başına verir. Yüzün olup olmaması da sınıfla ilişkili olabilir (GenVideo'da gerçeklerin çoğunda insan var, üretilmişlerde olmayabilir); bu yüzden yüz dalı Celeb-DF ile eğitilecek (Faz 5)
 - [x] Testler (`testler/test_yuzler.py`): geometri sahte bir bulucuyla doğrulanır, model testlerde indirilmez
-- [ ] Önce `--sinir 200` (Celeb-DF'de neredeyse her videoda yüz bulunmalı; bulucunun gerçek videolarda doğru çalıştığının ölçüsü), sonra hepsi
+- [x] `--sinir 200` denemesi: Celeb-DF'nin 200 videosunun hepsinde yüz bulundu; bir şeride gözle bakıldı (yüz ortada, saç ve çene kadrajda, kareler farklı anlardan)
+- [x] Tam çıkarma (18 Aralık, ~75 dk; Celeb-DF video başına 220 ms, denemede 111 ms. Muhtemel neden: OpenCV her işlemde kendi iş parçacıklarını açıyor, 6 işlem çekirdekler için yarışıyor; sonraki uzun işlerde işlem başına tek iş parçacığı denenecek):
+  - Celeb-DF: 6.527 yüz şeridi (1 YouTube videosunda yeterli yüz yok). Yüz, karenin kısa kenarının ~%38'i; gerçek, sahte ve YouTube'da aynı (0,381 / 0,378 / 0,379), yani yüz boyutu sınıf ipucu değil
+  - GenVideo: 5.067 yüz şeridi. Yüzlü pay gerçeklerde %29, sahtelerde %11–23 (SEINE %11, SVD %12, ZeroScope %22, Latte, OpenSora ve pika %23). Fark var ama uç değil; yüz dalı yalnızca Celeb-DF ile eğitileceği için etkisi yok (`KARARLAR.md` 18)
 - [ ] `defterler/05_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
 
-**4.5 Bölme** — `veri_isleme/bolme.py`
-- [ ] Celeb-DF: kimlik bazlı train/val (aynı kişi iki tarafta olamaz)
-- [ ] GenVideo: üretici bazlı; test üreticileri eğitimde hiç görülmez
-- [ ] Listeler `veri/bolumler/` altına yazılır
+**4.5 Bölme** — `veri_isleme/video/bolme.py`, `araclar/video_bol.py`, `video_veri.yaml` (`bolme`)
+- [x] Celeb-DF: kişi bazlı train/val; resmi test listesi değişmez. Sahte video iki kişiye bağlı (`id0_id16_0000`: id0'ın videosuna id16'nın yüzü). Ünlülerin ve YouTube videolarının (her biri kendi kişisi) ayrı ayrı %20'si val'e ayrılır; tek havuzdan seçilse sayıca çok olan YouTube videoları ağır basar, val'e az sahte düşerdi. Videonun bütün kişileri val'deyse val, hiçbiri değilse train; iki kişisi farklı taraflara düşen sahte **dışarıda bırakılır** (sızıntının bedeli; sayısı raporlanır)
+- [x] Script train ile val'in ortak kişisi olmadığını denetler, varsa durur. Resmi test kümesinin kişilerinin train'de de geçtiği raporlanır (Celeb-DF'nin resmi testi kişi bazlı ayrılmamış; literatürle karşılaştırılabilir olsun diye listeye dokunulmuyor)
+- [x] GenVideo: kişi bilgisi yok, video bazında rastgele. SEINE ve ZeroScope testte; eğitim üreticilerinin %15'i val; gerçeklerin %15'i val, %15'i test (test üreticilerinin karşısında gerçek video olsun diye). Gerçek videoların hangi kaynak klipten kesildiği bilinmiyor; aynı klipten iki parça farklı bölümlere düşebilir, raporda sınırlılık olarak yazılacak
+- [x] Liste `veri/bolumler/video_bolumleri.csv` (git'te): dosya kimliği, veri seti, üretici, etiket, bölüm (train, val, test, dislandi). Okunamayanlar hariç bütün videolar; kare ya da yüz şeridi olmayanlar eğitimde ayrıca elenir. Testler: `testler/test_video_bolme.py`
+- [x] `video_bol.py` çalıştırıldı (train ile val'in ortak kişisi 0):
+
+  | | Celeb-DF gerçek | Celeb-DF sahte | GenVideo gerçek | GenVideo sahte |
+  |---|---|---|---|---|
+  | train | 567 | 3.276 | 7.000 | 6.730 |
+  | val | 145 | 165 | 1.500 | 1.188 |
+  | test | 178 | 340 | 1.500 | 3.945 |
+  | dışarıda | 0 | 1.858 | 0 | 0 |
+
+- Celeb-DF'de havuzdaki sahtelerin %35'i dışarıda kaldı (kişiler karışık eşleşmiş). Kabul edildi: kaybedilen yalnızca sahte (train'de hâlâ gerçeklerin ~6 katı), SBI gerçeklerden ek sahte üretecek; val oranını düşürmek val'deki sahteleri de azaltırdı (`KARARLAR.md` 18)
+- Resmi test kümesindeki 56 ünlünün 45'i train'de de var (Celeb-DF'nin kendi protokolü); raporda "aynı kişiler, farklı videolar" diye belirtilecek
 
 **4.6 Keşif** — `defterler/04_video_kesif.ipynb`, `06_video_frekans_analizi.ipynb`
 - [ ] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü)

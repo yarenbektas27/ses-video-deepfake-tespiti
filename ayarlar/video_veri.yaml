@@ -46,3 +46,12 @@ yuzler:
   boyut: 224
   jpeg_kalitesi: 90
   is_sayisi: 6
+
+# Bölme (PLAN.md 4.5). Resmi test kümeleri (Celeb-DF listesi, SEINE ve ZeroScope) değişmez.
+bolme:
+  # Celeb-DF: kişilerin bu kadarı val'e ayrılır. Sahte video iki kişiye bağlı (videonun kişisi ve
+  # yüzü kullanılan kişi); iki kişisi farklı taraflara düşen sahte dışarıda bırakılır.
+  celebdf_val_kisi_orani: 0.2
+  # GenVideo: kişi bilgisi yok, video bazında rastgele.
+  genvideo_val_orani: 0.15        # eğitim üreticilerinin ve gerçeklerin val payı
+  genvideo_gercek_test_orani: 0.15  # gerçeklerin test payı (SEINE ve ZeroScope'un karşısında)
