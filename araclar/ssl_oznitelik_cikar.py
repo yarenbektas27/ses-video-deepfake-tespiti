@@ -27,8 +27,9 @@ import yaml
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import ISLENMIS_VERI_KLASORU, ayar_yukle
-from deepfake_tespit.oznitelikler.ssl_oznitelik import kayit_ortalamasi, temsil_cikar, xlsr_yukle
+from deepfake_tespit.oznitelikler.ssl_oznitelik import temsil_cikar, xlsr_yukle
 from deepfake_tespit.veri_isleme.bolme import itw_yarisi_sec
+from deepfake_tespit.veri_isleme.ses.on_isleme import pencere_ortalamasi
 from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
     TemsilVeriKumesi,
     pencereleri_birlestir,
@@ -117,7 +118,8 @@ def parca_isle(model, ozellik_cikarici, veri_kumesi, ornekleme_hizi, temsil_ayar
         pencere_temsilleri = temsil_cikar(model, ozellik_cikarici, pencereler.numpy(),
                                           ornekleme_hizi, temsil_ayarlari["katman_gruplari"],
                                           temsil_ayarlari["batch"])
-        temsiller.append(kayit_ortalamasi(pencere_temsilleri, pencere_sayilari))
+        temsiller.append(pencere_ortalamasi(pencere_temsilleri, pencere_sayilari)
+                         .astype(np.float16))
         if sira % ILERLEME_ARALIGI == 0:
             islenen = sum(len(parca) for parca in temsiller)
             print("  ", islenen, "/", len(veri_kumesi), "kayıt |",

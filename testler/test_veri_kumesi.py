@@ -17,6 +17,7 @@ from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
     SesVeriKumesi,
     TemsilVeriKumesi,
     pencereleri_birlestir,
+    sinif_oraniyla_ornekle,
     tablo_oku,
 )
 
@@ -153,3 +154,13 @@ def test_pencereleri_birlestir_kayitlarin_pencere_sayisini_tutar(tmp_path):
     pencereler, pencere_sayilari = next(iter(yukleyici))
     assert pencere_sayilari == [1, 4]
     assert pencereler.shape == (5, KESIT_UZUNLUGU)
+
+
+def test_sinif_oraniyla_ornekle_orani_korur_ve_tekrarlanabilir():
+    tablo = pd.DataFrame({"dosya_id": [str(sira) for sira in range(100)],
+                          "etiket": [0] * 10 + [1] * 90})
+    secilen = sinif_oraniyla_ornekle(tablo, 20)
+    assert len(secilen) == 20
+    assert (secilen["etiket"] == 0).sum() == 2
+    assert secilen.equals(sinif_oraniyla_ornekle(tablo, 20))
+    assert sinif_oraniyla_ornekle(tablo, None) is tablo

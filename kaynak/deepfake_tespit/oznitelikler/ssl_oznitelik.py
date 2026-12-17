@@ -51,11 +51,3 @@ def temsil_cikar(model, ozellik_cikarici, pencereler, ornekleme_hizi, gruplar, b
         temsiller = katman_gruplarini_ortala(katman_ciktilari, gruplar)
         parcalar.append(temsiller.cpu().numpy().astype(np.float16))
     return np.concatenate(parcalar)
-
-
-# Pencere temsillerini kayıtlara göre ortalar. pencere_sayilari: her kaydın kaç penceresi olduğu,
-# pencerelerin sırasıyla. Dönen dizi (kayıt, grup sayısı, öznitelik), float16.
-def kayit_ortalamasi(pencere_temsilleri, pencere_sayilari):
-    baslangiclar = np.concatenate([[0], np.cumsum(pencere_sayilari)[:-1]])
-    toplamlar = np.add.reduceat(pencere_temsilleri.astype(np.float32), baslangiclar, axis=0)
-    return (toplamlar / np.asarray(pencere_sayilari)[:, np.newaxis, np.newaxis]).astype(np.float16)

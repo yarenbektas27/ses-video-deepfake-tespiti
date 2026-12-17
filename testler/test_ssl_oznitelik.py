@@ -12,7 +12,6 @@ import torch
 
 from deepfake_tespit.oznitelikler.ssl_oznitelik import (
     katman_gruplarini_ortala,
-    kayit_ortalamasi,
     temsil_cikar,
     xlsr_yukle,
 )
@@ -61,12 +60,3 @@ def test_batch_buyuklugu_sonucu_degistirmez(minik_xlsr):
     tek_tek = temsil_cikar(model, ozellik_cikarici, pencereler, ORNEKLEME_HIZI, GRUPLAR, batch=1)
     toplu = temsil_cikar(model, ozellik_cikarici, pencereler, ORNEKLEME_HIZI, GRUPLAR, batch=5)
     assert np.allclose(tek_tek, toplu, atol=1e-2)
-
-
-def test_kayit_ortalamasi_pencereleri_kayitlara_gore_ortalar():
-    # Pencerelerin değerleri 0..5; kayıtların pencere sayıları 1, 3 ve 2.
-    pencere_temsilleri = np.arange(6, dtype=np.float16).reshape(6, 1, 1)
-    sonuc = kayit_ortalamasi(pencere_temsilleri, [1, 3, 2])
-    assert sonuc.shape == (3, 1, 1)
-    assert sonuc.dtype == np.float16
-    assert np.allclose(sonuc[:, 0, 0], [0.0, 2.0, 4.5])

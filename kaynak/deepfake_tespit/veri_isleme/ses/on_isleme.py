@@ -107,3 +107,14 @@ def on_isle_pencereli(ses_yolu, ayarlar, pencere_adimi_sn):
     pencereler = pencerelere_bol(y, int(ayarlar["kesit_suresi"] * ornekleme_hizi),
                                  int(pencere_adimi_sn * ornekleme_hizi), ayarlar["uzatma_yontemi"])
     return pencereler.astype(np.float32)
+
+
+# Pencere başına hesaplanan değerleri (skor ya da temsil) kayıtlara göre ortalar. degerler'in ilk
+# boyutu pencereler, kayıtların pencereleri art arda; pencere_sayilari: her kaydın kaç penceresi
+# olduğu. Dönen dizi (kayıt sayısı, ...) boyutunda ve float32.
+def pencere_ortalamasi(degerler, pencere_sayilari):
+    # Bölen de float32; tam sayıya bölmek sonucu float64'e çıkarıyor.
+    pencere_sayilari = np.asarray(pencere_sayilari, dtype=np.float32)
+    baslangiclar = np.concatenate([[0], np.cumsum(pencere_sayilari)[:-1]]).astype(int)
+    toplamlar = np.add.reduceat(np.asarray(degerler, dtype=np.float32), baslangiclar, axis=0)
+    return toplamlar / pencere_sayilari.reshape(-1, *([1] * (toplamlar.ndim - 1)))

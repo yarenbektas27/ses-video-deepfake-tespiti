@@ -32,6 +32,11 @@ class SesXLSR(nn.Module):
     # xlsr: yüklenmiş Wav2Vec2Model; gizli_boyut: sınıflandırıcının ara katmanı.
     def __init__(self, xlsr, gizli_boyut, dropout):
         super().__init__()
+        # transformers 5'te katman atlamada (layerdrop) atlanan katmanın çıkışı hidden_states'e
+        # eklenmiyor; liste kısalıyor ve hangi ağırlığın hangi katmana ait olduğu kayıyor.
+        if xlsr.config.layerdrop > 0:
+            raise ValueError("Katman atlama, katman ağırlıklı havuzlamayla birlikte kullanılamaz; "
+                             "katman_atlama_olasiligi 0 olmalı.")
         self.xlsr = xlsr
         # Sesten ilk öznitelikleri çıkaran evrişim katmanları ön eğitimdeki gibi kalır; az veriyle
         # bu katmanları eğitmek önceden öğrenilmiş bilgiyi bozabilir.

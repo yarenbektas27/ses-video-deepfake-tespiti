@@ -10,6 +10,7 @@ import soundfile as sf
 
 from deepfake_tespit.veri_isleme.ses.on_isleme import (
     on_isle,
+    pencere_ortalamasi,
     pencerelere_bol,
     sessizlik_kirp,
     ses_yukle,
@@ -143,3 +144,14 @@ def test_pencereler_kaydin_tamamini_kapsar():
 def test_pencere_tam_oturuyorsa_fazladan_pencere_eklenmez():
     # 1000 örnek, 400'lük pencere, 300 adım: 0, 300, 600 (600 + 400 = 1000) -> 3 pencere.
     assert pencerelere_bol(np.zeros(1000, dtype=np.float32), 400, 300).shape == (3, 400)
+
+
+def test_pencere_ortalamasi_skorlari_ve_temsilleri_kayitlara_gore_ortalar():
+    # Pencerelerin değerleri 0..5; kayıtların pencere sayıları 1, 3 ve 2.
+    skorlar = np.arange(6, dtype=np.float32)
+    assert np.allclose(pencere_ortalamasi(skorlar, [1, 3, 2]), [0.0, 2.0, 4.5])
+    temsiller = np.arange(6, dtype=np.float16).reshape(6, 1, 1)
+    sonuc = pencere_ortalamasi(temsiller, [1, 3, 2])
+    assert sonuc.shape == (3, 1, 1)
+    assert sonuc.dtype == np.float32
+    assert np.allclose(sonuc[:, 0, 0], [0.0, 2.0, 4.5])

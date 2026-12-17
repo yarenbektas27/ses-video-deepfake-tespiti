@@ -24,6 +24,16 @@ def tablo_oku(veri_seti, bolum=None, tablo_klasoru=TABLO_KLASORU):
     return tablo
 
 
+# Tablodan sınıf oranını koruyarak yaklaşık sinir kadar rastgele kayıt seçer (kısa denemeler için).
+# sinir verilmezse ya da tablodan büyükse tablo olduğu gibi döner.
+def sinif_oraniyla_ornekle(tablo, sinir):
+    if not sinir or sinir >= len(tablo):
+        return tablo
+    oran = sinir / len(tablo)
+    parcalar = [grup.sample(frac=oran, random_state=TOHUM) for _, grup in tablo.groupby("etiket")]
+    return pd.concat(parcalar).reset_index(drop=True)
+
+
 # Tablodaki her kaydı istendiği anda diskten okuyup ön işler. Spektrogramlar diske yazılmıyor,
 # çünkü yalnızca train için bile birkaç GB yer tutardı; spektrogramı model kendisi hesaplıyor.
 class SesVeriKumesi(Dataset):

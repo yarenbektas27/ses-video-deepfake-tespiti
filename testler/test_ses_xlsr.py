@@ -103,3 +103,8 @@ def test_son_katman_cikisi_normalizasyondan_once_aliniyor(model):
     assert not torch.allclose(cikti.hidden_states[-1], cikti.last_hidden_state)
     normalize = model.xlsr.encoder.layer_norm(cikti.hidden_states[-1])
     assert torch.allclose(normalize, cikti.last_hidden_state, atol=1e-5)
+
+
+def test_katman_atlama_acikken_hata_verir(minik_xlsr_klasoru):
+    with pytest.raises(ValueError):
+        model_olustur(minik_xlsr_klasoru, {**AYARLAR, "katman_atlama_olasiligi": 0.1})

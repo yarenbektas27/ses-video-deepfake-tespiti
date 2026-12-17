@@ -11,10 +11,9 @@ import argparse
 import time
 from datetime import datetime
 
-import pandas as pd
 from torch.utils.data import DataLoader
 
-from deepfake_tespit.ayar import MODEL_KLASORU, TOHUM, ayar_yukle
+from deepfake_tespit.ayar import MODEL_KLASORU, ayar_yukle
 from deepfake_tespit.degerlendirme.kayit import (
     METRIK_KLASORU,
     dev_skorlarini_kaydet,
@@ -23,7 +22,11 @@ from deepfake_tespit.degerlendirme.kayit import (
 )
 from deepfake_tespit.egitim.egitici import cihaz_sec, egit
 from deepfake_tespit.mimariler.ses_cnn import model_olustur, parametre_sayisi
-from deepfake_tespit.veri_isleme.ses.veri_kumesi import SesVeriKumesi, tablo_oku
+from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
+    SesVeriKumesi,
+    sinif_oraniyla_ornekle,
+    tablo_oku,
+)
 from deepfake_tespit.yardimci.tohum import tohum_sabitle
 
 VERI_SETI = "asvspoof2019"
@@ -47,13 +50,7 @@ def secenekleri_oku():
 
 # Bir bölümün tablosunu okur; sınır verilirse sınıf oranını koruyarak rastgele alt küme alır.
 def bolum_tablosu(bolum, sinir):
-    tablo = tablo_oku(VERI_SETI, bolum)
-    if sinir and sinir < len(tablo):
-        oran = sinir / len(tablo)
-        parcalar = [grup.sample(frac=oran, random_state=TOHUM)
-                    for _, grup in tablo.groupby("etiket")]
-        tablo = pd.concat(parcalar).reset_index(drop=True)
-    return tablo
+    return sinif_oraniyla_ornekle(tablo_oku(VERI_SETI, bolum), sinir)
 
 
 # Veri kümesinden DataLoader kurar. İşçiler her epoch yeniden açılmasın diye kalıcı tutulur;

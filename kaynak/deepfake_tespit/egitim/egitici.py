@@ -10,6 +10,7 @@ from torch import nn
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.degerlendirme.metrikler import metrikleri_hesapla
 from deepfake_tespit.egitim.erken_durdurma import ErkenDurdurma
+from deepfake_tespit.veri_isleme.ses.on_isleme import pencere_ortalamasi
 
 # Bir epoch içinde kaç batch'te bir ilerleme yazılacağı.
 ILERLEME_ARALIGI = 200
@@ -35,10 +36,12 @@ def sessiz(*parcalar):
     return None
 
 
-# Modeli bir epoch boyunca eğitir ve ortalama kaybı döndürür. AMP açıkken ileri geçiş float16
-# yapılır, GradScaler küçük gradyanların sıfıra yuvarlanmasını önler.
+# Modeli bir epoch boyunca eğitir ve ortalama kaybı döndürür. AMP açıkken ileri geçiş
+# amp_veri_tipi ile (varsayılan float16) yapılır; float16'da GradScaler küçük gradyanların sıfıra
+# yuvarlanmasını önler, bfloat16'da gerekmez. zamanlayici verilirse öğrenme oranı her adımda
+# güncellenir; gradyan_kirpma verilirse gradyanların normu bu değerle sınırlanır.
 def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz, amp,
-               bildir=sessiz):
+               bildir=sessiz, amp_veri_tipi=torch.float16, zamanlayici=None, gradyan_kirpma=None):
     model.train()
     toplam_kayip = 0.0
     ornek_sayisi = 0
@@ -49,11 +52,17 @@ def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz
         etiketler = etiketler.to(cihaz, non_blocking=True)
 
         optimizer.zero_grad(set_to_none=True)
-        with torch.autocast(device_type=cihaz.type, dtype=torch.float16, enabled=amp):
+        with torch.autocast(device_type=cihaz.type, dtype=amp_veri_tipi, enabled=amp):
             kayip = kayip_fonksiyonu(model(dalgalar), etiketler)
         olcekleyici.scale(kayip).backward()
+        if gradyan_kirpma is not None:
+            # Kırpmadan önce ölçek geri alınmalı; yoksa norm ölçeklenmiş gradyanlarla hesaplanır.
+            olcekleyici.unscale_(optimizer)
+            nn.utils.clip_grad_norm_(model.parameters(), gradyan_kirpma)
         olcekleyici.step(optimizer)
         olcekleyici.update()
+        if zamanlayici is not None:
+            zamanlayici.step()
 
         toplam_kayip += kayip.item() * len(etiketler)
         ornek_sayisi += len(etiketler)
@@ -66,23 +75,45 @@ def epoch_egit(model, yukleyici, kayip_fonksiyonu, optimizer, olcekleyici, cihaz
 
 # Modelin bir veri kümesindeki bütün örnekler için P(sahte) skorlarını ve etiketleri döndürür.
 @torch.no_grad()
-def skorlari_hesapla(model, yukleyici, cihaz, amp):
+def skorlari_hesapla(model, yukleyici, cihaz, amp, amp_veri_tipi=torch.float16):
     model.eval()
     tum_skorlar = []
     tum_etiketler = []
     for dalgalar, etiketler in yukleyici:
-        with torch.autocast(device_type=cihaz.type, dtype=torch.float16, enabled=amp):
+        with torch.autocast(device_type=cihaz.type, dtype=amp_veri_tipi, enabled=amp):
             logitler = model(dalgalar.to(cihaz, non_blocking=True))
         tum_skorlar.append(torch.sigmoid(logitler.float()).cpu().numpy())
         tum_etiketler.append(etiketler.numpy())
     return np.concatenate(tum_etiketler).astype(int), np.concatenate(tum_skorlar)
 
 
+# Pencereli değerlendirme: her kaydın bütün pencereleri için P(sahte) hesaplanır, kaydın skoru
+# pencere skorlarının ortalaması olur (Faz 3'teki gibi). Yükleyici TemsilVeriKumesi ile
+# pencereleri_birlestir'den gelir: (pencereler, pencere sayıları). Pencereler modele batch
+# büyüklüğünde parçalar hâlinde verilir; uzun kayıtların pencereleri belleği aşmasın diye.
+@torch.no_grad()
+def pencereli_skorlari_hesapla(model, yukleyici, cihaz, amp, batch,
+                               amp_veri_tipi=torch.float16):
+    model.eval()
+    kayit_skorlari = []
+    for pencereler, pencere_sayilari in yukleyici:
+        pencere_skorlari = []
+        for baslangic in range(0, len(pencereler), batch):
+            parca = pencereler[baslangic:baslangic + batch].to(cihaz, non_blocking=True)
+            with torch.autocast(device_type=cihaz.type, dtype=amp_veri_tipi, enabled=amp):
+                logitler = model(parca)
+            pencere_skorlari.append(torch.sigmoid(logitler.float()).cpu().numpy())
+        kayit_skorlari.append(pencere_ortalamasi(np.concatenate(pencere_skorlari),
+                                                 pencere_sayilari))
+    return np.concatenate(kayit_skorlari)
+
+
 # Bir epoch'un sonuçlarını CSV dosyasına satır olarak ekler; dosya yoksa başlığını yazar.
-def epoch_satiri_yaz(gunluk_yolu, satir):
+# sutunlar verilmezse CNN eğitiminin sütunları kullanılır.
+def epoch_satiri_yaz(gunluk_yolu, satir, sutunlar=EPOCH_SUTUNLARI):
     yeni_mi = not gunluk_yolu.exists()
     with open(gunluk_yolu, "a", newline="", encoding="utf-8") as dosya:
-        yazici = csv.DictWriter(dosya, fieldnames=EPOCH_SUTUNLARI)
+        yazici = csv.DictWriter(dosya, fieldnames=sutunlar)
         if yeni_mi:
             yazici.writeheader()
         yazici.writerow(satir)

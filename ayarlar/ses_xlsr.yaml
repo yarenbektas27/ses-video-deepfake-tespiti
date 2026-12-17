@@ -26,14 +26,29 @@ klasik:
   # (76.140 kayıt) yerine sınıf oranı korunarak seçilen bu kadar kayıtla eğitiliyor.
   svm_ornek_sayisi: 20000
 
-# XLS-R ince ayarı (mimariler/ses_xlsr.py, 3B.7). Eğitim ayarları eğitim kodu yazılınca eklenecek.
+# XLS-R ince ayarı (mimariler/ses_xlsr.py, egitim/ince_ayar.py, araclar/egit_xlsr.py; 3B.7).
 ince_ayar:
+  # Model
   gizli_boyut: 256                # sınıflandırıcının ara katmanı (1024 -> 256 -> 1)
   dropout: 0.3
-  # Eğitim sırasında XLS-R'ın kendi düzenlileştirmeleri; Hugging Face'in wav2vec 2.0
-  # varsayılanlarıyla aynı değerler, varsayılana bırakılmadan açıkça yazıldı.
-  katman_atlama_olasiligi: 0.1    # her adımda bir transformer katmanının atlanma olasılığı
-  zaman_maskesi_olasiligi: 0.05   # zaman adımlarının maskelenmeye başlama olasılığı
+  # Eğitim sırasında XLS-R'ın kendi düzenlileştirmeleri; varsayılana bırakılmadan açıkça yazıldı.
+  # Katman atlama kapalı: transformers 5'te atlanan katmanın çıkışı hidden_states'e hiç eklenmiyor,
+  # katman ağırlıklı havuzlama bozuluyor (model açıksa hata veriyor).
+  katman_atlama_olasiligi: 0.0    # her adımda bir transformer katmanının atlanma olasılığı
+  zaman_maskesi_olasiligi: 0.05   # zaman adımlarının maskelenmeye başlama olasılığı (HF varsayılanı)
+  # Eğitim
+  batch: 16
+  epoch_sayisi: 6
+  xlsr_ogrenme_orani: 0.00001     # XLS-R; önceden öğrenilen bilgi bozulmasın diye küçük
+  bas_ogrenme_orani: 0.001        # sıfırdan başlayan katman ağırlıkları ve sınıflandırıcı
+  agirlik_azalmasi: 0.01
+  isinma_orani: 0.1               # adımların ilk %10'unda öğrenme oranı sıfırdan yükselir
+  gradyan_kirpma: 1.0             # gradyanların normu en fazla bu kadar
+  amp: true
+  amp_veri_tipi: bfloat16         # L4 ve RTX 30 serisi destekliyor; float16'nın taşma sorunu yok
+  gradyan_kontrol_noktasi: false  # bellek yetmezse true: daha az bellek, daha yavaş
+  is_sayisi: 8
+  degerlendirme_batch: 32         # değerlendirmede gradyan tutulmadığı için daha büyük
 
 # Bozulmalı kopyalar için. Değerler ses_cnn.yaml'daki bozulmalarla aynı (KARARLAR.md, karar 16).
 bozulma:
