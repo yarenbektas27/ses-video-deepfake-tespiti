@@ -42,6 +42,7 @@ proje1_deepfake/
 │   ├── genvideo_ayikla.py        # GenVideo arşivlerinden seçilen videoları çıkarır
 │   ├── video_hazirla.py          # video tabloları (biçim bilgileriyle)
 │   ├── video_ozellikleri.py      # çözünürlük, kare hızı, süre, bit hızı özeti
+│   ├── kare_cikar.py             # videolardan kare şeritleri
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
 │   ├── xlsr_kontrol.py           # XLS-R'ın Colab'de tek kayıtla denenmesi (Faz 3B)
@@ -87,7 +88,7 @@ proje1_deepfake/
 │       │       ├── arsiv.py      # arşivden alt küme seçme ve çıkarma
 │       │       ├── video_bilgisi.py  # bir videonun biçim bilgileri (OpenCV)
 │       │       ├── tablo.py
-│       │       ├── kareler.py    # kare örnekleme
+│       │       ├── kareler.py    # kare örnekleme, kare şeritleri
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
 │       │       ├── sbi.py        # Self-Blended Images: gerçek yüzden sahte örnek üretme
 │       │       └── bozulmalar.py # sıkıştırma, bulanıklık, yeniden boyutlandırma
@@ -617,11 +618,16 @@ Başvuru ve sonrası:
 - [x] `bolum`: "test" resmi test kümesi (Celeb-DF listesi, SEINE ve ZeroScope), "train" eğitim havuzu; havuz 4.5'te train/val/test'e bölünür (GenVideo gerçeklerinin bir kısmı da teste ayrılır)
 - [x] Okunamayan videolar tabloya girmez, `veri/ara/video/okunamayan_videolar.csv`'ye yazılır. Testler: `testler/test_video_tablo.py`
 - [x] `video_ozellikleri.py` artık tablolardan okuyor ve Celeb-DF'yi de özetliyor: `raporlar/metrikler/video_ozellik_ozeti.csv` (eski `genvideo_ozellik_ozeti.csv`'nin yerine)
-- [ ] `video_hazirla.py` ve `video_ozellikleri.py` çalıştırılır; Celeb-DF'de de gerçek ve sahte arasında biçim farkı var mı bakılır
+- [x] `video_hazirla.py` çalıştırıldı: Celeb-DF 6.529 video (okunamayan yok), 359 kimlik (59 ünlü + 300 YouTube videosu); test 178 gerçek / 340 sahte, listeyle aynı. GenVideo 21.863 video (137 okunamayan tabloya alınmadı)
+- [x] Celeb-DF'de biçim tuzağı yok denecek kadar az: Celeb-real ve Celeb-synthesis ikisi de 30 kare/sn, ortanca 11,8 ve 11,4 sn, 856x478 civarı, 955 ve 904 kbps. YouTube-real biraz farklı (ortanca 15,4 sn, çoğu 892x500, 1.181 kbps), ama yalnızca gerçek sınıfta. Celeb-real'de 1 karelik bir video var
 
-**4.3 Kare örnekleme** — `veri_isleme/video/kareler.py`
-- [ ] Video başına 16 eşit aralıklı kare (OpenCV BGR→RGB'ye dikkat). Uzun videolarda (GenVideo gerçekleri 10–20 sn) kareler videonun tamamından değil, rastgele seçilen ve sahtelerin süresine yakın (2–4 sn) bir aralıktan alınır; böylece kareler arası zaman farkı iki sınıfta benzer olur (`KARARLAR.md` 17)
-- [ ] Bütün kaynaklarda aynı işlem: kısa kenar 224'e yeniden boyutlandırma, ortadan 224×224 kırpma, aynı JPEG kalitesiyle kaydetme (çözünürlük ve sıkıştırma kısayolunu kapatmak için, Bölüm 6)
+**4.3 Kare örnekleme** — `veri_isleme/video/kareler.py`, `araclar/kare_cikar.py`, `video_veri.yaml` (`kareler`)
+- [x] Video başına 16 eşit aralıklı kare. Kareler, uzunluğu 2–4 sn arasından rastgele seçilen bir zaman penceresinden alınır; video daha kısaysa tamamı kullanılır. Kural etikete bakmaz: Celeb-DF'nin iki sınıfına ve GenVideo gerçeklerine aynı şekilde uygulanır; GenVideo sahteleri zaten 2–3,6 sn. Böylece kareler arası zaman farkı iki sınıfta benzer olur (`KARARLAR.md` 17). Pencere videonun kimliğine bağlı bir üreteçle seçilir; her çalıştırmada aynı
+- [x] Bütün kaynaklarda aynı işlem: kısa kenar 224'e (küçültürken alan ortalaması, büyütürken kübik), ortadan 224×224 kırpma, JPEG kalitesi 90
+- [x] Kareler videoda atlama (seek) yapılmadan baştan sırayla okunur; atlama bazı kodeklerde yanlış kareye gidiyor. Okunurken BGR, şerit okunurken RGB'ye çevrilir (`seridi_oku`)
+- [x] Saklama: video başına bir JPEG şeridi (224 × 3.584, 16 kare yan yana), `veri/islenmis/video/kareler/<veri seti>/<dosya kimliği>.jpg`. ~455.000 ayrı dosya yerine ~28.000 dosya (OneDrive için). 224, 16'nın katı olduğu için JPEG her kareyi ayrı kaydedilmiş gibi sıkıştırır
+- [x] Kısa kenarı 128 pikselden küçük (ZeroScope'taki 16x576'lar) ya da 8'den az karesi olan videolar atlanır; her videonun durumu ve penceresi `veri/ara/video/kare_bilgileri.csv`'de. Paralel çalışır (6 işlem), şeridi olan video atlanır. Testler: `testler/test_kareler.py`
+- [ ] Önce `--sinir 200` ile süre ölçülür, sonra hepsi; birkaç şeride gözle bakılır
 
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
 - [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma

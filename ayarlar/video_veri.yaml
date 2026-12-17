@@ -17,3 +17,16 @@ genvideo:
   test_ureticileri: [SEINE, ZeroScope]     # eğitimde hiç görülmez
   sahte_sayisi: 2000              # üretici başına seçilen video
   gercek_sayisi: 10000
+
+# Kare çıkarma (PLAN.md 4.3). Biçim tuzağına karşı bütün videolara aynı işlem uygulanır
+# (KARARLAR.md 17).
+kareler:
+  kare_sayisi: 16
+  boyut: 224                      # piksel; kısa kenar bu boyuta getirilip ortadan kare kırpılır
+  jpeg_kalitesi: 90               # bütün videolarda aynı
+  # Kareler, uzunluğu bu aralıktan rastgele seçilen bir zaman penceresinden eşit aralıklarla
+  # alınır (saniye). Video pencereden kısaysa tamamı kullanılır. Kural etikete bakmaz.
+  pencere_suresi_araligi: [2.0, 4.0]
+  en_az_kare: 8                   # daha az karesi olan video atlanır
+  en_kucuk_kenar: 128             # kısa kenarı bundan küçük video atlanır (ör. ZeroScope'ta 16x576)
+  is_sayisi: 6                    # paralel işlem sayısı (16 GB RAM için; PLAN.md 3.6 notu)

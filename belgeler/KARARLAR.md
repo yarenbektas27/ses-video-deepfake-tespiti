@@ -141,10 +141,11 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Kare hızı: gerçeklerin hepsi 24; sahtelerin çoğu 7–8 (yalnızca pika 24).
   - Çözünürlük: gerçeklerin %67'si 640x360; sahteler 256x256, 512x512, 1024x576, 768x768 gibi.
   - Bit hızı: gerçeklerde ortanca 529 kbps, üreticilerde 604–1.497 kbps; gerçekler daha sıkıştırılmış.
+- **Celeb-DF'de durum farklı:** Sahteler gerçek Celeb videolarından üretildiği için biçimleri neredeyse aynı (ikisi de 30 kare/sn, ortanca 11,8 ve 11,4 sn, aynı çözünürlükler, 955 ve 904 kbps). Yalnızca YouTube-real biraz farklı (daha uzun, daha yüksek çözünürlük ve bit hızı).
 - **Risk:** Model sahteliği değil bu farkları (kareler arası zaman aralığı, büyütme/küçültme izleri, sıkıştırma izleri) öğrenebilir. Test üreticileri (SEINE, ZeroScope) eğitim üreticilerine benzer biçimde olduğu için bu kısayol testte de işler ve sonuç olduğundan iyi görünür.
 - **Önlemler (4.3 ve 5.2):**
   - Bütün karelerin kısa kenarı 224'e getirilir, ortadan kırpılır ve aynı JPEG kalitesiyle kaydedilir.
-  - Uzun gerçek videolarda kareler rastgele seçilen 2–4 saniyelik bir aralıktan alınır.
+  - Kareler her videoda rastgele seçilen 2–4 saniyelik bir pencereden alınır; video daha kısaysa tamamından. Kural etikete bakmaz, bütün videolara aynı uygulanır; ön işlemenin kendisi sınıf hakkında ipucu bırakmasın diye. Pratikte GenVideo sahteleri tamamen, uzun videolar (GenVideo gerçekleri, Celeb-DF) bir kısmıyla temsil edilir.
   - Eğitimde iki sınıfa da aynı rastgele JPEG sıkıştırması ve bulanıklık uygulanır.
 - **Ölçüm (Faz 6):** Yalnızca biçim bilgilerine (süre, kare hızı, çözünürlük, bit hızı) bakan basit bir model eğitilir; kısayolun ne kadar güçlü olduğu sayıyla gösterilir ve asıl modelle karşılaştırılır.
 - **Not:** 137 sahte video (%0,6) okunamıyor: dosyanın sonu eksik ya da OpenCV'nin açamadığı bir kodek. Çıkarırken her dosyanın boyutu arşivdekiyle karşılaştırıldı; bu videolar veri setinde de böyle. Tablolara alınmıyorlar.
