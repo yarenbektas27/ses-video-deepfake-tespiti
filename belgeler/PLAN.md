@@ -86,7 +86,7 @@ proje1_deepfake/
 │       │   │   └── veri_kumesi.py
 │       │   └── video/
 │       │       ├── arsiv.py      # arşivden alt küme seçme ve çıkarma
-│       │       ├── video_bilgisi.py  # bir videonun biçim bilgileri (OpenCV)
+│       │       ├── video_bilgisi.py  # bir videonun biçim bilgileri (PyAV)
 │       │       ├── tablo.py
 │       │       ├── kareler.py    # kare örnekleme, kare şeritleri
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
@@ -170,7 +170,7 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 | CLIP omurgası | `open_clip_torch` |
 | Klasik ML | `scikit-learn`, `xgboost` |
 | Ses | `librosa`, `soundfile` |
-| Video / görüntü | `opencv-python` |
+| Video / görüntü | `opencv-python`, `av` (PyAV; video okuma) |
 | Veri / ayar | `numpy`, `pandas`, `pyyaml`, `joblib` |
 | Görselleştirme | `matplotlib`, `tensorboard` |
 | Demo | `gradio` |
@@ -533,7 +533,7 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 
 **Amaç:** İki tür sahte videoyu (yüz manipülasyonu ve tamamen üretilmiş) aynı tabloda toplamak; her videodan hem yüz kırpıntısı hem tam kare çıkarmak.
 
-**Kurulacak paket:** `opencv-python` (video okuma, kare çıkarma, yüz bulma). Sürümüyle `requirements.txt`'ye eklenir.
+**Kurulacak paketler:** `opencv-python` (boyutlandırma, JPEG, yüz bulma) ve `av` (PyAV; video okuma). Sürümleriyle `requirements.txt`'ye eklenir.
 
 **4.1 Veri edinimi** (Hafta 1'de, ses fazlarıyla paralel)
 
@@ -562,7 +562,7 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - [x] Arşivlerin yapısı: her birinde tek klasör (`train_<üretici>/`, gerçeklerde `Real/`), içinde düz mp4 dosyaları. OpenSora'da 10.000 video
 - [x] `veri_isleme/video/arsiv.py` ve `araclar/genvideo_ayikla.py`: videoları listeler, ada göre sıralayıp `TOHUM` ile rastgele seçer, yalnızca seçilenleri çıkarır. Hedefte aynı boyutta dosyası olan video atlanır (kaldığı yerden devam); çıkarmadan sonra diskte 20 GB'tan az yer kalacaksa durur. Seçim listesi `veri/bolumler/genvideo_secim.csv`'ye yazılır (git'te). Sayılar `ayarlar/video_veri.yaml`'da. Testler: `testler/test_arsiv.py`
 - [x] Önce yalnızca OpenSora ile denendi: 2.000 video, 0,36 GB, 20 sn
-- [x] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçüldü (OpenCV; elle bakmak yerine). **Biçim tuzağı gerçek çıktı** (`KARARLAR.md` 17): gerçek videolar 10–20 sn, 24 kare/sn, çoğu 640x360, medyan 529 kbps; sahteler 2–3,6 sn, çoğu 7–8 kare/sn, 256x256–1024x576, 604–1.497 kbps. Yalnızca süreye bakan bir kural bile iki sınıfı neredeyse ayırırdı. 137 sahte video (%0,6) okunamıyor (dosyanın sonu eksik ya da OpenCV'nin açamadığı kodek); veri setinde de böyle. ZeroScope'un %19'u 16x576 görünüyor, 4.6'da gözle bakılacak
+- [x] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçüldü (elle bakmak yerine). **Biçim tuzağı gerçek çıktı** (`KARARLAR.md` 17). İlk ölçüm OpenCV'yleydi; gerçeklerin süre, kare hızı ve bit hızı değerleri yanlış çıktı (4.3), PyAV ile yeniden ölçülecek. İlk ölçümde: gerçek videolar 10–20 sn, 24 kare/sn, çoğu 640x360, medyan 529 kbps; sahteler 2–3,6 sn, çoğu 7–8 kare/sn, 256x256–1024x576, 604–1.497 kbps. Yalnızca süreye bakan bir kural bile iki sınıfı neredeyse ayırırdı. 137 sahte video (%0,6) okunamıyor (dosyanın sonu eksik ya da OpenCV'nin açamadığı kodek); veri setinde de böyle. ZeroScope'un %19'u 16x576 görünüyor, 4.6'da gözle bakılacak
 - [x] Üretici başına 2.000 sahte (toplam 12.000, ~4,9 GB) ve 10.000 gerçek video (9,42 GB) çıkarıldı; toplam ~8 dakika. `Real_part_aa`'da 34.493 sağlam video var. Seçim listesi commit'lendi. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
 - [x] OneDrive kontrolü: `veri/ham` (~39 GB, 182.630 dosya) diskte duruyor, yalnızca bulutta tutulan dosya yok
 *Deepfake-Eval-2024 — başvuru ve indirme:*
@@ -627,7 +627,10 @@ Başvuru ve sonrası:
 - [x] Kareler videoda atlama (seek) yapılmadan baştan sırayla okunur; atlama bazı kodeklerde yanlış kareye gidiyor. Okunurken BGR, şerit okunurken RGB'ye çevrilir (`seridi_oku`)
 - [x] Saklama: video başına bir JPEG şeridi (224 × 3.584, 16 kare yan yana), `veri/islenmis/video/kareler/<veri seti>/<dosya kimliği>.jpg`. ~455.000 ayrı dosya yerine ~28.000 dosya (OneDrive için). 224, 16'nın katı olduğu için JPEG her kareyi ayrı kaydedilmiş gibi sıkıştırır
 - [x] Kısa kenarı 128 pikselden küçük (ZeroScope'taki 16x576'lar) ya da 8'den az karesi olan videolar atlanır; her videonun durumu ve penceresi `veri/ara/video/kare_bilgileri.csv`'de. Paralel çalışır (6 işlem), şeridi olan video atlanır. Testler: `testler/test_kareler.py`
-- [ ] Önce `--sinir 200` ile süre ölçülür, sonra hepsi; birkaç şeride gözle bakılır
+- [x] `--sinir 200` denemesi: Celeb-DF'nin 200 videosu sorunsuz; ama GenVideo'nun gerçek videolarının %20'si başarısız (84'ten 17'si), sahtelerin hiçbiri. Sorun sınıfla ilişkili olduğu için atlamak yeni bir yanlılık olurdu; nedeni arandı
+- [x] **Neden:** GenVideo'nun gerçek videoları ~10 sn uzunluğunda ve değişken kare hızlı (ör. 410 kare / 10,21 sn ≈ 40 kare/sn). OpenCV bu videolarda kare hızını 24 sanıyor ve yalnızca 242 kare (10 sn × 24) veriyor; tablodaki "10–20 sn, 24 kare/sn" de bu yüzden yanlıştı. Videolar sağlam, hatalı olan OpenCV'nin okuması
+- [x] **Çözüm:** Video okuma PyAV'a geçirildi (`av`, requirements.txt). Kare sayısı akıştaki paketler sayılarak, süre akıştan okunur; kare hızı ortalamadır. Bilgi okunurken ilk kare de çözülür; çözülemeyen video baştan ayrılır. Kareler zamana göre seçilir: pencere saniye cinsinden belirlenir, 16 eşit parçaya bölünür, her parçanın ortasında ekranda olan kare alınır; değişken kare hızında da doğru. OpenCV yalnızca boyutlandırma ve JPEG için kullanılıyor. Testlere değişken kare hızlı video eklendi
+- [ ] `video_hazirla.py` ve `video_ozellikleri.py` yeniden çalıştırılır (biçim özeti ve `KARARLAR.md` 17 düzeltilir); eski deneme şeritleri silinip `--sinir 200` tekrarlanır, sonra hepsi; birkaç şeride gözle bakılır
 
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
 - [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma

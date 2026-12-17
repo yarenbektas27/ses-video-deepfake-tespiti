@@ -137,10 +137,11 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 ## 17. Video biçim tuzağı (GenVideo)
 
 - **Bulgu:** GenVideo'da gerçek ve sahte videolar biçim bakımından neredeyse tamamen ayrışıyor (`raporlar/metrikler/video_ozellik_ozeti.csv`, seçilen 22.000 videonun hepsi):
-  - Süre: gerçekler 10–20 sn (ortanca 12,3), sahteler 2–3,6 sn.
-  - Kare hızı: gerçeklerin hepsi 24; sahtelerin çoğu 7–8 (yalnızca pika 24).
+  - Süre: sahteler 2–3,6 sn; gerçekler ~10 sn.
+  - Kare hızı: sahtelerin çoğu 7–8 (yalnızca pika 24); gerçekler daha yüksek ve değişken.
   - Çözünürlük: gerçeklerin %67'si 640x360; sahteler 256x256, 512x512, 1024x576, 768x768 gibi.
-  - Bit hızı: gerçeklerde ortanca 529 kbps, üreticilerde 604–1.497 kbps; gerçekler daha sıkıştırılmış.
+  - Bit hızı: ilk ölçümde gerçeklerde ortanca 529 kbps, üreticilerde 604–1.497 kbps.
+  - **Düzeltme:** İlk ölçüm OpenCV ile yapıldı ve gerçeklerin süresini (10–20 sn), kare hızını (24) ve bu yüzden bit hızını yanlış verdi: bu videolar değişken kare hızlı, OpenCV de kareleri 242. karede kesiyordu (PLAN.md 4.3). Okuma PyAV'a geçirildi; süre, kare hızı ve bit hızı satırları yeniden ölçümden sonra güncellenecek. Çözünürlük ve sahtelerin değerleri değişmiyor.
 - **Celeb-DF'de durum farklı:** Sahteler gerçek Celeb videolarından üretildiği için biçimleri neredeyse aynı (ikisi de 30 kare/sn, ortanca 11,8 ve 11,4 sn, aynı çözünürlükler, 955 ve 904 kbps). Yalnızca YouTube-real biraz farklı (daha uzun, daha yüksek çözünürlük ve bit hızı).
 - **Risk:** Model sahteliği değil bu farkları (kareler arası zaman aralığı, büyütme/küçültme izleri, sıkıştırma izleri) öğrenebilir. Test üreticileri (SEINE, ZeroScope) eğitim üreticilerine benzer biçimde olduğu için bu kısayol testte de işler ve sonuç olduğundan iyi görünür.
 - **Önlemler (4.3 ve 5.2):**

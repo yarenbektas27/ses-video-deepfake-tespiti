@@ -1,13 +1,15 @@
-"""Videolardan eşit aralıklı kareler alır, aynı boyuta ve aynı JPEG kalitesine getirir.
+"""Videolardan eşit zaman aralıklı kareler alır, aynı boyuta ve aynı JPEG kalitesine getirir.
 
 Bir videonun kareleri yan yana tek bir JPEG şeridine yazılır (boyut x kare sayısı * boyut); yüz
 binlerce küçük dosya yerine video başına bir dosya olur. Boyut 16'nın katı olduğu için JPEG her
-kareyi ayrı kaydedilmiş gibi sıkıştırır. OpenCV kareleri BGR sırasıyla tutar; şerit okunurken RGB'ye
+kareyi ayrı kaydedilmiş gibi sıkıştırır. Videolar PyAV ile okunur (OpenCV değişken kare hızlı
+videolarda kareleri yarıda kesiyordu); kareler BGR olarak işlenip yazılır, şerit okunurken RGB'ye
 çevrilir.
 """
 
 import zlib
 
+import av
 import cv2
 import numpy as np
 
@@ -20,43 +22,51 @@ def video_ureteci(dosya_id):
     return np.random.default_rng([TOHUM, zlib.crc32(dosya_id.encode("utf-8"))])
 
 
-# Karelerin alınacağı zaman penceresini [başlangıç, bitiş) kare numarası olarak döndürür. Pencerenin
-# süresi pencere_araligi'ndan (saniye) rastgele seçilir; video daha kısaysa pencere videonun tamamı.
-def pencere_sec(kare_hizi, kare_sayisi, uretec, pencere_araligi):
-    pencere = int(round(uretec.uniform(*pencere_araligi) * kare_hizi))
-    if pencere >= kare_sayisi:
-        return 0, kare_sayisi
-    baslangic = int(uretec.integers(0, kare_sayisi - pencere + 1))
+# Karelerin alınacağı zaman penceresini (başlangıç, bitiş) saniye olarak döndürür. Pencerenin
+# süresi pencere_araligi'ndan rastgele seçilir; video daha kısaysa pencere videonun tamamı.
+def pencere_sec(sure, uretec, pencere_araligi):
+    pencere = uretec.uniform(*pencere_araligi)
+    if pencere >= sure:
+        return 0.0, sure
+    baslangic = uretec.uniform(0, sure - pencere)
     return baslangic, baslangic + pencere
 
 
-# Penceredeki sayi tane eşit aralıklı kare numarasını döndürür. Pencerede yeterli kare yoksa bazı
-# numaralar tekrar eder.
-def kare_numaralari(baslangic, bitis, sayi):
-    return np.linspace(baslangic, bitis - 1, sayi).round().astype(int)
+# Pencereyi sayi eşit parçaya böler ve her parçanın ortasındaki zamanı döndürür (saniye).
+def hedef_zamanlar(baslangic, bitis, sayi):
+    adim = (bitis - baslangic) / sayi
+    return baslangic + adim * (np.arange(sayi) + 0.5)
 
 
-# Videodan istenen numaralı kareleri sırayla okur (BGR). Kareler baştan sona okunur ama yalnızca
-# istenenler çözülür; atlama (seek) bazı kodeklerde yanlış kareye gittiği için kullanılmaz.
-# Video beklenenden erken biterse okunabilen kareleri döndürür.
-def kareleri_oku(yol, numaralar):
-    video = cv2.VideoCapture(str(yol))
-    kareler = []
-    try:
-        istenen = sorted(numaralar)
-        siradaki = 0
-        for numara in range(istenen[-1] + 1):
-            if not video.grab():
+# Karenin videonun başından itibaren zamanını (saniye) döndürür; zaman bilgisi yoksa hata verir.
+def kare_zamani(kare):
+    if kare.time is None:
+        raise ValueError("Karenin zaman bilgisi yok.")
+    return kare.time
+
+
+# Her hedef zamanda ekranda olan kareyi (o zamana kadar başlamış son kareyi) BGR dizi olarak
+# döndürür. Zamanlar videonun ilk karesine göre saniye ve sıralı olmalı. Kareler zamana göre
+# seçildiği için değişken kare hızlı videolarda da doğrudur. Video son hedeften önce biterse son
+# kare kullanılır; son hedefe ulaşılınca okuma durur.
+def kareleri_oku(yol, zamanlar):
+    secilenler = []
+    with av.open(str(yol)) as kap:
+        ilk_zaman = None
+        onceki = None
+        for kare in kap.decode(video=0):
+            if ilk_zaman is None:
+                ilk_zaman = kare_zamani(kare)
+            goreli = kare_zamani(kare) - ilk_zaman
+            while len(secilenler) < len(zamanlar) and goreli > zamanlar[len(secilenler)]:
+                ekrandaki = onceki if onceki is not None else kare
+                secilenler.append(ekrandaki.to_ndarray(format="bgr24"))
+            if len(secilenler) == len(zamanlar):
                 break
-            while siradaki < len(istenen) and istenen[siradaki] == numara:
-                basarili, kare = video.retrieve()
-                if not basarili:
-                    return kareler
-                kareler.append(kare)
-                siradaki += 1
-    finally:
-        video.release()
-    return kareler
+            onceki = kare
+        while onceki is not None and len(secilenler) < len(zamanlar):
+            secilenler.append(onceki.to_ndarray(format="bgr24"))
+    return secilenler
 
 
 # Karenin kısa kenarını boyut'a getirir ve ortadan boyut x boyut kırpar. Küçültürken alan
@@ -89,34 +99,33 @@ def seridi_oku(yol, boyut):
     return np.stack(np.split(serit, serit.shape[1] // boyut, axis=1))
 
 
-# Videonun penceresini [başlangıç, bitiş) kare numarası olarak döndürür. Yalnızca dosya kimliğine
-# ve videonun kare bilgilerine bağlı; her çalıştırmada aynı pencere çıkar.
-def videonun_penceresi(dosya_id, kare_hizi, kare_sayisi, ayarlar):
-    return pencere_sec(kare_hizi, kare_sayisi, video_ureteci(dosya_id),
-                       ayarlar["pencere_suresi_araligi"])
+# Videonun penceresini (başlangıç, bitiş) saniye olarak döndürür. Yalnızca dosya kimliğine ve
+# videonun süresine bağlı; her çalıştırmada aynı pencere çıkar.
+def videonun_penceresi(dosya_id, sure, ayarlar):
+    return pencere_sec(sure, video_ureteci(dosya_id), ayarlar["pencere_suresi_araligi"])
 
 
-# Videonun penceresini saniye cinsinden, durum tablosuna yazılacak sözlük olarak döndürür.
-def pencere_satiri(dosya_id, kare_hizi, kare_sayisi, ayarlar):
-    baslangic, bitis = videonun_penceresi(dosya_id, kare_hizi, kare_sayisi, ayarlar)
-    return {"dosya_id": dosya_id, "pencere_baslangic_sn": round(baslangic / kare_hizi, 3),
-            "pencere_suresi_sn": round((bitis - baslangic) / kare_hizi, 3)}
+# Videonun penceresini, durum tablosuna yazılacak sözlük olarak döndürür.
+def pencere_satiri(dosya_id, sure, ayarlar):
+    baslangic, bitis = videonun_penceresi(dosya_id, sure, ayarlar)
+    return {"dosya_id": dosya_id, "pencere_baslangic_sn": round(baslangic, 3),
+            "pencere_suresi_sn": round(bitis - baslangic, 3)}
 
 
 # Tek bir videonun karelerini çıkarıp şeridini kaydeder. Paralel işlemlerde çağrılmak üzere tek
-# sözlük alır ve döndürür: girdide dosya_id, yol, cikti, kare_hizi, kare_sayisi ve ayarlar;
-# çıktıda dosya_id, pencere bilgisi ve durum (tamam, okunamadi, eksik_kare).
+# sözlük alır ve döndürür: girdide dosya_id, yol, cikti, sure_sn ve ayarlar; çıktıda dosya_id,
+# pencere bilgisi ve durum (tamam, okunamadi).
 def videoyu_isle(gorev):
     ayarlar = gorev["ayarlar"]
-    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["kare_hizi"],
-                                          gorev["kare_sayisi"], ayarlar)
-    sonuc = pencere_satiri(gorev["dosya_id"], gorev["kare_hizi"], gorev["kare_sayisi"], ayarlar)
-    numaralar = kare_numaralari(baslangic, bitis, ayarlar["kare_sayisi"])
-    kareler = kareleri_oku(gorev["yol"], numaralar)
-    if not kareler:
+    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["sure_sn"], ayarlar)
+    sonuc = pencere_satiri(gorev["dosya_id"], gorev["sure_sn"], ayarlar)
+    try:
+        kareler = kareleri_oku(gorev["yol"], hedef_zamanlar(baslangic, bitis,
+                                                            ayarlar["kare_sayisi"]))
+    except (av.error.FFmpegError, ValueError):
         return {**sonuc, "durum": "okunamadi"}
-    if len(kareler) < len(numaralar):
-        return {**sonuc, "durum": "eksik_kare"}
+    if len(kareler) < ayarlar["kare_sayisi"]:
+        return {**sonuc, "durum": "okunamadi"}
     seridi_kaydet([kare_hazirla(kare, ayarlar["boyut"]) for kare in kareler], gorev["cikti"],
                   ayarlar["jpeg_kalitesi"])
     return {**sonuc, "durum": "tamam"}

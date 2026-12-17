@@ -1,6 +1,13 @@
-"""Video dosyalarının biçim bilgilerini (çözünürlük, kare hızı, süre, kodek, bit hızı) okur."""
+"""Video dosyalarının biçim bilgilerini (çözünürlük, kare sayısı, süre, kare hızı, kodek, bit hızı)
+PyAV ile okur.
 
-import cv2
+OpenCV bu iş için kullanılmıyor: GenVideo'nun gerçek videolarında (değişken kare hızlı) kare hızını
+ve kare sayısını yanlış veriyor, kareleri de yarıda kesiyordu (PLAN.md 4.3). Kare sayısı, videonun
+akışındaki paketler sayılarak bulunur; kareler çözülmediği için hızlıdır. Kare hızı ortalamadır
+(kare sayısı / süre).
+"""
+
+import av
 import pandas as pd
 
 from deepfake_tespit.yardimci.bildirim import sessiz
@@ -11,36 +18,54 @@ BIT_KBPS = 1e3
 TAM_SAYI_SUTUNLARI = ["genislik", "yukseklik", "kare_sayisi"]
 
 
-# Videonun dört karakterlik kodek adını (ör. "avc1") döndürür; OpenCV bunu tek sayı olarak veriyor.
-def kodek_adi(fourcc):
-    return "".join(chr((int(fourcc) >> (8 * sira)) & 0xFF) for sira in range(4)).strip("\x00 ")
+# Video akışının süresini saniye olarak döndürür; akışta yazmıyorsa dosyanın süresini kullanır.
+def akis_suresi(kap, akis):
+    if akis.duration:
+        return float(akis.duration * akis.time_base)
+    if kap.duration:
+        return kap.duration / av.time_base
+    return 0.0
 
 
-# Videonun biçim bilgilerini sözlük olarak döndürür; dosya açılamazsa veya hiç karesi yoksa None.
-# Kare sayısı dosyanın başlığından okunur, kareler tek tek sayılmaz; bu yüzden hızlıdır.
-def video_bilgisi_oku(yol):
-    video = cv2.VideoCapture(str(yol))
+# Videonun ilk karesinin çözülebildiğini doğrular; dosya açılıyor ama kodeği çözülemiyorsa False.
+def ilk_kare_cozuluyor_mu(yol):
     try:
-        if not video.isOpened():
-            return None
-        kare_hizi = video.get(cv2.CAP_PROP_FPS)
-        kare_sayisi = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
-        if kare_hizi <= 0 or kare_sayisi <= 0:
-            return None
-        sure = kare_sayisi / kare_hizi
-        boyut = yol.stat().st_size
-        return {
-            "genislik": int(video.get(cv2.CAP_PROP_FRAME_WIDTH)),
-            "yukseklik": int(video.get(cv2.CAP_PROP_FRAME_HEIGHT)),
-            "kare_hizi": round(kare_hizi, 3),
-            "kare_sayisi": kare_sayisi,
-            "sure_sn": round(sure, 3),
-            "kodek": kodek_adi(video.get(cv2.CAP_PROP_FOURCC)),
-            "boyut_mb": round(boyut / BAYT_MB, 3),
-            "bit_hizi_kbps": round(8 * boyut / sure / BIT_KBPS, 1),
-        }
-    finally:
-        video.release()
+        with av.open(str(yol)) as kap:
+            for _ in kap.decode(video=0):
+                return True
+    except av.error.FFmpegError:
+        return False
+    return False
+
+
+# Videonun biçim bilgilerini sözlük olarak döndürür. Dosya açılamazsa, video akışı yoksa, hiç
+# karesi yoksa ya da ilk karesi çözülemiyorsa None döndürür.
+def video_bilgisi_oku(yol):
+    try:
+        with av.open(str(yol)) as kap:
+            if not kap.streams.video:
+                return None
+            akis = kap.streams.video[0]
+            genislik = akis.codec_context.width
+            yukseklik = akis.codec_context.height
+            kodek = akis.codec_context.name
+            sure = akis_suresi(kap, akis)
+            kare_sayisi = sum(1 for paket in kap.demux(akis) if paket.size > 0)
+    except av.error.FFmpegError:
+        return None
+    if kare_sayisi == 0 or sure <= 0 or not ilk_kare_cozuluyor_mu(yol):
+        return None
+    boyut = yol.stat().st_size
+    return {
+        "genislik": genislik,
+        "yukseklik": yukseklik,
+        "kare_hizi": round(kare_sayisi / sure, 3),
+        "kare_sayisi": kare_sayisi,
+        "sure_sn": round(sure, 3),
+        "kodek": kodek,
+        "boyut_mb": round(boyut / BAYT_MB, 3),
+        "bit_hizi_kbps": round(8 * boyut / sure / BIT_KBPS, 1),
+    }
 
 
 # Yollardaki videoların bilgilerini sırayla okur; yollarla aynı sırada, durum sütunlu (tamam,

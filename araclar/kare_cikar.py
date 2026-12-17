@@ -1,6 +1,6 @@
-"""Video tablolarındaki her videodan eşit aralıklı kareler alır ve veri/islenmis/video/kareler/
-altına video başına bir JPEG şeridi olarak kaydeder (PLAN.md 4.3, ayarlar: video_veri.yaml →
-kareler).
+"""Video tablolarındaki her videodan eşit zaman aralıklı kareler alır ve
+veri/islenmis/video/kareler/ altına video başına bir JPEG şeridi olarak kaydeder (PLAN.md 4.3,
+ayarlar: video_veri.yaml → kareler).
 
 Biçim tuzağına karşı (KARARLAR.md 17) bütün videolara aynı işlem uygulanır: kareler 2–4 saniyelik
 rastgele bir pencereden alınır, kısa kenar 224'e getirilip ortadan kırpılır, hepsi aynı JPEG
@@ -67,13 +67,11 @@ def gorevleri_hazirla(tablo, ayarlar):
         if neden:
             hazir_sonuclar.append({"dosya_id": satir["dosya_id"], "durum": neden})
         elif cikti.exists():
-            hazir_sonuclar.append({**pencere_satiri(satir["dosya_id"], satir["kare_hizi"],
-                                                    int(satir["kare_sayisi"]), ayarlar),
+            hazir_sonuclar.append({**pencere_satiri(satir["dosya_id"], satir["sure_sn"], ayarlar),
                                    "durum": "tamam"})
         else:
             gorevler.append({"dosya_id": satir["dosya_id"], "yol": VERI_KOKU / satir["yol"],
-                             "cikti": cikti, "kare_hizi": satir["kare_hizi"],
-                             "kare_sayisi": int(satir["kare_sayisi"]), "ayarlar": ayarlar})
+                             "cikti": cikti, "sure_sn": satir["sure_sn"], "ayarlar": ayarlar})
     return gorevler, hazir_sonuclar
 
 
