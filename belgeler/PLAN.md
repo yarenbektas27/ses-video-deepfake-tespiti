@@ -40,6 +40,7 @@ proje1_deepfake/
 │   ├── veri_kontrol.py
 │   ├── ses_hazirla.py
 │   ├── genvideo_ayikla.py        # GenVideo arşivlerinden seçilen videoları çıkarır
+│   ├── video_ozellikleri.py      # çözünürlük, kare hızı, süre, bit hızı özeti
 │   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
@@ -84,6 +85,7 @@ proje1_deepfake/
 │       │   │   └── veri_kumesi.py
 │       │   └── video/
 │       │       ├── arsiv.py      # arşivden alt küme seçme ve çıkarma
+│       │       ├── video_bilgisi.py  # bir videonun biçim bilgileri (OpenCV)
 │       │       ├── tablo.py
 │       │       ├── kareler.py    # kare örnekleme
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
@@ -530,6 +532,8 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 
 **Amaç:** İki tür sahte videoyu (yüz manipülasyonu ve tamamen üretilmiş) aynı tabloda toplamak; her videodan hem yüz kırpıntısı hem tam kare çıkarmak.
 
+**Kurulacak paket:** `opencv-python` (video okuma, kare çıkarma, yüz bulma). Sürümüyle `requirements.txt`'ye eklenir.
+
 **4.1 Veri edinimi** (Hafta 1'de, ses fazlarıyla paralel)
 
 *GenVideo-100K — seçilen dosyalar:*
@@ -556,9 +560,10 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - [x] Yedi arşivin hepsi tam inmiş (boyutlar sayfadakilerle aynı; sayfa GB'ı 10⁹ bayt sayıyor). C diskinde 122 GB boş
 - [x] Arşivlerin yapısı: her birinde tek klasör (`train_<üretici>/`, gerçeklerde `Real/`), içinde düz mp4 dosyaları. OpenSora'da 10.000 video
 - [x] `veri_isleme/video/arsiv.py` ve `araclar/genvideo_ayikla.py`: videoları listeler, ada göre sıralayıp `TOHUM` ile rastgele seçer, yalnızca seçilenleri çıkarır. Hedefte aynı boyutta dosyası olan video atlanır (kaldığı yerden devam); çıkarmadan sonra diskte 20 GB'tan az yer kalacaksa durur. Seçim listesi `veri/bolumler/genvideo_secim.csv`'ye yazılır (git'te). Sayılar `ayarlar/video_veri.yaml`'da. Testler: `testler/test_arsiv.py`
-- [ ] Önce yalnızca OpenSora ile denenir (süre); sonra hepsi
-- [ ] Her üreticiden ve gerçek videolardan birkaç örneğin çözünürlüğü, süresi ve kare hızı not edilir (Özellikler → Ayrıntılar). Gerçek ve sahte arasında büyük fark varsa biçim tuzağı (Bölüm 6) için önlem ayıklama script'ine eklenir.
-- [ ] Üretici başına 2.000 sahte, 10.000 gerçek video çıkarılır. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
+- [x] Önce yalnızca OpenSora ile denendi: 2.000 video, 0,36 GB, 20 sn
+- [ ] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçülür (`araclar/video_ozellikleri.py`, OpenCV; elle bakmak yerine). Klasör başına özet `raporlar/metrikler/genvideo_ozellik_ozeti.csv`'ye yazılır; okunamayan ve eksik videolar da sayılır. Gerçek ve sahte arasında büyük fark varsa biçim tuzağı (Bölüm 6) için önlem 4.3'te alınır.
+- [x] Üretici başına 2.000 sahte (toplam 12.000, ~4,9 GB) ve 10.000 gerçek video (9,42 GB) çıkarıldı; toplam ~8 dakika. `Real_part_aa`'da 34.493 sağlam video var. Seçim listesi commit'lendi. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
+- [x] OneDrive kontrolü: `veri/ham` (~39 GB, 182.630 dosya) diskte duruyor, yalnızca bulutta tutulan dosya yok
 *Deepfake-Eval-2024 — başvuru ve indirme:*
 
 - Sayfa: https://huggingface.co/datasets/nuriachandra/Deepfake-Eval-2024 (açıklamalar: https://github.com/nuriachandra/Deepfake-Eval-2024)

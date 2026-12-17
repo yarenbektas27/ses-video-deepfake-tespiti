@@ -15,6 +15,9 @@ PyYAML==6.0.4
 librosa==0.11.0
 soundfile==0.14.0
 
+# Video için gerekli kütüphaneler:
+opencv-python==5.1.0.95
+
 # Makine öğrenmesi için gerekli kütüphaneler:
 scikit-learn==1.9.1
 xgboost==3.2.0

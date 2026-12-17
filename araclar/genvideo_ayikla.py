@@ -26,6 +26,8 @@ GENVIDEO_KLASORU = VERI_KOKU / "genvideo"
 SECIM_YOLU = BOLUM_KLASORU / "genvideo_secim.csv"
 # Diskte çıkarılacak videolardan sonra en az bu kadar yer kalmalı (GB).
 BOS_YER_PAYI_GB = 20
+# Kaç videoda bir ilerleme satırı yazılacağı.
+ILERLEME_ARALIGI = 1000
 
 
 # Komut satırı seçeneklerini okur.
@@ -71,7 +73,17 @@ def arsivi_isle(arsiv_yolu, hedef_klasor, sayi):
             raise RuntimeError("Diskte yeterli yer yok; çıkarmadan sonra en az "
                                + str(BOS_YER_PAYI_GB) + " GB boş kalmalı.")
 
-        cikarilan, atlanan = uyeleri_cikar(arsiv, secilenler, hedef_klasor)
+        # Arşivdeki sırayla parça parça çıkarılır; her parçadan sonra ilerleme yazılır.
+        secilenler.sort(key=lambda uye: uye.offset_data)
+        cikarilan = 0
+        atlanan = 0
+        for bas in range(0, len(secilenler), ILERLEME_ARALIGI):
+            parca = secilenler[bas:bas + ILERLEME_ARALIGI]
+            parca_cikarilan, parca_atlanan = uyeleri_cikar(arsiv, parca, hedef_klasor)
+            cikarilan += parca_cikarilan
+            atlanan += parca_atlanan
+            print("  ", bas + len(parca), "/", len(secilenler), "| süre (dk):",
+                  round((time.time() - baslangic) / 60, 1))
     print("Çıkarılan:", cikarilan, "| zaten vardı:", atlanan,
           "| süre (dk):", round((time.time() - baslangic) / 60, 1))
     return secilen_adlar
