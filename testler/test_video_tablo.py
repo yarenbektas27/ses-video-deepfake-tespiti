@@ -1,0 +1,86 @@
+"""Celeb-DF ve GenVideo tablolarının etiket, bölüm ve kimlik sütunlarını, geçici klasörde
+oluşturulan küçük bir Celeb-DF düzeniyle doğrular.
+
+Kullanım (proje kökünden):
+    pytest
+"""
+
+import pandas as pd
+import pytest
+
+from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
+from deepfake_tespit.veri_isleme.video.tablo import (
+    TABLO_SUTUNLARI,
+    celebdf_kimlikleri,
+    celebdf_tablosu,
+    genvideo_tablosu,
+)
+
+CELEBDF_DOSYALARI = {
+    "Celeb-real": ["id0_0000.mp4", "id1_0000.mp4"],
+    "YouTube-real": ["00000.mp4", "00001.mp4"],
+    "Celeb-synthesis": ["id0_id1_0000.mp4", "id1_id0_0000.mp4"],
+}
+# Celeb-DF'nin kendi biçimi: 1 gerçek, 0 sahte.
+TEST_LISTESI = ["1 YouTube-real/00001.mp4", "1 Celeb-real/id1_0000.mp4",
+                "0 Celeb-synthesis/id1_id0_0000.mp4"]
+
+
+# Geçici klasörde Celeb-DF düzeni kurar (videolar boş dosya; tablo içeriklerini okumuyor).
+def celebdf_kur(veri_koku, test_listesi=TEST_LISTESI):
+    kok = veri_koku / "celebdf_v2"
+    for klasor, adlar in CELEBDF_DOSYALARI.items():
+        (kok / klasor).mkdir(parents=True)
+        for ad in adlar:
+            (kok / klasor / ad).touch()
+    (kok / "List_of_testing_videos.txt").write_text("\n".join(test_listesi) + "\n")
+
+
+def test_celebdf_etiketleri_bolumleri_ve_kimlikleri(tmp_path):
+    celebdf_kur(tmp_path)
+    tablo = celebdf_tablosu(tmp_path).set_index("dosya_id")
+    assert list(tablo.reset_index().columns) == TABLO_SUTUNLARI
+    assert len(tablo) == 6
+    assert (tablo.loc[["id0_0000", "00000"], "etiket"] == ETIKET_GERCEK).all()
+    assert (tablo.loc[["id0_id1_0000", "id1_id0_0000"], "etiket"] == ETIKET_SAHTE).all()
+    assert set(tablo.index[tablo["bolum"] == "test"]) == {"00001", "id1_0000", "id1_id0_0000"}
+    assert tablo.loc["id0_id1_0000", ["kimlik", "kaynak_kimlik"]].tolist() == ["id0", "id1"]
+    assert tablo.loc["id0_0000", "yol"] == "celebdf_v2/Celeb-real/id0_0000.mp4"
+    assert tablo.loc["id0_id1_0000", "sahte_turu"] == "yuz"
+
+
+def test_celebdf_listedeki_etiket_klasorle_celisirse_hata_verir(tmp_path):
+    celebdf_kur(tmp_path, ["0 Celeb-real/id1_0000.mp4"])
+    with pytest.raises(ValueError):
+        celebdf_tablosu(tmp_path)
+
+
+def test_celebdf_listedeki_video_diskte_yoksa_hata_verir(tmp_path):
+    celebdf_kur(tmp_path, TEST_LISTESI + ["0 Celeb-synthesis/id9_id8_0000.mp4"])
+    with pytest.raises(FileNotFoundError):
+        celebdf_tablosu(tmp_path)
+
+
+def test_celebdf_kimlikleri():
+    assert celebdf_kimlikleri("Celeb-real", "id12_0003") == ("id12", "")
+    assert celebdf_kimlikleri("Celeb-synthesis", "id12_id5_0003") == ("id12", "id5")
+    assert celebdf_kimlikleri("YouTube-real", "00042") == ("yt00042", "")
+
+
+def test_genvideo_etiketleri_ve_bolumleri():
+    secim = pd.DataFrame({"klasor": ["SVD", "SEINE", "gercek"],
+                          "dosya_adi": ["SVD_1.mp4", "SEINE_2.mp4", "real_3.mp4"]})
+    tablo = genvideo_tablosu(secim, test_ureticileri=["SEINE"]).set_index("dosya_id")
+    assert list(tablo.reset_index().columns) == TABLO_SUTUNLARI
+    assert tablo["etiket"].to_dict() == {"SVD_1": ETIKET_SAHTE, "SEINE_2": ETIKET_SAHTE,
+                                         "real_3": ETIKET_GERCEK}
+    assert tablo["bolum"].to_dict() == {"SVD_1": "train", "SEINE_2": "test", "real_3": "train"}
+    assert tablo.loc["SVD_1", "yol"] == "genvideo/SVD/SVD_1.mp4"
+    assert tablo.loc["real_3", "sahte_turu"] == "gercek"
+    assert (tablo["kimlik"] == tablo.index).all()
+
+
+def test_genvideo_tekrar_eden_dosya_kimligi_hata_verir():
+    secim = pd.DataFrame({"klasor": ["SVD", "pika"], "dosya_adi": ["v_1.mp4", "v_1.mp4"]})
+    with pytest.raises(ValueError):
+        genvideo_tablosu(secim, test_ureticileri=[])

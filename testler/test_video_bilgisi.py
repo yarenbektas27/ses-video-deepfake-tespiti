@@ -9,7 +9,11 @@ import cv2
 import numpy as np
 import pytest
 
-from deepfake_tespit.veri_isleme.video.video_bilgisi import kodek_adi, video_bilgisi_oku
+from deepfake_tespit.veri_isleme.video.video_bilgisi import (
+    bilgileri_oku,
+    kodek_adi,
+    video_bilgisi_oku,
+)
 
 GENISLIK = 64
 YUKSEKLIK = 48
@@ -48,3 +52,16 @@ def test_video_olmayan_dosyada_none_doner(tmp_path):
 
 def test_kodek_adi_dort_karakteri_cozer():
     assert kodek_adi(cv2.VideoWriter_fourcc(*"avc1")) == "avc1"
+
+
+def test_bilgileri_oku_sirayi_ve_durumlari_korur(tmp_path):
+    video = ornek_video(tmp_path)
+    bozuk = tmp_path / "bozuk.mp4"
+    bozuk.write_bytes(b"video degil")
+    bildirimler = []
+    tablo = bilgileri_oku([video, bozuk, tmp_path / "yok.mp4", video], ilerleme_araligi=2,
+                          bildir=lambda *parcalar: bildirimler.append(parcalar))
+    assert tablo["durum"].tolist() == ["tamam", "okunamadi", "eksik", "tamam"]
+    assert tablo["genislik"].tolist()[0] == GENISLIK
+    assert str(tablo["genislik"].dtype) == "Int64"
+    assert len(bildirimler) == 2

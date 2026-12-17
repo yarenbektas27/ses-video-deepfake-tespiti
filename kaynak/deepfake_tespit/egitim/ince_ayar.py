@@ -17,9 +17,9 @@ from deepfake_tespit.egitim.egitici import (
     epoch_satiri_yaz,
     kayip_fonksiyonu_olustur,
     pencereli_skorlari_hesapla,
-    sessiz,
     skorlari_hesapla,
 )
+from deepfake_tespit.yardimci.bildirim import sessiz
 
 EPOCH_SUTUNLARI = ["epoch", "egitim_kaybi", "dev_eer", "dev_auc", "gelistirme_eer",
                    "gelistirme_auc", "sure_sn", "gpu_bellek_mb", "en_iyi_mi"]

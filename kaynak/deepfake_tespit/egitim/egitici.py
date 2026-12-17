@@ -11,6 +11,7 @@ from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.degerlendirme.metrikler import metrikleri_hesapla
 from deepfake_tespit.egitim.erken_durdurma import ErkenDurdurma
 from deepfake_tespit.veri_isleme.ses.on_isleme import pencere_ortalamasi
+from deepfake_tespit.yardimci.bildirim import sessiz
 
 # Bir epoch içinde kaç batch'te bir ilerleme yazılacağı.
 ILERLEME_ARALIGI = 200
@@ -28,12 +29,6 @@ def kayip_fonksiyonu_olustur(etiketler, cihaz):
     etiketler = np.asarray(etiketler)
     oran = np.sum(etiketler == ETIKET_GERCEK) / np.sum(etiketler == ETIKET_SAHTE)
     return nn.BCEWithLogitsLoss(pos_weight=torch.tensor(oran, dtype=torch.float32, device=cihaz))
-
-
-# Hiçbir şey yazdırmayan varsayılan bildirim fonksiyonu. kaynak/ altındaki kod ekrana yazmaz;
-# ilerleme yazılsın isteniyorsa script'ler bildir=print verir.
-def sessiz(*parcalar):
-    return None
 
 
 # Modeli bir epoch boyunca eğitir ve ortalama kaybı döndürür. AMP açıkken ileri geçiş

@@ -40,8 +40,8 @@ proje1_deepfake/
 │   ├── veri_kontrol.py
 │   ├── ses_hazirla.py
 │   ├── genvideo_ayikla.py        # GenVideo arşivlerinden seçilen videoları çıkarır
+│   ├── video_hazirla.py          # video tabloları (biçim bilgileriyle)
 │   ├── video_ozellikleri.py      # çözünürlük, kare hızı, süre, bit hızı özeti
-│   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
 │   ├── xlsr_kontrol.py           # XLS-R'ın Colab'de tek kayıtla denenmesi (Faz 3B)
@@ -561,7 +561,7 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - [x] Arşivlerin yapısı: her birinde tek klasör (`train_<üretici>/`, gerçeklerde `Real/`), içinde düz mp4 dosyaları. OpenSora'da 10.000 video
 - [x] `veri_isleme/video/arsiv.py` ve `araclar/genvideo_ayikla.py`: videoları listeler, ada göre sıralayıp `TOHUM` ile rastgele seçer, yalnızca seçilenleri çıkarır. Hedefte aynı boyutta dosyası olan video atlanır (kaldığı yerden devam); çıkarmadan sonra diskte 20 GB'tan az yer kalacaksa durur. Seçim listesi `veri/bolumler/genvideo_secim.csv`'ye yazılır (git'te). Sayılar `ayarlar/video_veri.yaml`'da. Testler: `testler/test_arsiv.py`
 - [x] Önce yalnızca OpenSora ile denendi: 2.000 video, 0,36 GB, 20 sn
-- [ ] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçülür (`araclar/video_ozellikleri.py`, OpenCV; elle bakmak yerine). Klasör başına özet `raporlar/metrikler/genvideo_ozellik_ozeti.csv`'ye yazılır; okunamayan ve eksik videolar da sayılır. Gerçek ve sahte arasında büyük fark varsa biçim tuzağı (Bölüm 6) için önlem 4.3'te alınır.
+- [x] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçüldü (OpenCV; elle bakmak yerine). **Biçim tuzağı gerçek çıktı** (`KARARLAR.md` 17): gerçek videolar 10–20 sn, 24 kare/sn, çoğu 640x360, medyan 529 kbps; sahteler 2–3,6 sn, çoğu 7–8 kare/sn, 256x256–1024x576, 604–1.497 kbps. Yalnızca süreye bakan bir kural bile iki sınıfı neredeyse ayırırdı. 137 sahte video (%0,6) okunamıyor (dosyanın sonu eksik ya da OpenCV'nin açamadığı kodek); veri setinde de böyle. ZeroScope'un %19'u 16x576 görünüyor, 4.6'da gözle bakılacak
 - [x] Üretici başına 2.000 sahte (toplam 12.000, ~4,9 GB) ve 10.000 gerçek video (9,42 GB) çıkarıldı; toplam ~8 dakika. `Real_part_aa`'da 34.493 sağlam video var. Seçim listesi commit'lendi. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
 - [x] OneDrive kontrolü: `veri/ham` (~39 GB, 182.630 dosya) diskte duruyor, yalnızca bulutta tutulan dosya yok
 *Deepfake-Eval-2024 — başvuru ve indirme:*
@@ -611,11 +611,16 @@ Başvuru ve sonrası:
 - [ ] `veri_kontrol.py`'ye yeni klasörlerin dosya sayıları eklenir
 
 **4.2 Tablolar** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
-- [ ] Bütün video kaynakları ses tablolarıyla aynı mantıkta tek bir sütun düzenine çevrilir: dosya kimliği, yol, kimlik (kişi veya kaynak), üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti
-- [ ] Celeb-DF'de kimlik dosya adından çıkarılır (`id0_id16_0000.mp4` gibi), resmi test listesi okunur
+- [x] İki veri seti aynı sütunlarda ayrı tablolara çevrilir (`veri/ara/video/celebdf_v2_tablo.csv`, `genvideo_tablo.csv`; ses tablolarındaki gibi): dosya kimliği, yol, kimlik, kaynak kimlik, alt küme, üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti; ayrıca her videonun biçim bilgileri (çözünürlük, kare hızı, kare sayısı, süre, kodek, boyut, bit hızı)
+- [x] Celeb-DF'de kimlik dosya adından çıkarılır: `id0_0000` → id0; `id0_id16_0000` → id0 (videonun kişisi) ve id16 (yüzü kullanılan kişi); YouTube videolarında kişi bilinmediği için her video kendi kimliği. GenVideo'da kişi bilgisi yok; her video kendi kimliği
+- [x] Celeb-DF test listesinde etiketler bizim sözleşmemizin tersi (1 gerçek, 0 sahte); her satır klasörüyle karşılaştırılır, çelişki ya da diskte olmayan video varsa script durur. Liste: 518 video (108 Celeb-real, 70 YouTube-real, 340 sahte)
+- [x] `bolum`: "test" resmi test kümesi (Celeb-DF listesi, SEINE ve ZeroScope), "train" eğitim havuzu; havuz 4.5'te train/val/test'e bölünür (GenVideo gerçeklerinin bir kısmı da teste ayrılır)
+- [x] Okunamayan videolar tabloya girmez, `veri/ara/video/okunamayan_videolar.csv`'ye yazılır. Testler: `testler/test_video_tablo.py`
+- [x] `video_ozellikleri.py` artık tablolardan okuyor ve Celeb-DF'yi de özetliyor: `raporlar/metrikler/video_ozellik_ozeti.csv` (eski `genvideo_ozellik_ozeti.csv`'nin yerine)
+- [ ] `video_hazirla.py` ve `video_ozellikleri.py` çalıştırılır; Celeb-DF'de de gerçek ve sahte arasında biçim farkı var mı bakılır
 
 **4.3 Kare örnekleme** — `veri_isleme/video/kareler.py`
-- [ ] Video başına 16 eşit aralıklı kare (OpenCV BGR→RGB'ye dikkat)
+- [ ] Video başına 16 eşit aralıklı kare (OpenCV BGR→RGB'ye dikkat). Uzun videolarda (GenVideo gerçekleri 10–20 sn) kareler videonun tamamından değil, rastgele seçilen ve sahtelerin süresine yakın (2–4 sn) bir aralıktan alınır; böylece kareler arası zaman farkı iki sınıfta benzer olur (`KARARLAR.md` 17)
 - [ ] Bütün kaynaklarda aynı işlem: kısa kenar 224'e yeniden boyutlandırma, ortadan 224×224 kırpma, aynı JPEG kalitesiyle kaydetme (çözünürlük ve sıkıştırma kısayolunu kapatmak için, Bölüm 6)
 
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
