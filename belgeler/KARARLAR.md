@@ -137,11 +137,11 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 ## 17. Video biçim tuzağı (GenVideo)
 
 - **Bulgu:** GenVideo'da gerçek ve sahte videolar biçim bakımından neredeyse tamamen ayrışıyor (`raporlar/metrikler/video_ozellik_ozeti.csv`, seçilen 22.000 videonun hepsi):
-  - Süre: sahteler 2–3,6 sn; gerçekler ~10 sn.
-  - Kare hızı: sahtelerin çoğu 7–8 (yalnızca pika 24); gerçekler daha yüksek ve değişken.
+  - Süre: gerçeklerin hepsi ~10 sn (10,0–10,2), sahteler 2–3,6 sn (ZeroScope'ta birkaç uzun video hariç).
+  - Kare hızı: gerçeklerde ortalama 29 (24–48,7, değişken kare hızlı); sahtelerin çoğunda 7–8, yalnızca pika'da 24.
   - Çözünürlük: gerçeklerin %67'si 640x360; sahteler 256x256, 512x512, 1024x576, 768x768 gibi.
-  - Bit hızı: ilk ölçümde gerçeklerde ortanca 529 kbps, üreticilerde 604–1.497 kbps.
-  - **Düzeltme:** İlk ölçüm OpenCV ile yapıldı ve gerçeklerin süresini (10–20 sn), kare hızını (24) ve bu yüzden bit hızını yanlış verdi: bu videolar değişken kare hızlı, OpenCV de kareleri 242. karede kesiyordu (PLAN.md 4.3). Okuma PyAV'a geçirildi; süre, kare hızı ve bit hızı satırları yeniden ölçümden sonra güncellenecek. Çözünürlük ve sahtelerin değerleri değişmiyor.
+  - Bit hızı: gerçeklerde ortanca 669 kbps, üreticilerde 604–1.497 kbps.
+  - **Düzeltme:** İlk ölçüm OpenCV ile yapılmıştı ve gerçeklerin süresini (10–20 sn), kare hızını (24) ve bit hızını (529 kbps) yanlış vermişti: bu videolar değişken kare hızlı, OpenCV de kareleri 242. karede kesiyordu (PLAN.md 4.3). Yukarıdaki değerler PyAV ile yapılan ikinci ölçümden.
 - **Celeb-DF'de durum farklı:** Sahteler gerçek Celeb videolarından üretildiği için biçimleri neredeyse aynı (ikisi de 30 kare/sn, ortanca 11,8 ve 11,4 sn, aynı çözünürlükler, 955 ve 904 kbps). Yalnızca YouTube-real biraz farklı (daha uzun, daha yüksek çözünürlük ve bit hızı).
 - **Risk:** Model sahteliği değil bu farkları (kareler arası zaman aralığı, büyütme/küçültme izleri, sıkıştırma izleri) öğrenebilir. Test üreticileri (SEINE, ZeroScope) eğitim üreticilerine benzer biçimde olduğu için bu kısayol testte de işler ve sonuç olduğundan iyi görünür.
 - **Önlemler (4.3 ve 5.2):**

@@ -489,8 +489,21 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [x] Hangi epoch'un kullanılacağı In-the-Wild geliştirme yarısına göre seçilir (1 karşılaştırma; dev doymuş olduğu için). Erken durdurma yok; 6 epoch'un hepsi çalışır
 - [x] **`--devam` kaldırıldı.** Optimizasyon durumuyla birlikte bir kayıt noktası ~3,8 GB tutuyor; Drive'da ~2,8 GB boş yer var ve Drive üzerine yazılan dosyaların eski sürümlerini de kotadan sayıyor. Bunun yerine en iyi model eğitim boyunca Colab'in diskine yazılır (`--gecici-klasor`), eğitim bitince bir kez `modeller/`'e (Drive) kopyalanır (fp16, ~0,6 GB). Oturum koparsa eğitim baştan çalıştırılır; Colab Pro+'ın arka planda çalıştırma özelliği bu riski azaltıyor
 - [x] Script ve testler: `araclar/egit_xlsr.py`, `testler/test_ince_ayar.py` (küçük bir XLS-R ve sahte seslerle uçtan uca eğitim dahil). Colab defterinde 12. bölüm
-- [ ] Önce `--sinir 2000 --epoch 1` ile süre ve bellek ölçülür
-- [ ] Tam eğitim; sonuç, en iyi epoch ve katman ağırlıkları defterin gözlemlerine yazılır
+- [x] `--sinir 2000 --epoch 1` denemesi: 311,5 milyon eğitilebilir parametre, GPU belleği 8 GB, epoch 1,6 dk
+- [x] Tam eğitim (17 Aralık, L4): epoch başına 17,4 dk, toplam 104 dk; GPU belleği 8,6 GB
+- **Sonuçlar (EER %):**
+
+  | Epoch | Kayıp | Dev | In-the-Wild geliştirme |
+  |---|---|---|---|
+  | 1 | 0,066 | 1,08 | 24,01 |
+  | 2 | 0,028 | 1,26 | 22,36 |
+  | 3 | 0,018 | 0,74 | 20,76 |
+  | 4 | 0,015 | 0,44 | 18,33 |
+  | 5 | 0,010 | 0,43 | **17,46** |
+  | 6 | 0,009 | 0,43 | 17,90 |
+
+- En iyi epoch 5 (In-the-Wild geliştirme %17,46). Klasik kolun en iyisi (XLS-R orta katmanlar + SVM, %15,14) geçilemedi; önceden konan kurala göre ses tarafının en iyi modeli klasik kol. İkisi de 3B.8'de test kümelerinde birer kez ölçülür
+- **Katman ağırlıkları neredeyse hiç değişmedi:** 25 katmanın hepsi 0,038–0,041 (eşit pay 0,04); gruplar alt 0,320, orta 0,323, üst 0,317. Son üç katman en düşük (0,038), 9–10 ve 17–19. katmanlar biraz yüksek (0,041), ama farklar küçük. Ağırlıklar doğru grupta (1e-3) eğitiliyordu (testli); 24 katmanın hepsi de eğitildiği için katmanlar göreve uyum sağlıyor ve ağırlıkları değiştirmeye gerek kalmıyor olabilir. Yani ince ayarlı model 3B.5'teki "orta katmanlar en iyi" bulgusunu ne doğruluyor ne çürütüyor; raporda böyle yazılacak
 - Tahmini süre: L4'te 3–5 saat; ~6–9 birim
 - Beklenti: literatürde yalnızca ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11. Bizim daha basit ve kısa eğitilen sürüm için tahmin %10–25.
 
@@ -562,7 +575,7 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - [x] Arşivlerin yapısı: her birinde tek klasör (`train_<üretici>/`, gerçeklerde `Real/`), içinde düz mp4 dosyaları. OpenSora'da 10.000 video
 - [x] `veri_isleme/video/arsiv.py` ve `araclar/genvideo_ayikla.py`: videoları listeler, ada göre sıralayıp `TOHUM` ile rastgele seçer, yalnızca seçilenleri çıkarır. Hedefte aynı boyutta dosyası olan video atlanır (kaldığı yerden devam); çıkarmadan sonra diskte 20 GB'tan az yer kalacaksa durur. Seçim listesi `veri/bolumler/genvideo_secim.csv`'ye yazılır (git'te). Sayılar `ayarlar/video_veri.yaml`'da. Testler: `testler/test_arsiv.py`
 - [x] Önce yalnızca OpenSora ile denendi: 2.000 video, 0,36 GB, 20 sn
-- [x] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçüldü (elle bakmak yerine). **Biçim tuzağı gerçek çıktı** (`KARARLAR.md` 17). İlk ölçüm OpenCV'yleydi; gerçeklerin süre, kare hızı ve bit hızı değerleri yanlış çıktı (4.3), PyAV ile yeniden ölçülecek. İlk ölçümde: gerçek videolar 10–20 sn, 24 kare/sn, çoğu 640x360, medyan 529 kbps; sahteler 2–3,6 sn, çoğu 7–8 kare/sn, 256x256–1024x576, 604–1.497 kbps. Yalnızca süreye bakan bir kural bile iki sınıfı neredeyse ayırırdı. 137 sahte video (%0,6) okunamıyor (dosyanın sonu eksik ya da OpenCV'nin açamadığı kodek); veri setinde de böyle. ZeroScope'un %19'u 16x576 görünüyor, 4.6'da gözle bakılacak
+- [x] Çıkarılan 22.000 videonun hepsinin çözünürlüğü, kare hızı, süresi, kodeği ve bit hızı ölçüldü (elle bakmak yerine). **Biçim tuzağı gerçek çıktı** (`KARARLAR.md` 17). İlk ölçüm OpenCV'yleydi; gerçeklerin süre, kare hızı ve bit hızı değerleri yanlış çıktı (4.3) ve PyAV ile yeniden ölçüldü: gerçek videolar ~10 sn (10,0–10,2), ortalama 29 kare/sn (24–48,7, değişken), çoğu 640x360, medyan 669 kbps; sahteler 2–3,6 sn, çoğu 7–8 kare/sn, 256x256–1024x576, 604–1.497 kbps. Yalnızca süreye bakan bir kural bile iki sınıfı neredeyse ayırırdı. 137 sahte video (%0,6) okunamıyor (dosyanın sonu eksik ya da OpenCV'nin açamadığı kodek); veri setinde de böyle. ZeroScope'un %19'u 16x576 görünüyor, 4.6'da gözle bakılacak
 - [x] Üretici başına 2.000 sahte (toplam 12.000, ~4,9 GB) ve 10.000 gerçek video (9,42 GB) çıkarıldı; toplam ~8 dakika. `Real_part_aa`'da 34.493 sağlam video var. Seçim listesi commit'lendi. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
 - [x] OneDrive kontrolü: `veri/ham` (~39 GB, 182.630 dosya) diskte duruyor, yalnızca bulutta tutulan dosya yok
 *Deepfake-Eval-2024 — başvuru ve indirme:*
@@ -630,7 +643,12 @@ Başvuru ve sonrası:
 - [x] `--sinir 200` denemesi: Celeb-DF'nin 200 videosu sorunsuz; ama GenVideo'nun gerçek videolarının %20'si başarısız (84'ten 17'si), sahtelerin hiçbiri. Sorun sınıfla ilişkili olduğu için atlamak yeni bir yanlılık olurdu; nedeni arandı
 - [x] **Neden:** GenVideo'nun gerçek videoları ~10 sn uzunluğunda ve değişken kare hızlı (ör. 410 kare / 10,21 sn ≈ 40 kare/sn). OpenCV bu videolarda kare hızını 24 sanıyor ve yalnızca 242 kare (10 sn × 24) veriyor; tablodaki "10–20 sn, 24 kare/sn" de bu yüzden yanlıştı. Videolar sağlam, hatalı olan OpenCV'nin okuması
 - [x] **Çözüm:** Video okuma PyAV'a geçirildi (`av`, requirements.txt). Kare sayısı akıştaki paketler sayılarak, süre akıştan okunur; kare hızı ortalamadır. Bilgi okunurken ilk kare de çözülür; çözülemeyen video baştan ayrılır. Kareler zamana göre seçilir: pencere saniye cinsinden belirlenir, 16 eşit parçaya bölünür, her parçanın ortasında ekranda olan kare alınır; değişken kare hızında da doğru. OpenCV yalnızca boyutlandırma ve JPEG için kullanılıyor. Testlere değişken kare hızlı video eklendi
-- [ ] `video_hazirla.py` ve `video_ozellikleri.py` yeniden çalıştırılır (biçim özeti ve `KARARLAR.md` 17 düzeltilir); eski deneme şeritleri silinip `--sinir 200` tekrarlanır, sonra hepsi; birkaç şeride gözle bakılır
+- [x] `video_hazirla.py` ve `video_ozellikleri.py` PyAV ile yeniden çalıştırıldı (12,7 dk); biçim özeti ve `KARARLAR.md` 17 düzeltildi. Okunamayan video sayısı değişmedi (137)
+- [x] `--sinir 200` denemesi tekrarlandı: GenVideo'nun 84 gerçek videosunun hepsi `tamam`
+- [x] Tam çıkarma (18 Aralık, 6 işlem, ~16 dk, video başına ~34 ms):
+  - Celeb-DF: 6.528 şerit; 1 video atlandı (tek kareli Celeb-real videosu)
+  - GenVideo: 21.491 şerit (10.000 gerçek, 11.491 sahte); 372 ZeroScope videosu atlandı (16x576). ZeroScope'ta 1.619 test videosu kalıyor
+- [ ] Birkaç şeride gözle bakılır (gerçek ve sahte, iki veri seti)
 
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`
 - [ ] Yüz tespiti (OpenCV YuNet), 1.3× kenar payı, 224×224 kırpma
