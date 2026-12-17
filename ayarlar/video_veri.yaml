@@ -1,0 +1,19 @@
+# Video verisinin ayarları (Faz 4).
+
+# GenVideo-100K'dan kullanılacak alt küme (PLAN.md, 4.1). Arşivler OneDrive dışındaki bir klasörde
+# duruyor; klasörün yolu bilgisayara özel olduğu için komut satırından verilir.
+genvideo:
+  # veri/ham/genvideo/ altındaki klasör adı: arşiv dosyasının adı
+  arsivler:
+    SVD: SVD.tar.gz
+    OpenSora: OpenSora.tar.gz
+    Latte: Latte.tar.gz
+    pika: pika.tar.gz
+    SEINE: SEINE.tar.gz
+    ZeroScope: ZeroScope.tar.gz
+    gercek: Real_part_aa          # gerçek videoların 3 parçasının ilki; sonu kesik
+  gercek_klasoru: gercek
+  egitim_ureticileri: [SVD, OpenSora, Latte, pika]
+  test_ureticileri: [SEINE, ZeroScope]     # eğitimde hiç görülmez
+  sahte_sayisi: 2000              # üretici başına seçilen video
+  gercek_sayisi: 10000

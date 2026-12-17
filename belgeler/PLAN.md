@@ -30,7 +30,7 @@ proje1_deepfake/
 │   ├── ses_klasik.yaml
 │   ├── ses_cnn.yaml
 │   ├── ses_xlsr.yaml             # XLS-R ince ayarı (Faz 3B)
-│   ├── video_veri.yaml
+│   ├── video_veri.yaml           # GenVideo alt kümesi, kare ve yüz ayarları
 │   ├── video_klasik.yaml         # FFT + klasik ML
 │   ├── video_clip.yaml           # CLIP öznitelikleri + başlıklar
 │   └── video_cnn.yaml            # EfficientNet karşılaştırması (zaman kalırsa)
@@ -39,6 +39,7 @@ proje1_deepfake/
 │   ├── pytorch_gpu_kontrol.py
 │   ├── veri_kontrol.py
 │   ├── ses_hazirla.py
+│   ├── genvideo_ayikla.py        # GenVideo arşivlerinden seçilen videoları çıkarır
 │   ├── video_hazirla.py          # tablolar, kare örnekleme, yüz kırpma
 │   ├── oznitelik_cikar.py        # ses öznitelikleri
 │   ├── itw_bol.py                # In-the-Wild'ı konuşmacıya göre ikiye böler (Faz 3B)
@@ -82,6 +83,7 @@ proje1_deepfake/
 │       │   │   ├── on_isleme.py  # yükleme, normalize, sabit uzunluk
 │       │   │   └── veri_kumesi.py
 │       │   └── video/
+│       │       ├── arsiv.py      # arşivden alt küme seçme ve çıkarma
 │       │       ├── tablo.py
 │       │       ├── kareler.py    # kare örnekleme
 │       │       ├── yuzler.py     # yüz bulma ve kırpma
@@ -545,16 +547,18 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - İndirilmeyenler: VideoCrafter (15,4 GB), SD (16,1 GB), DynamicCrafter (16,6 GB), I2VGEN_XL (3 parça, 64,8 GB), `Real_part_ab` ve `Real_part_ac`. Sayfadaki `git clone` komutu her şeyi (~280 GB) indirdiği için kullanılmaz.
 - Doğrudan indirme bağlantısı kalıbı (IDM veya tarayıcı):
   `https://modelscope.cn/api/v1/datasets/cccnju/GenVideo-100K/repo?Revision=master&FilePath=<dosya adı>`
-- Arşivler OneDrive dışındaki bir klasöre indirilir ve orada açılır; açma sırasında geçici olarak ~100 GB boş yer gerekir. Yalnızca ayıklanan alt küme `veri/ham/genvideo/` altına taşınır.
-- `Real_part_aa`, tek bir arşivin bölünmüş ilk parçası. Açılırken sonda "beklenmedik dosya sonu" hatası verebilir; o ana kadar çıkan videolar sağlamdır.
+- Arşivler OneDrive dışındaki bir klasöre indirildi (bilgisayarda `İndirilenler\GEN100K`). **Plandan sapma:** Arşivler tamamen açılmıyor (~56 GB ve geçici ~100 GB yer gerekirdi). `araclar/genvideo_ayikla.py` her arşivi okuyup yalnızca seçilen videoları `veri/ham/genvideo/<üretici>/` altına çıkarıyor; geçici yer gerekmiyor.
+- `Real_part_aa`, tek bir arşivin bölünmüş ilk parçası ve sonu kesik. Python'un `tarfile` modülü kesik yerde hata veriyor; script son videoyu (verisi eksik olabilir) atlıyor, öncekiler sağlam (testli).
 - Diskte yer kalmazsa Latte ve pika çıkarılır (sahte videolar ~14 GB'a düşer).
 
 *Adımlar:*
 - [x] Seçilen dosyaların indirilmesi başlatıldı (IDM, 2026-12-13)
-- [ ] Her arşiv açılmadan önce içeriğine bakılır: `tar -tzf <arşiv> | Select-Object -First 15` (klasör yapısı, dosya türü) ve `(tar -tzf <arşiv> | Measure-Object).Count` (~10.000 dosya beklenir)
-- [ ] Arşivler açılır: `tar -xzf <arşiv>` (gerçek videolar için `tar -xf Real_part_aa`)
+- [x] Yedi arşivin hepsi tam inmiş (boyutlar sayfadakilerle aynı; sayfa GB'ı 10⁹ bayt sayıyor). C diskinde 122 GB boş
+- [x] Arşivlerin yapısı: her birinde tek klasör (`train_<üretici>/`, gerçeklerde `Real/`), içinde düz mp4 dosyaları. OpenSora'da 10.000 video
+- [x] `veri_isleme/video/arsiv.py` ve `araclar/genvideo_ayikla.py`: videoları listeler, ada göre sıralayıp `TOHUM` ile rastgele seçer, yalnızca seçilenleri çıkarır. Hedefte aynı boyutta dosyası olan video atlanır (kaldığı yerden devam); çıkarmadan sonra diskte 20 GB'tan az yer kalacaksa durur. Seçim listesi `veri/bolumler/genvideo_secim.csv`'ye yazılır (git'te). Sayılar `ayarlar/video_veri.yaml`'da. Testler: `testler/test_arsiv.py`
+- [ ] Önce yalnızca OpenSora ile denenir (süre); sonra hepsi
 - [ ] Her üreticiden ve gerçek videolardan birkaç örneğin çözünürlüğü, süresi ve kare hızı not edilir (Özellikler → Ayrıntılar). Gerçek ve sahte arasında büyük fark varsa biçim tuzağı (Bölüm 6) için önlem ayıklama script'ine eklenir.
-- [ ] Üretici başına ~2.000 sahte, toplamda ~8.000–10.000 gerçek video seçilip `veri/ham/genvideo/` altına taşınır; kalan arşivler silinir
+- [ ] Üretici başına 2.000 sahte, 10.000 gerçek video çıkarılır. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
 *Deepfake-Eval-2024 — başvuru ve indirme:*
 
 - Sayfa: https://huggingface.co/datasets/nuriachandra/Deepfake-Eval-2024 (açıklamalar: https://github.com/nuriachandra/Deepfake-Eval-2024)
