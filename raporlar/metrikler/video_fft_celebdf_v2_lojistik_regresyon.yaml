@@ -1,0 +1,22 @@
+tarih: 2026-12-19 01:33
+veri_seti: celebdf_v2
+oznitelik: fft
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+egitim_suresi_sn: 0.4
+dev_metrikleri:
+  auc: 0.5390572390572391
+  eer: 0.459469696969697
+  eer_esigi: 0.5024672150611877
+  esik: 0.5
+  dogruluk: 0.5372168284789643
+  dengeli_dogruluk: 0.5366161616161615
+  f1: 0.5572755417956656
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

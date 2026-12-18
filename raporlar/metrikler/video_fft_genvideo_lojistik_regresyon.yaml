@@ -1,0 +1,22 @@
+tarih: 2026-12-19 01:34
+veri_seti: genvideo
+oznitelik: fft
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+egitim_suresi_sn: 1.0
+dev_metrikleri:
+  auc: 0.7982516835016835
+  eer: 0.26901346801346804
+  eer_esigi: 0.48604151606559753
+  esik: 0.5
+  dogruluk: 0.7354910714285714
+  dengeli_dogruluk: 0.7337609427609428
+  f1: 0.7060768912773874
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

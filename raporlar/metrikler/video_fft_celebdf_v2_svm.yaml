@@ -1,0 +1,22 @@
+tarih: 2026-12-19 01:34
+veri_seti: celebdf_v2
+oznitelik: fft
+model: svm
+model_parametreleri:
+  C: 1.0
+  kernel: rbf
+egitim_suresi_sn: 0.5
+dev_metrikleri:
+  auc: 0.5945286195286196
+  eer: 0.4174242424242425
+  eer_esigi: 0.5247597967293225
+  esik: 0.5
+  dogruluk: 0.5792880258899676
+  dengeli_dogruluk: 0.5751262626262625
+  f1: 0.6176470588235294
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

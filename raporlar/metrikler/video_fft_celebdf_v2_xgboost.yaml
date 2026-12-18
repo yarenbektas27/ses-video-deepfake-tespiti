@@ -1,0 +1,23 @@
+tarih: 2026-12-19 01:34
+veri_seti: celebdf_v2
+oznitelik: fft
+model: xgboost
+model_parametreleri:
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+egitim_suresi_sn: 3.9
+dev_metrikleri:
+  auc: 0.5499789562289562
+  eer: 0.4629419191919192
+  eer_esigi: 0.6820488572120667
+  esik: 0.5
+  dogruluk: 0.5307443365695793
+  dengeli_dogruluk: 0.5115530303030303
+  f1: 0.6437346437346437
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

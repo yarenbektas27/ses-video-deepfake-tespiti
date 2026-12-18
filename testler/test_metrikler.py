@@ -8,7 +8,11 @@ import numpy as np
 import pytest
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
-from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, metrikleri_hesapla
+from deepfake_tespit.degerlendirme.metrikler import (
+    eer_hesapla,
+    grup_metrikleri,
+    metrikleri_hesapla,
+)
 
 
 def test_mukemmel_ayrimda_eer_sifir_auc_bir():
@@ -68,3 +72,23 @@ def test_metrik_sozlugunde_beklenen_anahtarlar_var():
 def test_tek_sinifta_hata_verir():
     with pytest.raises(ValueError):
         eer_hesapla([ETIKET_SAHTE, ETIKET_SAHTE, ETIKET_SAHTE], [0.1, 0.5, 0.9])
+
+
+def test_grup_metrikleri_tek_sinifli_grubu_oteki_sinifin_tamamiyla_karsilastirir():
+    # İki gerçek, iki "kolay" sahte (A), iki "zor" sahte (B).
+    etiketler = [ETIKET_GERCEK] * 2 + [ETIKET_SAHTE] * 4
+    skorlar = [0.1, 0.3, 0.9, 0.8, 0.2, 0.05]
+    gruplar = ["gercek", "gercek", "A", "A", "B", "B"]
+    satirlar = {satir["grup"]: satir for satir in grup_metrikleri(etiketler, skorlar, gruplar)}
+    assert (satirlar["A"]["gercek"], satirlar["A"]["sahte"]) == (2, 2)
+    assert satirlar["A"]["eer"] == 0.0 and satirlar["A"]["auc"] == 1.0
+    assert satirlar["B"]["auc"] == 0.25
+    # Yalnızca gerçeklerden oluşan grup, bütün sahtelerle karşılaştırılır.
+    assert (satirlar["gercek"]["gercek"], satirlar["gercek"]["sahte"]) == (2, 4)
+
+
+def test_grup_metrikleri_iki_sinifli_grupta_yalnizca_grubu_kullanir():
+    etiketler = [ETIKET_GERCEK, ETIKET_SAHTE, ETIKET_GERCEK, ETIKET_SAHTE]
+    skorlar = [0.1, 0.9, 0.8, 0.2]
+    satirlar = grup_metrikleri(etiketler, skorlar, ["x", "x", "y", "y"])
+    assert [(satir["grup"], satir["auc"]) for satir in satirlar] == [("x", 1.0), ("y", 0.0)]

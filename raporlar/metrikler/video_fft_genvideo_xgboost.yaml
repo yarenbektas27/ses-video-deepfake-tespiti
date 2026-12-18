@@ -1,0 +1,23 @@
+tarih: 2026-12-19 01:34
+veri_seti: genvideo
+oznitelik: fft
+model: xgboost
+model_parametreleri:
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+egitim_suresi_sn: 3.0
+dev_metrikleri:
+  auc: 0.8396537598204264
+  eer: 0.24966666666666665
+  eer_esigi: 0.4527053236961365
+  esik: 0.5
+  dogruluk: 0.7593005952380952
+  dengeli_dogruluk: 0.7539562289562289
+  f1: 0.7221983683984543
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

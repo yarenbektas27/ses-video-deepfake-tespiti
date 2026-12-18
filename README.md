@@ -62,6 +62,15 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 | XLS-R middle layers + logistic regression | 0.90 | 15.71 |
 | XLS-R fine-tuned (best of 6 epochs) | 0.43 | 17.46 |
 
+**Video, model selection (EER %, validation split).** Frequency-spectrum baseline: the ring-averaged log power spectrum of the 16 frames (112 values) + a classical model, one model per dataset. Not a test result.
+
+| Model | Celeb-DF v2 | GenVideo |
+|---|---|---|
+| Logistic regression | 45.95 | 26.90 |
+| SVM | **41.74** | 25.52 |
+| Random forest | 43.35 | 25.54 |
+| XGBoost | 46.29 | **24.97** |
+
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
 - With XLS-R representations instead of LFCC, the real-world error dropped from 27.6% (best LFCC model) to 12.6% EER on the In-the-Wild test half. The same SVM that was worse than chance with LFCC became the best model with XLS-R, so the problem was mainly the features, not the classifier. Among XLS-R layer groups, the middle layers work best and the lower layers clearly worse.
@@ -72,6 +81,7 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 - OpenCV misreads GenVideo's variable-frame-rate real videos (wrong frame rate and duration, frames cut off after 242). All video reading was moved to PyAV.
 - 325 of pika's 1,963 videos (all 768×768) carry a "PIKA LABS" watermark in the bottom-right corner, which survives cropping. The bottom-right 40×40 pixels are masked in every frame of every video, so the mask itself is not a class cue. 372 ZeroScope videos are stored with swapped axes (16×576, grayscale) and are not used.
 - Frequency spectra show no grid-like generator traces after resizing to 224×224 and JPEG compression. In GenVideo, spectra depend strongly on the original resolution: the same generator at different resolutions differs as much as real from fake. Frequency-based results on GenVideo are therefore compared with a format-only model.
+- The frequency baseline is close to chance on Celeb-DF (41.7% EER), where real and fake videos share the same format, and reaches 25.0% on GenVideo, where real and fake resolutions do not overlap at all. Part of the GenVideo result may come from format rather than from generation traces; this is checked against a format-only model in the analysis phase.
 
 ## Repository structure
 
@@ -134,6 +144,9 @@ python araclar/video_ozellikleri.py             # summarizes resolution, frame r
 python araclar/kare_cikar.py                    # extracts 16-frame strips
 python araclar/yuz_cikar.py                     # extracts 16-face strips
 python araclar/video_bol.py                     # train / val / test split
+python araclar/video_oznitelik_cikar.py         # frequency-spectrum features (test splits only
+                                                #   with --test-kumeleri, for the final run)
+python araclar/video_klasik_egit.py --model svm # classical model on the features, per dataset
 ```
 
 ## Status
@@ -145,7 +158,7 @@ python araclar/video_bol.py                     # train / val / test split
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | — |
+| 5 | Video models | In progress: frequency baseline done |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |
 

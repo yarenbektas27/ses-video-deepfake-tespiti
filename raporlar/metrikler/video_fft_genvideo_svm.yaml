@@ -1,0 +1,22 @@
+tarih: 2026-12-19 01:34
+veri_seti: genvideo
+oznitelik: fft
+model: svm
+model_parametreleri:
+  C: 1.0
+  kernel: rbf
+egitim_suresi_sn: 13.1
+dev_metrikleri:
+  auc: 0.8234657687991019
+  eer: 0.2551919191919192
+  eer_esigi: 0.4582400765838894
+  esik: 0.5
+  dogruluk: 0.7503720238095238
+  dengeli_dogruluk: 0.742979797979798
+  f1: 0.7063457330415754
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

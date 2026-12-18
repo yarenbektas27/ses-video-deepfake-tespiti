@@ -1,0 +1,21 @@
+tarih: 2026-12-19 01:34
+veri_seti: celebdf_v2
+oznitelik: fft
+model: random_forest
+model_parametreleri:
+  n_estimators: 300
+egitim_suresi_sn: 0.9
+dev_metrikleri:
+  auc: 0.5955176767676769
+  eer: 0.433459595959596
+  eer_esigi: 0.6566666666666666
+  esik: 0.5
+  dogruluk: 0.5663430420711975
+  dengeli_dogruluk: 0.536489898989899
+  f1: 0.706140350877193
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

@@ -22,3 +22,11 @@
 | 2026-12-17 01:28 | xlsr_orta | svm (In-the-Wild geliştirme EER %15.14) | 0.49% | 0.9998 | 31.6 |
 | 2026-12-17 01:30 | xlsr_orta | xgboost (In-the-Wild geliştirme EER %17.63) | 1.02% | 0.9992 | 89.5 |
 | 2026-12-17 20:21 | xlsr_ince_ayar | xlsr (In-the-Wild geliştirme EER %17.46, en iyi epoch 5) | 0.43% | 0.9997 | 6249.8 |
+| 2026-12-19 01:33 | video_fft_celebdf_v2 | lojistik_regresyon (val) | 45.95% | 0.5391 | 0.4 |
+| 2026-12-19 01:34 | video_fft_genvideo | lojistik_regresyon (val) | 26.9% | 0.7983 | 1.0 |
+| 2026-12-19 01:34 | video_fft_celebdf_v2 | svm (val) | 41.74% | 0.5945 | 0.5 |
+| 2026-12-19 01:34 | video_fft_genvideo | svm (val) | 25.52% | 0.8235 | 13.1 |
+| 2026-12-19 01:34 | video_fft_celebdf_v2 | random_forest (val) | 43.35% | 0.5955 | 0.9 |
+| 2026-12-19 01:34 | video_fft_genvideo | random_forest (val) | 25.54% | 0.8273 | 4.0 |
+| 2026-12-19 01:34 | video_fft_celebdf_v2 | xgboost (val) | 46.29% | 0.55 | 3.9 |
+| 2026-12-19 01:34 | video_fft_genvideo | xgboost (val) | 24.97% | 0.8397 | 3.0 |

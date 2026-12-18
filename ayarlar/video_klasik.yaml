@@ -1,0 +1,29 @@
+# FFT baseline'ın ayarları (Faz 5.1): karelerin log güç spektrumunun halka ortalaması
+# (oznitelikler/video_oznitelik.py) + Faz 2'deki klasik modeller.
+# Model parametrelerinin adları scikit-learn ve XGBoost'taki adlarıyla aynı; kod bunları doğrudan
+# modele iletiyor. Değerler ses_klasik.yaml'daki ile aynı bırakıldı (arama yapılmıyor).
+
+oznitelik:
+  tur: fft
+  # Kare şeritleri okunurken sağ alt köşe maskelenir mi (video_veri.yaml → filigran_maskesi)
+  filigran_maskesi: true
+
+# Her veri seti için ayrı model eğitilir: yüz manipülasyonu (Celeb-DF) ve tamamen üretilmiş
+# videolar (GenVideo) farklı sorunlar.
+veri_setleri: [celebdf_v2, genvideo]
+
+model:
+  ad: svm                    # lojistik_regresyon | svm | random_forest | xgboost
+  parametreler:
+    lojistik_regresyon:
+      C: 1.0
+      max_iter: 2000
+    svm:
+      C: 1.0
+      kernel: rbf
+    random_forest:
+      n_estimators: 300
+    xgboost:
+      n_estimators: 400
+      max_depth: 6
+      learning_rate: 0.05

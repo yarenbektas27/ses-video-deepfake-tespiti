@@ -739,9 +739,26 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
                     └─► tam kareler ───────► CLIP ─► kare başlığı ─┘
 ```
 
-**5.1 FFT baseline** — `oznitelikler/video_oznitelik.py`
-- [ ] Karelerin azimutal ortalama frekans spektrumu + Faz 2'deki klasik modeller (`klasik.py`). Kareler okunurken sağ alt köşe maskelenir (`kose_maskele`, `KARARLAR.md` 22)
-- Basit bir yöntemin nereye kadar gidebildiğini gösterir; 4.6'daki frekans analiziyle bağlantılı
+**5.1 FFT baseline ✓** — `oznitelikler/video_oznitelik.py`, `araclar/video_oznitelik_cikar.py`, `araclar/video_klasik_egit.py`, `ayarlar/video_klasik.yaml`
+- [x] Öznitelik: karelerin log güç spektrumunun halka ortalaması (112 boyut), 16 karenin ortalaması. Kareler okunurken sağ alt köşe maskelenir (`kose_maskele`, `KARARLAR.md` 22). Her (veri seti, bölüm) ayrı dosyada: `veri/islenmis/video/fft/<veri seti>_<bölüm>_X.npy` ve aynı sıradaki `_bilgi.csv` (dosya kimliği, etiket, alt küme, üretici, çözünürlük). Test bölümleri yalnızca `--test-kumeleri` ile çıkarılır
+- [x] Eğitim: her veri seti için ayrı model (Celeb-DF ve GenVideo), Faz 2'deki dört klasik model, parametreler aynı (`klasik.py`). Val'de toplam metriklerin yanında alt kümeye ve çözünürlüğe göre EER ve AUC (`grup_metrikleri`, testli; `KARARLAR.md` 24): `raporlar/metrikler/video_fft_<veri seti>_<model>_val_gruplar.csv`
+- [x] Sahte veriyle uçtan uca denendi (öznitelik çıkarma, dört model, iki veri seti)
+- [x] Öznitelikler yerelde çıkarıldı (19 Aralık): 20.570 video, 7,5 dk (video başına ~22 ms, 6 işlem). Celeb-DF train 3.843 / val 309, GenVideo train 13.730 / val 2.688
+- [x] Dört model × iki veri seti eğitildi. **Seçim kuralı (önceden):** her veri setinde val EER'ı en düşük model FFT baseline'ın son modeli; eşitlikte daha basit model
+- **Sonuçlar (val EER %, AUC parantez içinde):**
+
+  | Model | Celeb-DF | GenVideo |
+  |---|---|---|
+  | Lojistik regresyon | 45,95 (0,54) | 26,90 (0,80) |
+  | **SVM** | **41,74** (0,59) | 25,52 (0,82) |
+  | Random Forest | 43,35 (0,60) | 25,54 (0,83) |
+  | **XGBoost** | 46,29 (0,55) | **24,97** (0,84) |
+
+- **Son modeller: Celeb-DF'de SVM, GenVideo'da XGBoost.** GenVideo'da üç model arasındaki fark 0,6 puan; Celeb-DF'nin val kümesi küçük (309 video), oradaki 2–4 puanlık farklar da anlamlı değil
+- Üreticilere göre (XGBoost, her üretici bütün val gerçekleriyle): SVD 20,07, Latte 19,48, OpenSora 22,47, pika 34,29. pika'nın çözünürlükleri çok çeşitli olduğu için en zoru
+- Çözünürlüğe göre (en az 30 videosu olan gruplar): sahtelerde 256x256 %19,5, 1024x576 %23,5, 512x512 %25,1, 768x768 %27,7, 576x1024 %32,6, 1088x640 %36,8; gerçeklerde 640x360 %24,2 ve 360x640 %24,7. Gerçek ve sahte videoların çözünürlükleri GenVideo'da hiç örtüşmediği için bu tablo, modelin çözünürlüğü mü yoksa üretimin izini mi öğrendiğini ayıramıyor (`KARARLAR.md` 24). Tek videolu gruplar tabloda var ama yorumlanmaz
+- Celeb-DF'de neredeyse şans: iki sınıfın biçimi aynıyken spektrum çok az bilgi taşıyor. Bu, GenVideo'daki %25'in bir kısmının biçim farkından gelebileceğine işaret ediyor; ayrım Faz 6'daki biçim modeliyle yapılacak
+- Basit bir yöntemin nereye kadar gidebildiğini gösterir; 4.6'daki frekans analiziyle bağlantılı. Beklenti (`KARARLAR.md` 24): Celeb-DF'de zayıf, GenVideo'da Latte ve biçim farkları yüzünden daha iyi
 
 **5.2 CLIP öznitelikleri** — `oznitelikler/clip_oznitelik.py`, `araclar/video_oznitelik_cikar.py`
 - [ ] CLIP ViT-B/16 (dondurulmuş) ile her yüz kırpıntısı ve her tam kare için 512 boyutlu vektör çıkarılır ve `.npy` olarak kaydedilir. Tam karelerde sağ alt köşe maskelenir (`KARARLAR.md` 22); yüz kırpıntılarında maske yok

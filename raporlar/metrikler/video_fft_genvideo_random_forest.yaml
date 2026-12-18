@@ -1,0 +1,21 @@
+tarih: 2026-12-19 01:34
+veri_seti: genvideo
+oznitelik: fft
+model: random_forest
+model_parametreleri:
+  n_estimators: 300
+egitim_suresi_sn: 4.0
+dev_metrikleri:
+  auc: 0.8272561728395061
+  eer: 0.25536700336700335
+  eer_esigi: 0.4766666666666667
+  esik: 0.5
+  dogruluk: 0.7492559523809523
+  dengeli_dogruluk: 0.7447811447811448
+  f1: 0.7134353741496599
+oznitelik_ayarlari:
+  oznitelik:
+    tur: fft
+    filigran_maskesi: true
+  boyut: 224
+  maske: 40

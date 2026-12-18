@@ -13,7 +13,19 @@ Bu küme, video modellerinin internette dolaşan videolarda nasıl çalıştığ
 - **Gerçeklerin seçimi:** Sahtelerle **aynı tür içerikten** seçilir. Sahtelerde konuşan bir insan varsa gerçeklerde de konuşan insanlar olsun; sahtelerde doğa ya da hayvan varsa gerçeklerde de. Böylece model içerikten (ör. "çizgi film = sahte") değil sahtelikten ölçülür (`04_video_kesif.ipynb`). Gerçekler de sahteler gibi sosyal medyadan alınır; ikisi de aynı platform sıkıştırmasından geçmiş olur.
 - **Süre:** 3 saniye ile birkaç dakika arası. Model videodan 2–4 saniyelik bir pencere alıyor; çok uzun videolar sorun değil, ama sahte kısmı videonun yalnızca bir anıysa o kısım ayrıca kesilip kaydedilir.
 
-## 2. Etiket kuralları
+## 2. Nereden bulunur
+
+**Sahte videolar:**
+- **Üreticilerin tanıtım sayfaları ve resmi hesapları:** OpenAI Sora, Google Veo, Kling, Runway, Pika, Hailuo (MiniMax). Etiketi kesin olan en kolay kaynak; ama bunlar en iyi örneklerden seçilmiş "vitrin" videoları. Sahtelerin en fazla üçte biri buradan alınır.
+- **Doğrulama siteleri:** Teyit.org ve Doğruluk Payı ("yapay zekâ", "deepfake" aramaları), AFP Doğrulama (Türkçe bölümü var), Reuters Fact Check, Snopes. Yazıda sahte videonun kendisi ya da paylaşıldığı adres oluyor. Yüz değiştirme ve dudak senkronu örnekleri için en iyi kaynak.
+- **YouTube, TikTok, Instagram:** Platformun "yapay zekâ ile üretildi / değiştirildi" etiketi olan ya da yapımcısının açıklamada yapay zekâyla yaptığını yazdığı videolar. Gerçek dünyadaki sıkıştırmayı en iyi bunlar temsil ediyor.
+
+**Gerçek videolar:**
+- **Haber ajanslarının ve kurumların resmi kanalları:** AA, TRT Haber, BBC, Reuters, bakanlıkların ve belediyelerin hesapları. Konuşan insan videoları için.
+- **2022 öncesi videolar:** Herhangi bir güvenilir kanaldan; tarih kendisi kanıt.
+- **Wikimedia Commons:** Kaynağı ve lisansı belli gerçek videolar; sokak, doğa ve hayvan sahneleri için. Sahtelerdeki doğa ve hayvan videolarının karşılığını bulmayı kolaylaştırır.
+
+## 3. Etiket kuralları
 
 Etiketin **kesin** olması, sayıdan önemli. Emin olunmayan video alınmaz.
 
@@ -28,7 +40,7 @@ Etiketin **kesin** olması, sayıdan önemli. Emin olunmayan video alınmaz.
 
 Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi geldi" diye vermek **yasak**: bu, kümeyi kendi gözümüzün yanılgılarıyla doldurur.
 
-## 3. Dikkat edilecekler
+## 4. Dikkat edilecekler
 
 - **Özel kişiler yok.** Yalnızca kamuya açık hesaplardan, kamuya mal olmuş kişilerin ya da kimliği belirsiz sahnelerin videoları. Özel bir kişiyi hedef alan sahte videolar alınmaz.
 - **Videolar repoya girmez.** Dosyalar yalnızca bilgisayarda, `veri/ham/gercek_dunya/` altında durur (`.gitignore` bunu zaten dışarıda bırakıyor). Repoya yalnızca tablo girer; tabloda video değil, adresi var.
@@ -36,7 +48,7 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 - **Filigranlar not edilir, kesilmez.** Gerçek dünyada sahte videoların bir kısmında üretici logosu (Sora, Veo vb.) var; bu da gerçek dünyanın bir parçası. Tabloya filigranın olup olmadığı ve nerede olduğu yazılır; Faz 6'da filigranlı ve filigransız videolar ayrı raporlanır.
 - **Kümeye modelin sonucuna bakarak video eklenmez ya da çıkarılmaz.** Küme Faz 5 bitmeden kapatılır ve sonra değiştirilmez. Model "kolay" videolarda iyi, "zor"larda kötü diye seçim yapılırsa ölçüm anlamını yitirir.
 
-## 4. Kayıt
+## 5. Kayıt
 
 1. Video `veri/ham/gercek_dunya/` klasörüne `gd_001.mp4`, `gd_002.mp4`, ... adıyla kaydedilir (numara sırayla; uzantı neyse o kalır).
 2. `veri/bolumler/gercek_dunya.csv` tablosuna bir satır eklenir. Tablo Excel'de açılıp doldurulabilir; kaydederken biçim olarak **CSV UTF-8** seçilir. Türkçe ayarlı Excel sütunları noktalı virgülle ayırabilir; sorun değil, tabloyu okuyacak script ikisini de tanıyacak. Excel açılışta bütün başlıkları tek sütunda gösterirse: Veri → Metni Sütunlara Dönüştür → ayırıcı olarak virgül.
@@ -57,7 +69,7 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 | `not` | İsteğe bağlı (ör. "videonun 0:12–0:20 arası kesildi") | |
 | `eklenme_tarihi` | Satırın eklendiği gün | `2026-12-19` |
 
-## 5. Kontrol listesi (küme kapatılmadan önce)
+## 6. Kontrol listesi (küme kapatılmadan önce)
 
 - [ ] En az 40 video; gerçek ve sahte sayıları birbirine yakın
 - [ ] Sahtelerde iki tür de var (üretilmiş ve yüz)

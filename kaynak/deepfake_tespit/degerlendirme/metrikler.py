@@ -9,7 +9,7 @@ from sklearn.metrics import (
     roc_curve,
 )
 
-from deepfake_tespit.ayar import ETIKET_SAHTE
+from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 
 # Skorlar P(sahte) olduğu için, eşik verilmezse 0.5'in üstü "sahte" sayılır.
 VARSAYILAN_ESIK = 0.5
@@ -58,3 +58,28 @@ def metrikleri_hesapla(etiketler, skorlar, esik=VARSAYILAN_ESIK):
         "dengeli_dogruluk": float(balanced_accuracy_score(etiketler, tahminler)),
         "f1": float(f1_score(etiketler, tahminler, pos_label=ETIKET_SAHTE, zero_division=0)),
     }
+
+
+# Her grup için EER ve AUC hesaplar (ör. üretici, alt küme, çözünürlük). Grupta iki sınıf da
+# varsa grubun kendi örnekleri kullanılır. Grupta tek sınıf varsa (ör. yalnızca sahte olan bir
+# üretici) o grup, öteki sınıfın bütün örnekleriyle karşılaştırılır. Satırlar sözlük listesi
+# olarak döner: grup, gerçek ve sahte sayısı, EER, AUC.
+def grup_metrikleri(etiketler, skorlar, gruplar):
+    etiketler = np.asarray(etiketler)
+    skorlar = np.asarray(skorlar)
+    gruplar = np.asarray(gruplar)
+    iki_sinif_kontrol(etiketler)
+    satirlar = []
+    for grup in sorted(set(gruplar.tolist()), key=str):
+        grupta = gruplar == grup
+        siniflar = np.unique(etiketler[grupta])
+        if len(siniflar) == 1:
+            grupta = grupta | (etiketler != siniflar[0])
+        satirlar.append({
+            "grup": grup,
+            "gercek": int(np.sum(grupta & (etiketler == ETIKET_GERCEK))),
+            "sahte": int(np.sum(grupta & (etiketler == ETIKET_SAHTE))),
+            "eer": eer_hesapla(etiketler[grupta], skorlar[grupta])[0],
+            "auc": float(roc_auc_score(etiketler[grupta], skorlar[grupta])),
+        })
+    return satirlar
