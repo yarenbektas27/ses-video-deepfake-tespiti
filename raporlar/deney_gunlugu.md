@@ -21,3 +21,4 @@
 | 2026-12-17 01:25 | xlsr_hepsi | lojistik_regresyon (In-the-Wild geliştirme EER %17.09) | 0.64% | 0.9997 | 5.3 |
 | 2026-12-17 01:28 | xlsr_orta | svm (In-the-Wild geliştirme EER %15.14) | 0.49% | 0.9998 | 31.6 |
 | 2026-12-17 01:30 | xlsr_orta | xgboost (In-the-Wild geliştirme EER %17.63) | 1.02% | 0.9992 | 89.5 |
+| 2026-12-17 20:21 | xlsr_ince_ayar | xlsr (In-the-Wild geliştirme EER %17.46, en iyi epoch 5) | 0.43% | 0.9997 | 6249.8 |

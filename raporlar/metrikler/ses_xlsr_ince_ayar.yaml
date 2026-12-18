@@ -1,0 +1,83 @@
+tarih: 2026-12-17 20:21
+model: facebook/wav2vec2-xls-r-300m
+model_parametreleri:
+  ince_ayar:
+    gizli_boyut: 256
+    dropout: 0.3
+    katman_atlama_olasiligi: 0.0
+    zaman_maskesi_olasiligi: 0.05
+    batch: 16
+    epoch_sayisi: 6
+    xlsr_ogrenme_orani: 1.0e-05
+    bas_ogrenme_orani: 0.001
+    agirlik_azalmasi: 0.01
+    isinma_orani: 0.1
+    gradyan_kirpma: 1.0
+    amp: true
+    amp_veri_tipi: bfloat16
+    gradyan_kontrol_noktasi: false
+    is_sayisi: 8
+    degerlendirme_batch: 32
+  bozulma:
+    acik: true
+    olasilik: 0.5
+    snr_araligi:
+    - 10
+    - 40
+    kesim_frekansi_araligi:
+    - 3000
+    - 7500
+    yanki_suresi_araligi:
+    - 0.1
+    - 0.6
+    sikistirma_duzeyi_araligi:
+    - 0.5
+    - 0.9
+en_iyi_epoch: 5
+egitim_suresi_sn: 6249.8
+dev_metrikleri:
+  auc: 0.9997391665948484
+  eer: 0.004311408259586036
+  eer_esigi: 9.028038039105013e-05
+  esik: 0.5
+  dogruluk: 0.9840202865883111
+  dengeli_dogruluk: 0.9910970577682096
+  f1: 0.9910170833804729
+in_the_wild_gelistirme_metrikleri:
+  auc: 0.9025543048011753
+  eer: 0.17455051161451737
+  eer_esigi: 3.735913196578622e-06
+  esik: 0.5
+  dogruluk: 0.7778407302486623
+  dengeli_dogruluk: 0.7084069886077397
+  f1: 0.5932926126541431
+katman_olasiliklari:
+- 0.0395
+- 0.0398
+- 0.0398
+- 0.0398
+- 0.0401
+- 0.0398
+- 0.04
+- 0.0403
+- 0.0408
+- 0.0409
+- 0.0405
+- 0.0403
+- 0.0403
+- 0.0397
+- 0.0401
+- 0.0403
+- 0.0409
+- 0.0413
+- 0.041
+- 0.0397
+- 0.0411
+- 0.0397
+- 0.0382
+- 0.0381
+- 0.0379
+katman_grubu_agirliklari:
+  alt: 0.32
+  orta: 0.323
+  ust: 0.317

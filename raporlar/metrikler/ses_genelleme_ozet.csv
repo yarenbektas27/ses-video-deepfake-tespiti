@@ -1,6 +1,7 @@
 model,dev,asvspoof_eval,in_the_wild_ilk_4sn,in_the_wild_pencereli
-svm_kirpma_acik,3.14,23.44,66.24,67.28
-svm_kirpma_kapali,0.91,11.8,80.19,81.46
-cnn_kirpma_acik,0.0,17.18,93.19,93.41
-cnn_kirpma_kapali,0.0,19.18,86.48,87.68
-cnn_bozulmali_kirpma_acik,1.03,15.08,75.29,76.6
+lr_kirpma_acik,5.92,24.42,26.37,27.58
+svm_kirpma_acik,3.14,23.44,65.71,66.83
+cnn_kirpma_acik,0.0,17.18,93.82,94.12
+cnn_bozulmali_kirpma_acik,1.03,15.08,80.13,81.45
+xlsr_orta_svm,0.49,5.2,,12.55
+xlsr_ince_ayar,0.43,10.83,14.18,12.79

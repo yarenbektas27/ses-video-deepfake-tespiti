@@ -111,10 +111,14 @@ def on_isle_pencereli(ses_yolu, ayarlar, pencere_adimi_sn):
 
 # Pencere başına hesaplanan değerleri (skor ya da temsil) kayıtlara göre ortalar. degerler'in ilk
 # boyutu pencereler, kayıtların pencereleri art arda; pencere_sayilari: her kaydın kaç penceresi
-# olduğu. Dönen dizi (kayıt sayısı, ...) boyutunda ve float32.
+# olduğu. Dönen dizi (kayıt sayısı, ...) boyutunda; float64 girdi float64 kalır (skorlar),
+# float16 ve float32 girdi float32 olur (temsiller). Skorları float32'de ortalamak, eşit skoru
+# çok olan modellerde (Random Forest) EER'i yüzde birkaç yüzdelik değiştirdi (3B.8).
 def pencere_ortalamasi(degerler, pencere_sayilari):
-    # Bölen de float32; tam sayıya bölmek sonucu float64'e çıkarıyor.
-    pencere_sayilari = np.asarray(pencere_sayilari, dtype=np.float32)
+    degerler = np.asarray(degerler)
+    veri_tipi = np.result_type(degerler.dtype, np.float32)
+    # Bölen de aynı tipte; tam sayıya bölmek float32'yi float64'e çıkarıyor.
+    pencere_sayilari = np.asarray(pencere_sayilari, dtype=veri_tipi)
     baslangiclar = np.concatenate([[0], np.cumsum(pencere_sayilari)[:-1]]).astype(int)
-    toplamlar = np.add.reduceat(np.asarray(degerler, dtype=np.float32), baslangiclar, axis=0)
+    toplamlar = np.add.reduceat(degerler.astype(veri_tipi), baslangiclar, axis=0)
     return toplamlar / pencere_sayilari.reshape(-1, *([1] * (toplamlar.ndim - 1)))

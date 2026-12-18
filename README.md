@@ -45,12 +45,14 @@ Datasets are not included in the repository because of their licenses. Each is d
 
 | Model | ASVspoof 2019 LA eval | In-the-Wild test half |
 |---|---|---|
-| LFCC + logistic regression | 24.42 | **27.58** |
+| LFCC + logistic regression | 24.42 | 27.58 |
 | LFCC + SVM | 23.44 | 66.83 |
 | Log-spectrogram CNN | 17.18 | 94.12 |
-| Log-spectrogram CNN, trained with degradations | **15.08** | 81.45 |
-| XLS-R middle layers + SVM | pending | pending |
-| XLS-R fine-tuned | pending | pending |
+| Log-spectrogram CNN, trained with degradations | 15.08 | 81.45 |
+| **XLS-R middle layers + SVM** (final audio model) | **5.20** | **12.55** |
+| XLS-R fine-tuned | 10.83 | 12.79 |
+
+Each model was measured on the test sets once. All models, AUC and per-attack EER are in `raporlar/metrikler/genelleme_*_itw_test.csv`.
 
 **Audio, model selection (EER %, In-the-Wild development half).** Used only to choose models; not a test result.
 
@@ -62,8 +64,10 @@ Datasets are not included in the repository because of their licenses. Each is d
 
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
-- With XLS-R representations instead of LFCC, the same classifiers reach about 15% EER on the In-the-Wild development half; the best LFCC model reached 27.6% on the test half. The halves differ, so the direct comparison waits for the final measurement. Among XLS-R layer groups, the middle layers work best and the lower layers clearly worse.
-- Fine-tuning all of XLS-R did not beat the frozen representations with an SVM. The learned layer weights stayed almost uniform (all 25 between 0.038 and 0.041).
+- With XLS-R representations instead of LFCC, the real-world error dropped from 27.6% (best LFCC model) to 12.6% EER on the In-the-Wild test half. The same SVM that was worse than chance with LFCC became the best model with XLS-R, so the problem was mainly the features, not the classifier. Among XLS-R layer groups, the middle layers work best and the lower layers clearly worse.
+- Fine-tuning all of XLS-R did not beat the frozen representations with an SVM. On the In-the-Wild test half the two are almost equal (12.55% and 12.79%); on ASVspoof eval the fine-tuned model is clearly worse (10.83% vs 5.20%), mostly on attacks A10 and A11. The learned layer weights stayed almost uniform (all 25 between 0.038 and 0.041).
+- The inverted predictions are gone. At a 0.5 threshold, the CNN calls 97.5% of real In-the-Wild recordings fake; XLS-R + SVM calls 17% fake, the fine-tuned model 1%. A trace of the noise shortcut remains: among real recordings, the XLS-R + SVM score still rises with the noise floor (Spearman 0.43).
+- Attacks A12, A13 and A17, which the earlier models mostly failed on, are nearly solved by XLS-R + SVM (0.1–2.9% EER). A10 (WaveRNN) remains the hardest attack for both XLS-R models.
 - Video: in GenVideo, real and fake videos differ strongly in format. Real videos are about 10 s long with a variable frame rate around 29 fps; generated videos are 2–3.6 s, mostly 8 fps, at other resolutions. Duration alone would nearly separate the classes, so frame sampling, resizing and compression are made identical for both classes. In Celeb-DF real and fake videos have the same format.
 - OpenCV misreads GenVideo's variable-frame-rate real videos (wrong frame rate and duration, frames cut off after 242). All video reading was moved to PyAV.
 
@@ -137,7 +141,7 @@ python araclar/video_bol.py                     # train / val / test split
 | 1 | Setup, data acquisition, audio data analysis | Done |
 | 2 | Audio: preprocessing, features, classical ML | Done |
 | 3 | Audio: deep learning, real-world test | Done |
-| 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Final test measurement in progress |
+| 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except the exploration notebook |
 | 5 | Video models | — |
 | 6 | Analysis | — |

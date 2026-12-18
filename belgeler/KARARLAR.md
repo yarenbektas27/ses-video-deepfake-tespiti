@@ -103,7 +103,7 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 
 ## 14. Klasik model ile CNN karşılaştırması
 
-- **Karar:** Ses tarafının ana derin öğrenme modeli, log-spektrogram üzerinde 4 bloklu küçük bir CNN (~98 bin parametre). Faz 3.6'daki bozulmalı sürümü (karar 16) son model olarak kullanılıyor.
+- **Karar:** Ses tarafının ana derin öğrenme modeli, log-spektrogram üzerinde 4 bloklu küçük bir CNN (~98 bin parametre). Faz 3.6'daki bozulmalı sürümü (karar 16) Faz 3'ün son modeliydi; Faz 3B'de ses tarafının son modeli XLS-R oldu (karar 21).
 - **Kanıt (EER %):**
 
   | Model | Dev | ASVspoof eval | In-the-Wild |
@@ -161,3 +161,42 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Karar (yüz dalı):** Yüz dalı yalnızca Celeb-DF (ve SBI) ile eğitiliyor; GenVideo tam kare dalının verisi.
 - **Gerekçe:** Celeb-DF'nin neredeyse bütün videolarında yüz bulundu (6.528'de 6.527) ve yüzün boyutu gerçek ile sahtede aynı (karenin kısa kenarının ~%38'i). GenVideo'da yüz bulunma oranı sınıfla ilişkili (gerçeklerde %29, sahtelerde %11–23); yüz dalı GenVideo ile eğitilseydi "yüz var mı" bir ipucuna dönüşebilirdi.
 
+## 19. In-the-Wild'ın bölünmesi ve değerlendirme düzeni (Faz 3B)
+
+- **Karar:** In-the-Wild konuşmacıya göre ikiye bölündü: geliştirme yarısı (28 konuşmacı, 15.885 kayıt, gerçek oranı %62,6) ve test yarısı (26 konuşmacı, 15.894 kayıt, %63,0). Ortak konuşmacı yok. Faz 3B'deki bütün seçimler geliştirme yarısında yapıldı; test yarısı ve ASVspoof eval yalnızca son modellerde, bir kez kullanıldı.
+- **Gerekçe:** Faz 3'te ASVspoof eval ve In-the-Wild'ın tamamının sonuçlarını gördük. Bundan sonraki iyileştirmeleri aynı verilere bakarak seçseydik sonuçlar olduğundan iyi görünürdü. Dev artık modelleri ayırt edemiyor (bütün XLS-R modellerinde %0,4–1), seçim için gerçek dünyadan bir küme gerekiyordu. Aynı kişi iki yarıda olsaydı model konuşmacıyı tanıyıp geliştirme yarısında iyi görünebilirdi.
+- **Sınır:** Geliştirme yarısında en fazla 8 karşılaştırma; 6'sı kullanıldı (katman grubu 4, model 2). İnce ayarda epoch seçimi ve iki kolun karşılaştırması da geliştirme yarısında.
+- **Kanıt:** `veri/bolumler/in_the_wild_*.csv`, `araclar/itw_bol.py`. Eski modellerin test yarısındaki sonuçları tüm kümedekilere yakın (LFCC + SVM %66,8'e karşı %67,3).
+- **Sınırlılık:** Her yarıda 26–28 konuşmacı var ve kayıtlar konuşmacılara dengesiz dağılmış (karar 11); 1–2 puanlık farklar anlamlı olmayabilir. Seçilen modelin geliştirme yarısındaki üstünlüğü (2,3 puan) test yarısında görülmedi (karar 21).
+
+## 20. Ses özniteliği: XLS-R temsili, orta katmanlar
+
+- **Karar:** Ses tarafında LFCC ve log-spektrogram yerine önceden eğitilmiş XLS-R'ın (`facebook/wav2vec2-xls-r-300m`, 300 milyon parametre, 128 dil) temsilleri kullanılıyor. Klasik kolda 9–16. katmanların ortalaması (1.024 boyut) seçildi.
+- **Gerekçe:** Karar 15'teki teşhis, sorunun modelde değil öznitelikte olduğunu gösterdi: LFCC ve log-spektrogram, ASVspoof'un tek stüdyodan gelen gerçek kayıtlarının özelliklerini (gürültü tabanı, bant genişliği) kolayca sunuyor. XLS-R çok çeşitli konuşmayla eğitildiği için bu tür kayıt koşullarına daha az bağlı bir temsil veriyor.
+- **Kanıt (Faz 3B.5, In-the-Wild geliştirme yarısı, EER %):** lojistik regresyon alt 25,97, orta 15,71, üst 16,65, hepsi 17,09. Orta grupta SVM 15,14, XGBoost 17,63. Yalnızca öznitelik değişince aynı lojistik regresyonun AUC'si 0,92 oldu. LFCC'de gerçek dünyada ters çalışan SVM, XLS-R temsiliyle en iyi model oldu.
+- **Gözlem:** Dev bütün gruplarda %0,6–0,9; dev'e bakılsaydı "hepsi" seçilirdi. Alt katmanlar ses dalgasına yakın bilgi taşıdığı için LFCC'nin sorununu kısmen paylaşıyor olabilir; bunu doğrudan ölçmedik.
+- **Sınırlılık:** SVM, süre nedeniyle 76.140 kaydın sınıf oranı korunarak seçilen 20.000'iyle eğitildi. Lojistik regresyonla farkı 0,6 puan; kural gereği SVM seçildi.
+
+## 21. Ses tarafının son modeli: XLS-R (orta katmanlar) + SVM
+
+- **Karar:** Ses tarafının son modeli XLS-R orta katman temsili + SVM. İnce ayarlı XLS-R ikinci model olarak raporlanıyor.
+- **Gerekçe:** Kural önceden konmuştu: In-the-Wild geliştirme yarısında en düşük EER. SVM %15,14, ince ayar %17,46 (en iyi epoch 5).
+- **Kanıt (Faz 3B.8, tek ölçüm, EER %, AUC parantez içinde):**
+
+  | Model | ASVspoof eval | In-the-Wild test (pencereli) |
+  |---|---|---|
+  | LFCC + lojistik regresyon | 24,42 | 27,58 (0,784) |
+  | LFCC + SVM | 23,44 | 66,83 (0,281) |
+  | CNN bozulmalı | 15,08 | 81,45 (0,116) |
+  | **XLS-R + SVM** | **5,20** (0,988) | **12,55** (0,944) |
+  | XLS-R ince ayar | 10,83 (0,963) | 12,79 (0,945) |
+
+- **Gözlemler:**
+  - Gerçek dünyadaki hata, önceki en iyi sonucun (%27,6) yarısından az. Literatürde yalnızca ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11 bildiriyor; bizimki onlara yakın ama daha basit.
+  - Test yarısında iki XLS-R modeli neredeyse aynı. Asıl fark ASVspoof eval'de: ince ayar A11'de %25,4, A10'da %30,9 (SVM'de %11,2 ve %19,0). 24 katmanın hepsini ASVspoof'a uydurmak, görülmemiş bazı saldırılarda genellemeyi azaltmış olabilir.
+  - Eski modellerin zorlandığı A12, A13 ve A17'de XLS-R + SVM %0,1–2,9. A10 (WaveRNN) iki XLS-R modelinde de en zor saldırı.
+  - İnce ayarda katman ağırlıkları neredeyse eşit kaldı (0,038–0,041; gruplar alt 0,320, orta 0,323, üst 0,317). 24 katmanın hepsi eğitildiği için katmanlar göreve uyum sağlıyor ve ağırlıklara gerek kalmıyor olabilir; bu sonuç karar 20'deki "orta katmanlar en iyi" bulgusunu ne doğruluyor ne çürütüyor.
+- **Teşhis tekrarı (`03_ses_genelleme_teshisi.ipynb`, Faz 3B bölümü):** Karar 15'teki ters tahmin XLS-R ile kalktı. 0,5 eşiğinde "sahte" denilen In-the-Wild gerçekleri: CNN %97,5, XLS-R + SVM %17, ince ayar %1. LFCC + lojistik regresyonun %27,6'lık EER'ı yalnızca sıralamadan geliyor; o da gerçeklerin %91'ine "sahte" diyor. Kısayolun izi kalmış: gerçek kayıtlar içinde XLS-R + SVM'nin skoru gürültü tabanıyla artıyor (Spearman 0,43).
+- **Eşik:** SVM'nin skorları eşiğin iki yanında dengeli (geliştirme yarısında EER eşiği 0,53); demoda 0,5 kullanılabilir. İnce ayarlı modelin skorları uçlarda ve sahtelerin üçte biri kadarına emin biçimde "gerçek" diyor; 0,5'te sahtelerin %42'sini kaçırıyor. Bu da SVM'yi son model olarak tutmak için ek bir neden.
+- **Sınırlılıklar:** XLS-R + SVM'nin In-the-Wild temsilleri yalnızca pencereli çıkarıldı, "ilk 4 sn" ölçümü yok. SVM 20.000 kayıtla eğitildi. İnce ayar tek tohumla, 6 epoch eğitildi.
+- **Not:** Aynı ölçümde Random Forest'ın In-the-Wild EER'ı %76,67 yerine %76,63 çıktı. Pencere ortalaması float32'de alınıyordu; Random Forest'ın çok sayıdaki eşit skorunun bir kısmının sırası değişti. Test kümesi ikinci kez kullanılmasın diye ölçüm tekrarlanmadı; fonksiyon düzeltildi (PLAN.md 3B.8).

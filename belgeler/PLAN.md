@@ -190,7 +190,7 @@ Her yeni paket kurulduğunda sürümüyle birlikte `requirements.txt`'ye elle ek
 | **1** | Ortam, klasör yapısı + git, veri edinimi, ses verisini tanıma | ✓ |
 | **2** | Ses ön işleme, öznitelikler, metrikler, klasik ML baseline | ✓ |
 | **3** | Ses CNN, In-the-Wild ile genelleme testi | ✓ |
-| **3B** | Ses: Colab'de XLS-R (temsil + klasik model, ince ayar), In-the-Wild bölmesi | ~3 gün |
+| **3B** | Ses: Colab'de XLS-R (temsil + klasik model, ince ayar), In-the-Wild bölmesi | ✓ |
 | **4** | Video veri hattı: indirme, tablolar, kareler, yüzler, bölme, gerçek dünya test kümesi | ~1 hafta |
 | **5** | Video modelleri: FFT baseline, CLIP + iki dal, SBI, birleştirme | ~1 hafta |
 | **6** | Analiz: genelleme, hata analizi, ablasyonlar | ~4 gün |
@@ -210,7 +210,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 **Kısa vadeli hedefler:**
 - 13 Aralık gecesi: Faz 2 biter, Faz 3'e geçilir ✓
 - 15 Aralık: Faz 3 biter ✓ (hedeften bir gün önce)
-- 16–18 Aralık: Faz 3B (video bekletiliyor)
+- 16–18 Aralık: Faz 3B ✓ (video bekletiliyor)
 - 19 Aralık'tan itibaren: Faz 4
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
@@ -372,7 +372,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 
 **Faz 3 bitti sayılır:** CNN eğitilmiş ve dev sonucu tabloda; dört modelin eval ve In-the-Wild sonuçları tek tabloda; sessizlik kararı gerçek dünya verisiyle doğrulanmış ya da çürütülmüş ve yazılmış.
 
-### Faz 3B — Ses: Colab ile önceden eğitilmiş model (XLS-R)
+### Faz 3B — Ses: Colab ile önceden eğitilmiş model (XLS-R) ✓
 
 **Amaç:** Ses modellerini gerçek dünyada çalışır hâle getirmek. Faz 3, sorunun modelin gücünde değil özniteliklerde olduğunu gösterdi (`KARARLAR.md` 15): LFCC ve log-spektrogram, ASVspoof'un tek stüdyodan gelen gerçek kayıtlarının özelliklerine takılıyor. Bu fazda elle tasarlanmış öznitelikler yerine, 128 dilde yüz binlerce saatlik konuşmayla önceden eğitilmiş XLS-R (wav2vec 2.0, 300 milyon parametre) modelinin temsilleri kullanılır. Video tarafındaki CLIP kararıyla aynı fikir.
 
@@ -416,12 +416,13 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
   | LFCC + lojistik regresyon | 24,42 | **27,58** |
   | LFCC + SVM | 23,44 | 66,83 |
   | LFCC + XGBoost | 25,10 | 72,88 |
-  | LFCC + Random Forest | 27,81 | 76,67 |
+  | LFCC + Random Forest | 27,81 | 76,67* |
   | SVM, kırpma kapalı | 11,80 | 81,27 |
   | CNN | 17,18 | 94,12 |
   | CNN, kırpma kapalı | 19,18 | 88,24 |
   | CNN bozulmalı | 15,08 | 81,45 |
 
+- \* 3B.8'deki ölçümde %76,63 çıktı; nedeni 3B.8'in notunda.
 - **Beklenmeyen bulgu:** En basit model (lojistik regresyon), gerçek dünyada açık ara en iyisi: şans seviyesinin altında (%27,6, AUC 0,78), ötekilerin hepsi üstünde. Doğrusal olmayan modeller (SVM, ağaçlar, CNN) "stüdyo sesi = gerçek" bölgesini sıkı biçimde öğrenip gerçek dünyada ters çalışıyor; doğrusal model bunu yapamıyor. Bu sonuç test yarısında görüldüğü için model **seçimi** için kullanılmaz, yalnızca raporlanır; Faz 3B'deki kararlar geliştirme yarısında verilir.
 
 **3B.3 Colab ortamı ✓** — `defterler/colab_ses.ipynb`, `araclar/xlsr_kontrol.py`, `araclar/veri_kontrol.py`'ye `--yalnizca-ses`
@@ -481,7 +482,7 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - Filtre derecesi ve sönüm katsayısı aynı adımda sabit olarak tanımlandı
 - 3B.4'teki bozulmalı kopyalardan önce yapılır
 
-**3B.7 Derin öğrenme kolu: XLS-R ince ayarı** — `mimariler/ses_xlsr.py`, `araclar/egit_xlsr.py`, `ayarlar/ses_xlsr.yaml` (Colab)
+**3B.7 Derin öğrenme kolu: XLS-R ince ayarı ✓** — `mimariler/ses_xlsr.py`, `araclar/egit_xlsr.py`, `ayarlar/ses_xlsr.yaml` (Colab)
 - [x] Model (`mimariler/ses_xlsr.py`): XLS-R 300M; ses özelliklerini çıkaran alt evrişim katmanları dondurulur, 24 transformer katmanı eğitilir. Ham ses modelin içinde, GPU'da normalize edilir (Wav2Vec2FeatureExtractor ile aynı sonuç, testle doğrulandı)
 - [x] Üstünde: 25 çıkışın öğrenilen ağırlıklarla toplamı (model hangi katmana ne kadar güveneceğini kendisi öğrenir) → zaman boyunca ortalama → küçük bir sınıflandırıcı (1.024 → 256 → 1). Eğitimden sonra katman ağırlıklarına bakılacak: 3B.5'teki "orta katmanlar en iyi" bulgusuyla örtüşüyor mu?
 - [x] Kodlayıcının son katman normalizasyonu donduruldu: transformers 5'te `hidden_states`'in son elemanı bu normalizasyondan önceki çıktı, normalizasyon hesaba girmiyor (testle doğrulandı; davranış transformers sürümüne bağlı, yerelde ve Colab'de 5.24.1)
@@ -510,31 +511,51 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - Tahmini süre: L4'te 3–5 saat; ~6–9 birim
 - Beklenti: literatürde yalnızca ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11. Bizim daha basit ve kısa eğitilen sürüm için tahmin %10–25.
 
-**3B.8 Son ölçüm** — `araclar/degerlendir.py` (yerel)
+**3B.8 Son ölçüm ✓** — `araclar/degerlendir.py` (yerel)
 - **Plandan sapma:** Ölçüm Colab yerine yerelde yapılıyor. RTX 3050'nin 4 GB belleği XLS-R'ın fp16 çıkarımına ve ince ayarlı modelin tahminine yetiyor; Colab kurulumu ve veri kopyalaması gerekmiyor. Gerçek süre `--deneme` ile ölçülür
 - [x] `degerlendir.py`'ye iki model türü eklendi:
   - `xlsr_orta_svm`: önceden çıkarılmış temsilleri kullanır; kayıtlar temsil dosyasının kimlik listesiyle eşleştirilir (satır sırasına güvenilmez). In-the-Wild temsilleri yalnızca pencereli çıkarıldığı için "ilk 4 sn" testinde ölçülmez, tabloda boş kalır
   - `xlsr_ince_ayar`: kaydındaki ayarlarla kurulur (önceden eğitilmiş ağırlıklar indirilmez, `model_olustur(..., onceden_egitilmis=False)`); bf16 (kart desteklemiyorsa fp16), pencereli testte pencere olasılıklarının ortalaması (eğitimdekiyle aynı)
   - `--modeller` ile yalnızca seçilen modeller çalışır; çıktı adlarına `_kismi` eklenir, tam tablonun üzerine yazılmaz
   - Klasik modellerin pencere ortalaması ortak `pencere_ortalamasi`'na, deneme örneklemesi `sinif_oraniyla_ornekle`'ye geçti (aynı 300 kaydı seçtiği doğrulandı). `grup_adlari` ortak modüle (`ssl_oznitelik.py`) taşındı
-- [ ] Test temsilleri yerelde çıkarılır: `ssl_oznitelik_cikar.py --test-kumeleri --is-sayisi 4` (ASVspoof eval 71.237 kayıt, In-the-Wild test yarısı 15.894 kayıt). Not: pencere ortalaması artık float32 bölünüyor (3B.7); geliştirme temsilleriyle fark yalnızca float16 yuvarlamasında
+- [x] Test temsilleri yerelde çıkarıldı: `ssl_oznitelik_cikar.py --test-kumeleri` (ASVspoof eval 71.237 kayıt 1.512 sn, kayıt başına 21 ms; In-the-Wild test yarısı 15.894 kayıt 561 sn). Temsillerin pencere ortalaması float32 (3B.7); geliştirme temsilleriyle fark yalnızca float16 yuvarlamasında
 - [x] İnce ayarlı model Drive'dan `modeller/`'e indirildi (602 MB)
 - [x] `degerlendir.py --deneme --modeller xlsr_orta_svm xlsr_ince_ayar`: kod çalışıyor, dev sonuçları eğitimdekilerle tutarlı (XLS-R + SVM %0,37, ince ayarlı %0). Ama ince ayarlı model 300 kayıtta 67 sn sürdü (eval için 4 saatten fazla)
 - [x] **Neden:** GPU belleği 4.613 MB'a çıkıyordu (kart 4.096 MB); fazlası Windows'un paylaşımlı sistem belleğine taşıyor ve işlem ~10 kat yavaşlıyordu. float32 ağırlıklar (1,26 GB), karışık hassasiyetin yarım kopyaları ve batch 32 birlikte sığmıyordu. **Çözüm:** ağırlıklar GPU'da doğrudan bf16 (0,6 GB), batch 16: bellek 2 GB, kayıt başına 194 ms'den 20 ms'ye. Ağırlıkları bf16'ya çevirmenin skorlara etkisi, aynı denemenin float32 ağırlıklı skorlarıyla karşılaştırılarak ölçülür
-- [ ] Son modeller ASVspoof eval ve In-the-Wild test yarısında **bir kez** ölçülür (ilk 4 sn ve pencereli; saldırı bazında EER):
-  - LFCC + SVM (önceki klasik)
-  - CNN bozulmalı (önceki derin öğrenme)
-  - XLS-R temsili + en iyi klasik model (3B.5)
-  - İnce ayarlı XLS-R (3B.7)
-- [ ] **Referans:** Hugging Face'teki hazır, ASVspoof 2019 LA ile eğitilmiş bir XLS-R modeli (ör. W2V2-AASIST) aynı test yarısında çalıştırılır (lisansı kontrol edilir). Kendi modelimiz yerine değil, "literatürün en iyisi bu veride ne yapıyor" sorusu için.
-- [ ] İnce ayarlı model yerelde de çalıştırılır (bu ölçümle birlikte gösterilmiş olur); demo için gerekli. `transformers` yerelde kurulu ve `requirements.txt`'de
+- [x] İki yeni model ASVspoof eval ve In-the-Wild test yarısında **bir kez** ölçüldü (18 Aralık, `degerlendir.py --itw-yarisi test`); eski modeller aynı çalıştırmada yeniden hesaplandı. Sonuçlar `raporlar/metrikler/genelleme_*_itw_test.csv`
+- [x] İnce ayarlı model yerelde çalışıyor (bu ölçüm yerelde yapıldı); demo için hazır
+- [ ] **Referans (isteğe bağlı):** Hugging Face'teki hazır, ASVspoof 2019 LA ile eğitilmiş bir XLS-R modeli (ör. W2V2-AASIST) aynı test yarısında çalıştırılır (lisansı kontrol edilir). Kendi modelimiz yerine değil, "literatürün en iyisi bu veride ne yapıyor" sorusu için. Zaman kalırsa Faz 6'da
+- **Sonuçlar (EER %, AUC parantez içinde):**
 
-**3B.9 Sonuçlar ve teşhis tekrarı**
-- [ ] Son tablo: model × (dev, ASVspoof eval, In-the-Wild test); `ses_genelleme_grafik.py` yeni modellerle güncellenir
-- [ ] `03_ses_genelleme_teshisi.ipynb`'nin skor bölümü yeni modelle tekrar çalıştırılır: In-the-Wild gerçekleri artık 1,0'a yığılıyor mu, yoksa dağılıyor mu?
-- [ ] `KARARLAR.md`: In-the-Wild bölmesi; klasik kolda katman seçimi; ince ayar sonucu ve ses tarafının son modeli
+  | Model | Dev | ASVspoof eval | In-the-Wild test, ilk 4 sn | In-the-Wild test, pencereli |
+  |---|---|---|---|---|
+  | LFCC + lojistik regresyon | 5,92 | 24,42 | 26,37 | 27,58 (0,784) |
+  | LFCC + SVM | 3,14 | 23,44 | 65,71 | 66,83 (0,281) |
+  | CNN bozulmalı | 1,03 | 15,08 | 80,13 | 81,45 (0,116) |
+  | **XLS-R orta katmanlar + SVM** | 0,49 | **5,20** (0,988) | — | **12,55** (0,944) |
+  | XLS-R ince ayar | 0,43 | 10,83 (0,963) | 14,18 (0,933) | 12,79 (0,945) |
+
+  XLS-R + SVM'nin In-the-Wild temsilleri yalnızca pencereli çıkarıldığı için "ilk 4 sn" sütunu boş. Bütün modeller `genelleme_eer_itw_test.csv`'de.
+- **Bulgular:**
+  - Ses tarafının son modeli XLS-R + SVM; LFCC + SVM'nin In-the-Wild test yarısındaki EER'ı %66,8'di, XLS-R temsiliyle %12,6'ya indi. Önceki en iyi sonucun (LFCC + lojistik regresyon, %27,6) yarısından az.
+  - Seçim geliştirme yarısında yapılmıştı (SVM %15,14, ince ayar %17,46). Test yarısında iki model neredeyse aynı (%12,55 ve %12,79, AUC 0,944 ve 0,945); geliştirme yarısındaki 2,3 puanlık fark test yarısında görülmedi. İkisi de test yarısında geliştirme yarısından iyi. Yarılar konuşmacıya göre ayrıldığı için iki yarının zorluğu farklı olabilir.
+  - ASVspoof eval'de fark büyük: SVM %5,20, ince ayar %10,83. Saldırı bazında: ince ayar A11'de %25,38 (SVM %11,22), A10'da %30,94 (SVM %18,95), A07'de %6,01 (SVM %0,73).
+  - Eski modellerin zorlandığı A12, A13 ve A17'yi XLS-R çözdü (SVM'de %2,87, %0,09 ve %0,32; LFCC + SVM'de %58,76, %33,48 ve %28,37). A10 (WaveRNN) iki XLS-R modeli için de en zor saldırı.
+  - Beklenti tutuyor: literatürde ASVspoof 2019 LA ile eğitilen XLS-R sistemleri In-the-Wild'da %7–11, bizim tahminimiz %10–25'ti.
+- **Not (Random Forest):** Random Forest'ın In-the-Wild pencereli EER'ı 3B.2'de %76,67, bu ölçümde %76,63 çıktı (lojistik regresyonun AUC'si de 0,7843 → 0,7842). Neden: 3B.7'de klasik modellerin pencere ortalaması ortak `pencere_ortalamasi`'na geçti ve bu fonksiyon skorları float32'de ortalıyordu. Random Forest'ın skorları ağaç sayısının katları olduğu için çok sayıda eşit skor var; float32 yuvarlaması bunların bir kısmının sırasını değiştiriyor. Test kümesi ikinci kez kullanılmasın diye ölçüm tekrarlanmadı; tabloda 3B.8'in değeri duruyor. Fonksiyon 3B.9'da düzeltildi: float64 skorlar float64 ortalanıyor (eski hesapla birebir aynı sonucu verdiği testle gösterildi), temsiller yine float32. Commit `b70306d`'nin mesajındaki "eski modellerin sonuçları 3B.2 ile aynı" ifadesi bu yüzden tam doğru değil.
+
+**3B.9 Sonuçlar ve teşhis tekrarı ✓**
+- [x] Son tablo 3B.8'de. `ses_genelleme_grafik.py` In-the-Wild test yarısına ve iki XLS-R modeline geçti (`genelleme_eer_itw_test.csv`); Faz 3'ün tüm kümedeki sonuçları `genelleme_eer.csv`'de kalıyor. İnce ayarın dev EER'ı Colab'de Drive'a yazılan `ses_xlsr_ince_ayar.yaml`'dan okunuyor; bu dosya ve epoch tablosu repoya alındı
+- [x] `03_ses_genelleme_teshisi.ipynb`'ye "Tekrar: XLS-R modelleri" bölümü eklendi (test yarısı skorları; sınıf başına ortanca skor ve 0,5'in üstünde "sahte" denilen pay, histogram, gerçekler içinde gürültü ve bant genişliğiyle Spearman). Sonuçlar:
+  - Ters tahmin kalktı. 0,5 eşiğinde "sahte" denilen gerçek kayıtlar: CNN %97,5, LFCC + LR %91, XLS-R + SVM %17, ince ayar %1. Sahtelerde: %19, %98, %91, %58
+  - LFCC + LR'nin iyi EER'ı yalnızca sıralamadan geliyor; iki sınıfın skor ortancası da ~1,0
+  - İnce ayarlı modelin skorları uçlarda; sahtelerin üçte biri kadarına emin biçimde "gerçek" diyor, 0,5 eşiği ona uymuyor. SVM'de 0,5 dengeli
+  - Gerçek kayıtlar içinde XLS-R + SVM'nin skoru gürültü tabanıyla artıyor (Spearman 0,43, ince ayarda 0,23): gürültü kısayolunun izi kalmış, ama skorlar tavana yapışmıyor
+- [x] Deney günlüğüne ince ayarın satırı (Colab'de Drive'daki günlüğe yazılmıştı) eklendi
+- [x] `pencere_ortalamasi` skorları float64 tutuyor (3B.8'in Random Forest notu); testli
+- [x] `KARARLAR.md`: In-the-Wild bölmesi ve değerlendirme düzeni (19), ses özniteliği olarak XLS-R ve katman seçimi (20), ses tarafının son modeli (21)
 - [x] README baştan güncellendi (18 Aralık): veri setleri, değerlendirme düzeni, ses ve video yöntemleri, şimdiye kadarki sonuçlar (test ve model seçimi ayrı tablolarda), bulgular, komutlar, durum tablosu
-- [ ] README'deki XLS-R test sonuçları ("pending") ölçümden sonra doldurulur
+- [x] README'deki XLS-R test sonuçları dolduruldu
 
 **Faz 3B bitti sayılır:** In-the-Wild bölmesi commit'lenmiş; iki kolun son modeli seçilmiş ve test yarısında bir kez ölçülmüş; son tablo, grafik ve kararlar yazılmış; ince ayarlı model yerelde çalışıyor.
 

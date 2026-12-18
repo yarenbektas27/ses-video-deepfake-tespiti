@@ -155,3 +155,15 @@ def test_pencere_ortalamasi_skorlari_ve_temsilleri_kayitlara_gore_ortalar():
     assert sonuc.shape == (3, 1, 1)
     assert sonuc.dtype == np.float32
     assert np.allclose(sonuc[:, 0, 0], [0.0, 2.0, 4.5])
+
+
+def test_pencere_ortalamasi_float64_skorlari_eski_hesapla_ayni_verir():
+    # degerlendir.py'nin 3B.2'deki hesabı: float64 toplam, tam sayı bölen. Sonuç birebir aynı.
+    uretec = np.random.default_rng(0)
+    pencere_sayilari = uretec.integers(1, 6, 300)
+    skorlar = uretec.random(pencere_sayilari.sum())
+    baslangiclar = np.concatenate([[0], np.cumsum(pencere_sayilari)[:-1]])
+    eski = np.add.reduceat(skorlar, baslangiclar) / np.array(pencere_sayilari)
+    yeni = pencere_ortalamasi(skorlar, pencere_sayilari)
+    assert yeni.dtype == np.float64
+    assert np.array_equal(yeni, eski)

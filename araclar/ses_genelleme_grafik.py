@@ -1,6 +1,9 @@
 """Ses modellerinin dev, ASVspoof eval ve In-the-Wild EER'lerini tek bir grafikte karşılaştırır.
 
-Kullanım (proje kökünden, degerlendir.py çalıştırıldıktan sonra):
+In-the-Wild sonuçları konuşmacıya göre ayrılan test yarısından (Faz 3B; tam kümenin Faz 3
+sonuçları genelleme_eer.csv'de kalıyor). Hepsi sessizlik kırpma açık modeller.
+
+Kullanım (proje kökünden, degerlendir.py --itw-yarisi test çalıştırıldıktan sonra):
     python araclar/ses_genelleme_grafik.py
 """
 
@@ -19,27 +22,29 @@ METRIK_KLASORU = RAPOR_KLASORU / "metrikler"
 GRAFIK_YOLU = RAPOR_KLASORU / "grafikler" / "ses_genelleme_eer.png"
 TABLO_YOLU = METRIK_KLASORU / "ses_genelleme_ozet.csv"
 
+GENELLEME_YOLU = METRIK_KLASORU / "genelleme_eer_itw_test.csv"
+
 # (degerlendir.py'deki model adı, grafikteki etiket, dev metriklerinin bulunduğu dosya)
 MODELLER = [
-    ("svm_kirpma_acik", "SVM\nkırpma açık", "ses_lfcc_svm.yaml"),
-    ("svm_kirpma_kapali", "SVM\nkırpma kapalı", "ses_lfcc_sessizlik_kapali_svm.yaml"),
-    ("cnn_kirpma_acik", "CNN\nkırpma açık", "ses_log_spektrogram_cnn.yaml"),
-    ("cnn_kirpma_kapali", "CNN\nkırpma kapalı", "ses_log_spektrogram_sessizlik_kapali_cnn.yaml"),
-    ("cnn_bozulmali_kirpma_acik", "CNN bozulmalı\nkırpma açık",
-     "ses_log_spektrogram_bozulmali_cnn.yaml"),
+    ("lr_kirpma_acik", "LFCC\n+ lojistik reg.", "ses_lfcc_lojistik_regresyon.yaml"),
+    ("svm_kirpma_acik", "LFCC\n+ SVM", "ses_lfcc_svm.yaml"),
+    ("cnn_kirpma_acik", "CNN", "ses_log_spektrogram_cnn.yaml"),
+    ("cnn_bozulmali_kirpma_acik", "CNN\nbozulmalı", "ses_log_spektrogram_bozulmali_cnn.yaml"),
+    ("xlsr_orta_svm", "XLS-R orta\n+ SVM", "ses_xlsr_orta_svm.yaml"),
+    ("xlsr_ince_ayar", "XLS-R\nince ayar", "ses_xlsr_ince_ayar.yaml"),
 ]
 # (sütun adı, gösterim adı, renk). Renkler varsayılan kategorik paletin ilk üç sırası.
 TESTLER = [
     ("dev", "Dev (bilinen saldırılar)", "#257de0"),
     ("asvspoof_eval", "ASVspoof eval (yeni saldırılar)", "#f47230"),
-    ("in_the_wild_pencereli", "In-the-Wild (gerçek dünya)", "#00b894"),
+    ("in_the_wild_pencereli", "In-the-Wild test yarısı (gerçek dünya)", "#00b894"),
 ]
 SANS_SEVIYESI = 50
 
 
 # Dev EER'lerini metrik dosyalarından, test EER'lerini degerlendir.py'nin tablosundan okur.
 def ozet_tablosu():
-    genelleme = pd.read_csv(METRIK_KLASORU / "genelleme_eer.csv", index_col="model")
+    genelleme = pd.read_csv(GENELLEME_YOLU, index_col="model")
     satirlar = []
     for model, etiket, dev_dosyasi in MODELLER:
         with open(METRIK_KLASORU / dev_dosyasi, encoding="utf-8") as dosya:
@@ -55,7 +60,7 @@ def ozet_tablosu():
 
 # Her model için üç testin EER'sini yan yana çubuklarla çizer; %50 şans çizgisini ekler.
 def grafik_ciz(tablo):
-    sekil, eksen = plt.subplots(figsize=(10, 5))
+    sekil, eksen = plt.subplots(figsize=(11, 5))
     konumlar = np.arange(len(tablo))
     genislik = 0.26
 
