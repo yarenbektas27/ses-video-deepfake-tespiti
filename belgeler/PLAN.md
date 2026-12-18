@@ -72,8 +72,7 @@ proje1_deepfake/
 │   ├── 02_ses_sessizlik_analizi.ipynb
 │   ├── 03_ses_genelleme_teshisi.ipynb    # In-the-Wild'daki ters tahminlerin sebebi
 │   ├── colab_ses.ipynb                   # Faz 3B'nin Colab adımları
-│   ├── 04_video_kesif.ipynb
-│   ├── 05_yuz_kontrol.ipynb
+│   ├── 04_video_kesif.ipynb             # şeritler, yüz kontrolü, filigran, siyah bantlar
 │   └── 06_video_frekans_analizi.ipynb   # GAN ve üretici izleri
 │
 ├── kaynak/
@@ -682,7 +681,7 @@ Başvuru ve sonrası:
 - [x] Tam çıkarma (18 Aralık, 6 işlem, ~16 dk, video başına ~34 ms):
   - Celeb-DF: 6.528 şerit; 1 video atlandı (tek kareli Celeb-real videosu)
   - GenVideo: 21.491 şerit (10.000 gerçek, 11.491 sahte); 372 ZeroScope videosu atlandı (16x576). ZeroScope'ta 1.619 test videosu kalıyor
-- [ ] Birkaç şeride gözle bakılır (gerçek ve sahte, iki veri seti)
+- [x] Şeritlere gözle bakıldı (`04_video_kesif.ipynb`, her gruptan 2 video): kareler doğru anlardan, zaman soldan sağa ilerliyor. Pencere bazen bir sahne geçişine denk geliyor; kural etikete bakmadığı için iki sınıfta da olabilir
 
 **4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`, `araclar/yuz_cikar.py`, `video_veri.yaml` (`yuzler`)
 - [x] Yüzler, kare şeritleriyle **aynı 16 andan** (aynı pencere ve hedef zamanlar) ama kırpılmamış karelerden alınır; şeritteki 224'lük orta kırpımda yüz kesilmiş olabilir. Yüz şeridindeki k. kare, kare şeridindeki k. kareyle aynı an
@@ -696,7 +695,7 @@ Başvuru ve sonrası:
 - [x] Tam çıkarma (18 Aralık, ~75 dk; Celeb-DF video başına 220 ms, denemede 111 ms. Muhtemel neden: OpenCV her işlemde kendi iş parçacıklarını açıyor, 6 işlem çekirdekler için yarışıyor; sonraki uzun işlerde işlem başına tek iş parçacığı denenecek):
   - Celeb-DF: 6.527 yüz şeridi (1 YouTube videosunda yeterli yüz yok). Yüz, karenin kısa kenarının ~%38'i; gerçek, sahte ve YouTube'da aynı (0,381 / 0,378 / 0,379), yani yüz boyutu sınıf ipucu değil
   - GenVideo: 5.067 yüz şeridi. Yüzlü pay gerçeklerde %29, sahtelerde %11–23 (SEINE %11, SVD %12, ZeroScope %22, Latte, OpenSora ve pika %23). Fark var ama uç değil; yüz dalı yalnızca Celeb-DF ile eğitileceği için etkisi yok (`KARARLAR.md` 18)
-- [ ] `defterler/05_yuz_kontrol.ipynb`: rastgele 50 kırpıntı gözle kontrol
+- [x] Rastgele 50 kırpıntı gözle kontrol edildi; hepsi doğru, yüz ortada. **Plandan sapma:** ayrı bir `05_yuz_kontrol.ipynb` yerine `04_video_kesif.ipynb`'de (aynı videolar). Celeb-DF videolarının %98'inde 16 karenin hepsinde yüz var; en kötüsü 8/16. Zayıf nokta: sahne geçişinde doldurulan kutu yanlış yere düşebiliyor (YouTube 00124); 12 ya da daha az yüzlü karesi olan yalnızca 13 video var
 
 **4.5 Bölme** — `veri_isleme/video/bolme.py`, `araclar/video_bol.py`, `video_veri.yaml` (`bolme`)
 - [x] Celeb-DF: kişi bazlı train/val; resmi test listesi değişmez. Sahte video iki kişiye bağlı (`id0_id16_0000`: id0'ın videosuna id16'nın yüzü). Ünlülerin ve YouTube videolarının (her biri kendi kişisi) ayrı ayrı %20'si val'e ayrılır; tek havuzdan seçilse sayıca çok olan YouTube videoları ağır basar, val'e az sahte düşerdi. Videonun bütün kişileri val'deyse val, hiçbiri değilse train; iki kişisi farklı taraflara düşen sahte **dışarıda bırakılır** (sızıntının bedeli; sayısı raporlanır)
@@ -716,8 +715,11 @@ Başvuru ve sonrası:
 - Resmi test kümesindeki 56 ünlünün 45'i train'de de var (Celeb-DF'nin kendi protokolü); raporda "aynı kişiler, farklı videolar" diye belirtilecek
 
 **4.6 Keşif** — `defterler/04_video_kesif.ipynb`, `06_video_frekans_analizi.ipynb`
-- [ ] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü)
-- [ ] Filigran kontrolü: üretilmiş videolarda üretici logosu varsa model logoyu öğrenebilir
+- [x] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü). Biçim özeti `KARARLAR.md` 17'de; şeritlere gözle bakıldı
+- [x] Filigran kontrolü: her grubun ortalama karesi ve ortalamanın keskin ayrıntısı (kırpılmış karelerde, modelin gördüğü hâliyle). **pika'nın 768x768 videolarında sağ altta "PIKA LABS" filigranı var:** 1.963 videonun 325'i (%16,6); öteki çözünürlüklerde kırpma logoyu kesiyor, öteki gruplarda filigran yok. Karar: bütün videolarda sağ alt 40x40 piksel maskelenir (`KARARLAR.md` 22). Maskenin filigranı kapsadığı defterde ölçüldü (gereken kenar 38 piksel)
+- [x] Siyah bantlar (üstte ya da altta en az 4 koyu satır): Celeb-DF'de %10–15 (gerçek ve sahtede benzer), GenVideo gerçeklerinde %11, üreticilerde %0–22. En sık ve en kalın Latte'de (%22, ~27 satır). Maskelenmiyor; Faz 6'daki biçim modeline eklenecek (`KARARLAR.md` 22)
+- [x] ZeroScope'un 16x576 videoları (372): eksenleri karışmış kaydedilmiş, geri çevrilince gri ve renkleri ters bir görüntü çıkıyor. Kullanılmıyor; ZeroScope'ta 1.619 test videosu kalıyor (`KARARLAR.md` 23)
+- Not: Üretilmiş videoların bir kısmı çizgi film ya da grafik; bu bir içerik farkı, ön işlemeyle kapanmaz. Faz 6'nın hata analizinde bakılacak
 - [ ] Gerçek ve sahte karelerin ortalama frekans spektrumu: GAN'ların ve yukarı örneklemenin bıraktığı izler, Celeb-DF ve GenVideo için ayrı ayrı
 
 **Faz 4 bitti sayılır:** Tablo tamam ve eksik dosya 0; her video için 16 tam kare ve (varsa) yüz kırpıntıları hazır; bölmeler yazılmış; frekans analizi grafikleri var; gerçek dünya test kümesinde en az 40 video toplanmış.
@@ -733,11 +735,11 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 ```
 
 **5.1 FFT baseline** — `oznitelikler/video_oznitelik.py`
-- [ ] Karelerin azimutal ortalama frekans spektrumu + Faz 2'deki klasik modeller (`klasik.py`)
+- [ ] Karelerin azimutal ortalama frekans spektrumu + Faz 2'deki klasik modeller (`klasik.py`). Kareler okunurken sağ alt köşe maskelenir (`kose_maskele`, `KARARLAR.md` 22)
 - Basit bir yöntemin nereye kadar gidebildiğini gösterir; 4.6'daki frekans analiziyle bağlantılı
 
 **5.2 CLIP öznitelikleri** — `oznitelikler/clip_oznitelik.py`, `araclar/video_oznitelik_cikar.py`
-- [ ] CLIP ViT-B/16 (dondurulmuş) ile her yüz kırpıntısı ve her tam kare için 512 boyutlu vektör çıkarılır ve `.npy` olarak kaydedilir
+- [ ] CLIP ViT-B/16 (dondurulmuş) ile her yüz kırpıntısı ve her tam kare için 512 boyutlu vektör çıkarılır ve `.npy` olarak kaydedilir. Tam karelerde sağ alt köşe maskelenir (`KARARLAR.md` 22); yüz kırpıntılarında maske yok
 - Omurga eğitilmediği için bu iş yerelde, 4 GB VRAM'le yapılır; sonraki eğitimler saniyeler/dakikalar sürer
 - [ ] Bozulmalı kopyalar da çıkarılır (`bozulmalar.py`): JPEG sıkıştırma, bulanıklık, küçültüp büyütme — sosyal medya videolarının hâlini taklit etmek için
 

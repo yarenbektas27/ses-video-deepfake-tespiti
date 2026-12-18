@@ -30,6 +30,10 @@ kareler:
   en_az_kare: 8                   # daha az karesi olan video atlanır
   en_kucuk_kenar: 128             # kısa kenarı bundan küçük video atlanır (ör. ZeroScope'ta 16x576)
   is_sayisi: 6                    # paralel işlem sayısı (16 GB RAM için; PLAN.md 3.6 notu)
+  # pika'nın 768x768 videolarında sağ altta filigran var (KARARLAR.md 22). Şeritlere dokunulmaz;
+  # şeritler okunurken bütün videoların bütün karelerinde sağ alt köşenin bu kadar pikseli
+  # siyaha boyanır (kose_maskele). Yüz şeritlerine uygulanmaz.
+  filigran_maskesi: 40
 
 # Yüz kırpma (PLAN.md 4.4). Yüzler kare şeritleriyle aynı 16 andan, kırpılmamış karelerden alınır.
 yuzler:

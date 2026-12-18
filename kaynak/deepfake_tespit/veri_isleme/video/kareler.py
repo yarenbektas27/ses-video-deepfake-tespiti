@@ -99,6 +99,16 @@ def seridi_oku(yol, boyut):
     return np.stack(np.split(serit, serit.shape[1] // boyut, axis=1))
 
 
+# Karelerin sağ alt köşesindeki kenar x kenar pikseli siyaha boyar ve yeni dizi döndürür. kareler
+# tek kare (yükseklik, genişlik, kanal) ya da kare yığını (..., yükseklik, genişlik, kanal)
+# olabilir. pika'nın filigranını kapatmak için bütün videolara aynı uygulanır (KARARLAR.md 22).
+def kose_maskele(kareler, kenar):
+    maskeli = np.array(kareler, copy=True)
+    if kenar > 0:
+        maskeli[..., -kenar:, -kenar:, :] = 0
+    return maskeli
+
+
 # Videonun penceresini (başlangıç, bitiş) saniye olarak döndürür. Yalnızca dosya kimliğine ve
 # videonun süresine bağlı; her çalıştırmada aynı pencere çıkar.
 def videonun_penceresi(dosya_id, sure, ayarlar):

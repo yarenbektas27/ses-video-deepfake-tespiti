@@ -14,6 +14,7 @@ from deepfake_tespit.veri_isleme.video.kareler import (
     hedef_zamanlar,
     kare_hazirla,
     kareleri_oku,
+    kose_maskele,
     pencere_sec,
     seridi_kaydet,
     seridi_oku,
@@ -90,6 +91,18 @@ def test_serit_renk_sirasini_koruyarak_yazilip_okunur(tmp_path):
     assert kareler.shape == (3, BOYUT, BOYUT, 3)
     assert kareler[0, ..., 0].mean() > 200 and kareler[0, ..., 2].mean() < 50
     assert kareler[1, ..., 2].mean() > 200 and kareler[1, ..., 0].mean() < 50
+
+
+def test_kose_maskele_yalnizca_sag_alt_koseyi_siyaha_boyar():
+    kareler = np.full((3, BOYUT, BOYUT, 3), 200, dtype=np.uint8)
+    maskeli = kose_maskele(kareler, 40)
+    assert maskeli.shape == kareler.shape and maskeli.dtype == kareler.dtype
+    assert (maskeli[:, -40:, -40:, :] == 0).all()
+    assert (maskeli[:, :-40, :, :] == 200).all() and (maskeli[:, :, :-40, :] == 200).all()
+    # Girdi değişmez; tek kare de maskelenir; kenar 0 ise hiçbir şey değişmez.
+    assert (kareler == 200).all()
+    assert (kose_maskele(kareler[0], 40)[-40:, -40:] == 0).all()
+    assert (kose_maskele(kareler, 0) == kareler).all()
 
 
 def test_videoyu_isle_seridi_yazar_ve_durumu_dondurur(tmp_path):

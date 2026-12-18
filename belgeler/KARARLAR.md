@@ -200,3 +200,20 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Eşik:** SVM'nin skorları eşiğin iki yanında dengeli (geliştirme yarısında EER eşiği 0,53); demoda 0,5 kullanılabilir. İnce ayarlı modelin skorları uçlarda ve sahtelerin üçte biri kadarına emin biçimde "gerçek" diyor; 0,5'te sahtelerin %42'sini kaçırıyor. Bu da SVM'yi son model olarak tutmak için ek bir neden.
 - **Sınırlılıklar:** XLS-R + SVM'nin In-the-Wild temsilleri yalnızca pencereli çıkarıldı, "ilk 4 sn" ölçümü yok. SVM 20.000 kayıtla eğitildi. İnce ayar tek tohumla, 6 epoch eğitildi.
 - **Not:** Aynı ölçümde Random Forest'ın In-the-Wild EER'ı %76,67 yerine %76,63 çıktı. Pencere ortalaması float32'de alınıyordu; Random Forest'ın çok sayıdaki eşit skorunun bir kısmının sırası değişti. Test kümesi ikinci kez kullanılmasın diye ölçüm tekrarlanmadı; fonksiyon düzeltildi (PLAN.md 3B.8).
+
+## 22. GenVideo'da filigran ve siyah bantlar
+
+- **Bulgu (`04_video_kesif.ipynb`):** Her grubun 300 videosunun ortalama karesine bakıldı; her videoda aynı yerde duran bir şey ortalamada keskin kalıyor. Bakılan kareler kırpılmış kareler, yani modelin gördüğü hâli.
+  - **pika filigranı:** 768x768 videolarının sağ altında "PIKA LABS" yazısı var. 1.963 pika videosunun 325'inde (%16,6) bulundu (köşenin filigranla korelasyonu 0,5'ten büyük). Öteki çözünürlüklerde ortadan kırpma logoyu kesip atıyor. Öteki üreticilerde ve gerçeklerde filigran yok.
+  - **Siyah bantlar** (üstte ya da altta en az 4 koyu satır): Celeb-DF'de %10–15 (gerçek ve sahtede benzer), GenVideo gerçeklerinde %11, üreticilerde %0–22. En sık Latte'de (%22); bantları da en kalın (üstte ve altta ~27 satır).
+- **Karar (filigran):** Bütün videoların bütün tam karelerinde sağ alt 40x40 piksel siyaha boyanıyor (`video_veri.yaml` → `kareler.filigran_maskesi`, `kose_maskele`). Şeritler yeniden çıkarılmıyor; maske okunurken uygulanıyor. Yüz kırpıntılarına uygulanmıyor (yüz dalı yalnızca Celeb-DF ile eğitiliyor).
+- **Gerekçe:** pika bir eğitim üreticisi. Filigran kalırsa model "sağ altta yazı varsa sahte" diye öğrenebilir; val'deki pika sonucu da olduğundan iyi görünür. Maske sınıfa bakmadığı için yeni bir ipucu yaratmıyor ve görüntünün yalnızca %3'ünü kapatıyor. Filigranın kapladığı alan defterde ölçüldü: 768x768 pika'ların ortalamasında satır 194–223, sütun 186–223 (harflerin çevresindeki bulanık geçişle); gereken kenar 38 piksel, maske 40 piksel.
+- **Alternatifler:** Filigranlı pika videolarını çıkarmak (eşiğin altında kalan birkaç video gözden kaçabilirdi) ya da pika'yı tamamen çıkarmak (24 kare/sn olan tek üretici kaybolurdu). Yalnızca filigranlı videolara maske uygulamak ise siyah köşeyi yeni bir ipucuna çevirirdi.
+- **Karar (bantlar):** Siyah bantlar maskelenmiyor. Gerçeklerde de var, yani "bant = sahte" diye basit bir ipucu yok. Yükseklikleri videodan videoya değiştiği için maskelemek de zor. Faz 6'daki biçim modeline (karar 17) "bant var mı, kaç satır" bilgisi eklenecek; Latte'nin kalın bantlarının bir ipucu olup olmadığı orada ölçülecek.
+
+## 23. ZeroScope'taki bozuk videolar
+
+- **Bulgu:** ZeroScope'un 1.991 videosunun 372'si 16x576 çözünürlükte, 320 kare, 40 sn ve ~23 kbps. Normal ZeroScope videoları 576x320 ya da 256x256. Eksenler geri çevrilince (kare, yükseklik, genişlik → genişlik, kare, yükseklik) doğal bir görüntü çıkıyor: 16 kare, 320x576. Ama görüntü gri (üç kanal aynı) ve renkleri ters çevrilmiş gibi. Videolar veri setinde bu hâliyle kaydedilmiş.
+- **Karar:** Bu videolar kullanılmıyor. Kare çıkarmada zaten kısa kenarı 128'den küçük olduğu için atlanıyorlardı (`en_kucuk_kenar`).
+- **Gerekçe:** Düzeltilseler de renk bilgisi kayıp ve sıkıştırma çok ağır. Teste, öteki videolarda olmayan bir görüntü türü girerdi. ZeroScope'ta 1.619 test videosu kalıyor; görülmemiş üretici testi için yeterli.
+
