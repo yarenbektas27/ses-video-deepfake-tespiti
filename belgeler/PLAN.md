@@ -518,8 +518,9 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
   - `--modeller` ile yalnızca seçilen modeller çalışır; çıktı adlarına `_kismi` eklenir, tam tablonun üzerine yazılmaz
   - Klasik modellerin pencere ortalaması ortak `pencere_ortalamasi`'na, deneme örneklemesi `sinif_oraniyla_ornekle`'ye geçti (aynı 300 kaydı seçtiği doğrulandı). `grup_adlari` ortak modüle (`ssl_oznitelik.py`) taşındı
 - [ ] Test temsilleri yerelde çıkarılır: `ssl_oznitelik_cikar.py --test-kumeleri --is-sayisi 4` (ASVspoof eval 71.237 kayıt, In-the-Wild test yarısı 15.894 kayıt). Not: pencere ortalaması artık float32 bölünüyor (3B.7); geliştirme temsilleriyle fark yalnızca float16 yuvarlamasında
-- [ ] İnce ayarlı model Drive'dan (`deepfake_colab/modeller/ses_xlsr_ince_ayar.pt`) `modeller/`'e indirilir
-- [ ] `degerlendir.py --deneme --modeller xlsr_orta_svm xlsr_ince_ayar` ile kod ve süre denenir
+- [x] İnce ayarlı model Drive'dan `modeller/`'e indirildi (602 MB)
+- [x] `degerlendir.py --deneme --modeller xlsr_orta_svm xlsr_ince_ayar`: kod çalışıyor, dev sonuçları eğitimdekilerle tutarlı (XLS-R + SVM %0,37, ince ayarlı %0). Ama ince ayarlı model 300 kayıtta 67 sn sürdü (eval için 4 saatten fazla)
+- [x] **Neden:** GPU belleği 4.613 MB'a çıkıyordu (kart 4.096 MB); fazlası Windows'un paylaşımlı sistem belleğine taşıyor ve işlem ~10 kat yavaşlıyordu. float32 ağırlıklar (1,26 GB), karışık hassasiyetin yarım kopyaları ve batch 32 birlikte sığmıyordu. **Çözüm:** ağırlıklar GPU'da doğrudan bf16 (0,6 GB), batch 16: bellek 2 GB, kayıt başına 194 ms'den 20 ms'ye. Ağırlıkları bf16'ya çevirmenin skorlara etkisi, aynı denemenin float32 ağırlıklı skorlarıyla karşılaştırılarak ölçülür
 - [ ] Son modeller ASVspoof eval ve In-the-Wild test yarısında **bir kez** ölçülür (ilk 4 sn ve pencereli; saldırı bazında EER):
   - LFCC + SVM (önceki klasik)
   - CNN bozulmalı (önceki derin öğrenme)

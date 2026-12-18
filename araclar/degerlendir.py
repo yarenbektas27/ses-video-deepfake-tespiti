@@ -62,6 +62,9 @@ PARALEL_SUREC_SAYISI = 4
 BATCH = 64
 DENEME_ORNEK_SAYISI = 300
 SKOR_KLASORU = METRIK_KLASORU / "genelleme_skorlari"
+# İnce ayarlı XLS-R'ın batch'i. Eğitimdeki 32, 4 GB'lık kartta belleği aşıp paylaşımlı sistem
+# belleğine taşıyor ve ~10 kat yavaşlıyor; 16'da ~2 GB (RTX 3050, 18 Aralık ölçümü).
+XLSR_DEGERLENDIRME_BATCH = 16
 XLSR_TEMSIL_KLASORU = ISLENMIS_VERI_KLASORU / "ses" / "xlsr"
 
 # Test edilecek modeller. Klasik modellerin öznitelik klasörü, ön işleme ve öznitelik ayarlarının
@@ -215,27 +218,29 @@ def xlsr_klasik_skorlar(bilgi, parca, tablo):
 
 
 # İnce ayarlı XLS-R'ı kaydındaki ayarlarla kurar ve en iyi epoch'un ağırlıklarını yükler. Önceden
-# eğitilmiş ağırlıklar indirilmez; kayıttakiler zaten onların yerine geçer. Kayıt yarım
-# hassasiyette (float16) tutuluyor, float32'ye çevrilerek yüklenir.
-def xlsr_ince_ayar_yukle(bilgi, cihaz):
+# eğitilmiş ağırlıklar indirilmez; kayıttakiler zaten onların yerine geçer. Ağırlıklar veri_tipi
+# (GPU'da bfloat16) olarak tutulur. float32 ağırlıklar karışık hassasiyette 4 GB'lık kartın
+# belleğini aşıyor: hem kendileri hem çalışma sırasındaki yarım kopyaları duruyor.
+def xlsr_ince_ayar_yukle(bilgi, cihaz, veri_tipi):
     kayit = torch.load(MODEL_KLASORU / bilgi["dosya"], map_location="cpu", weights_only=False)
     model = xlsr_model_olustur(kayit["model_adi"], kayit["ince_ayar_ayarlari"],
                                onceden_egitilmis=False)
     model.load_state_dict({ad: deger.float() if deger.is_floating_point() else deger
                            for ad, deger in kayit["model"].items()})
-    return model.to(cihaz).eval(), kayit["ince_ayar_ayarlari"], kayit["on_isleme_ayarlari"]
+    model = model.to(cihaz, dtype=veri_tipi).eval()
+    return model, kayit["ince_ayar_ayarlari"], kayit["on_isleme_ayarlari"]
 
 
-# İnce ayarlı XLS-R'ın skorları; eğitimdeki karışık hassasiyetle (kart bfloat16 desteklemiyorsa
-# float16). Pencereli testte pencereler batch'ler hâlinde modele verilir, kaydın skoru pencere
-# olasılıklarının ortalaması (eğitimdeki In-the-Wild ölçümüyle aynı).
+# İnce ayarlı XLS-R'ın skorları. GPU'da eğitimdeki gibi bfloat16 (kart desteklemiyorsa float16),
+# işlemcide float32. Pencereli testte pencereler batch'ler hâlinde modele verilir, kaydın skoru
+# pencere olasılıklarının ortalaması (eğitimdeki In-the-Wild ölçümüyle aynı).
 def xlsr_ince_ayar_skorlar(bilgi, pencereli, tablo, cihaz):
-    model, ayarlar, on_isleme_ayarlari = xlsr_ince_ayar_yukle(bilgi, cihaz)
     amp = cihaz.type == "cuda"
-    veri_tipi = getattr(torch, ayarlar["amp_veri_tipi"])
-    if amp and veri_tipi == torch.bfloat16 and not torch.cuda.is_bf16_supported():
-        veri_tipi = torch.float16
-    batch = ayarlar["degerlendirme_batch"]
+    veri_tipi = torch.float32
+    if amp:
+        veri_tipi = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    model, _, on_isleme_ayarlari = xlsr_ince_ayar_yukle(bilgi, cihaz, veri_tipi)
+    batch = XLSR_DEGERLENDIRME_BATCH
     if not pencereli:
         yukleyici = DataLoader(SesVeriKumesi(tablo, on_isleme_ayarlari), batch_size=batch,
                                num_workers=IS_SAYISI)
