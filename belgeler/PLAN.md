@@ -714,13 +714,17 @@ Başvuru ve sonrası:
 - Celeb-DF'de havuzdaki sahtelerin %35'i dışarıda kaldı (kişiler karışık eşleşmiş). Kabul edildi: kaybedilen yalnızca sahte (train'de hâlâ gerçeklerin ~6 katı), SBI gerçeklerden ek sahte üretecek; val oranını düşürmek val'deki sahteleri de azaltırdı (`KARARLAR.md` 18)
 - Resmi test kümesindeki 56 ünlünün 45'i train'de de var (Celeb-DF'nin kendi protokolü); raporda "aynı kişiler, farklı videolar" diye belirtilecek
 
-**4.6 Keşif** — `defterler/04_video_kesif.ipynb`, `06_video_frekans_analizi.ipynb`
+**4.6 Keşif ✓** — `defterler/04_video_kesif.ipynb`, `06_video_frekans_analizi.ipynb`, `oznitelikler/video_oznitelik.py`
 - [x] Süre, çözünürlük, FPS dağılımları; gerçek ve sahte arasında bu açılardan fark var mı (kısayol kontrolü). Biçim özeti `KARARLAR.md` 17'de; şeritlere gözle bakıldı
 - [x] Filigran kontrolü: her grubun ortalama karesi ve ortalamanın keskin ayrıntısı (kırpılmış karelerde, modelin gördüğü hâliyle). **pika'nın 768x768 videolarında sağ altta "PIKA LABS" filigranı var:** 1.963 videonun 325'i (%16,6); öteki çözünürlüklerde kırpma logoyu kesiyor, öteki gruplarda filigran yok. Karar: bütün videolarda sağ alt 40x40 piksel maskelenir (`KARARLAR.md` 22). Maskenin filigranı kapsadığı defterde ölçüldü (gereken kenar 38 piksel)
 - [x] Siyah bantlar (üstte ya da altta en az 4 koyu satır): Celeb-DF'de %10–15 (gerçek ve sahtede benzer), GenVideo gerçeklerinde %11, üreticilerde %0–22. En sık ve en kalın Latte'de (%22, ~27 satır). Maskelenmiyor; Faz 6'daki biçim modeline eklenecek (`KARARLAR.md` 22)
 - [x] ZeroScope'un 16x576 videoları (372): eksenleri karışmış kaydedilmiş, geri çevrilince gri ve renkleri ters bir görüntü çıkıyor. Kullanılmıyor; ZeroScope'ta 1.619 test videosu kalıyor (`KARARLAR.md` 23)
 - Not: Üretilmiş videoların bir kısmı çizgi film ya da grafik; bu bir içerik farkı, ön işlemeyle kapanmaz. Faz 6'nın hata analizinde bakılacak
-- [ ] Gerçek ve sahte karelerin ortalama frekans spektrumu: GAN'ların ve yukarı örneklemenin bıraktığı izler, Celeb-DF ve GenVideo için ayrı ayrı
+- [x] Gerçek ve sahte karelerin ortalama frekans spektrumu, Celeb-DF ve GenVideo için ayrı ayrı (`06_video_frekans_analizi.ipynb`). Yalnızca train ve val videoları, grup başına 300; kareler modelin göreceği hâliyle (maskeli). Spektrum ve halka ortalaması fonksiyonları 5.1'de kullanılmak üzere `oznitelikler/video_oznitelik.py`'de (Hann penceresi, log güç, halka ortalaması; testli). Sonuçlar (`KARARLAR.md` 24):
+  - Izgara biçiminde üretici izi görünmüyor; farklar spektrumun geneline yayılmış (küçültme ve JPEG ince izleri silmiş olabilir)
+  - Celeb-DF'de sahteler yüksek frekansta biraz daha zayıf (~−0,17); YouTube-real ise Celeb-real'den daha keskin (+0,3), yalnızca gerçek sınıfta olduğu için küçük bir ipucu
+  - GenVideo'da farkların önemli bir kısmı orijinal çözünürlükten geliyor: pika'nın kendi çözünürlükleri arasındaki fark (−0,85 ile +1,5), sahte–gerçek farkından (+0,2 ile +0,8) büyük. Latte açık ara en farklı (yüksek frekansta ~−2)
+  - Yüksek frekans enerjisiyle tek başına ayrım (train/val, AUC): Celeb-synthesis 0,44, SVD 0,63, OpenSora 0,60, pika 0,56, Latte 0,18 (ters yönde 0,82)
 
 **Faz 4 bitti sayılır:** Tablo tamam ve eksik dosya 0; her video için 16 tam kare ve (varsa) yüz kırpıntıları hazır; bölmeler yazılmış; frekans analizi grafikleri var; gerçek dünya test kümesinde en az 40 video toplanmış.
 

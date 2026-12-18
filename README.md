@@ -70,6 +70,8 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 - Attacks A12, A13 and A17, which the earlier models mostly failed on, are nearly solved by XLS-R + SVM (0.1–2.9% EER). A10 (WaveRNN) remains the hardest attack for both XLS-R models.
 - Video: in GenVideo, real and fake videos differ strongly in format. Real videos are about 10 s long with a variable frame rate around 29 fps; generated videos are 2–3.6 s, mostly 8 fps, at other resolutions. Duration alone would nearly separate the classes, so frame sampling, resizing and compression are made identical for both classes. In Celeb-DF real and fake videos have the same format.
 - OpenCV misreads GenVideo's variable-frame-rate real videos (wrong frame rate and duration, frames cut off after 242). All video reading was moved to PyAV.
+- 325 of pika's 1,963 videos (all 768×768) carry a "PIKA LABS" watermark in the bottom-right corner, which survives cropping. The bottom-right 40×40 pixels are masked in every frame of every video, so the mask itself is not a class cue. 372 ZeroScope videos are stored with swapped axes (16×576, grayscale) and are not used.
+- Frequency spectra show no grid-like generator traces after resizing to 224×224 and JPEG compression. In GenVideo, spectra depend strongly on the original resolution: the same generator at different resolutions differs as much as real from fake. Frequency-based results on GenVideo are therefore compared with a format-only model.
 
 ## Repository structure
 
@@ -142,7 +144,7 @@ python araclar/video_bol.py                     # train / val / test split
 | 2 | Audio: preprocessing, features, classical ML | Done |
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
-| 4 | Video data pipeline | Done except the exploration notebook |
+| 4 | Video data pipeline | Done except our own real-world test set |
 | 5 | Video models | — |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |

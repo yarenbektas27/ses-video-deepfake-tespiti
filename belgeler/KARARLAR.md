@@ -217,3 +217,13 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Karar:** Bu videolar kullanılmıyor. Kare çıkarmada zaten kısa kenarı 128'den küçük olduğu için atlanıyorlardı (`en_kucuk_kenar`).
 - **Gerekçe:** Düzeltilseler de renk bilgisi kayıp ve sıkıştırma çok ağır. Teste, öteki videolarda olmayan bir görüntü türü girerdi. ZeroScope'ta 1.619 test videosu kalıyor; görülmemiş üretici testi için yeterli.
 
+## 24. Frekans spektrumu ve çözünürlük
+
+- **Bulgu (`06_video_frekans_analizi.ipynb`, yalnızca train ve val, grup başına 300 video):**
+  - Ortalama spektrumlarda GAN'lardan ve yukarı örneklemeden beklenen ızgara biçiminde tepeler yok; farklar spektrumun geneline yayılmış. Kareler 224'e küçültülüp JPEG ile kaydedildiği için ince izler (varsa) silinmiş olabilir.
+  - Celeb-DF'de sahteler yüksek frekanslarda biraz daha az enerji taşıyor (~−0,17 log güç). YouTube-real, Celeb-real'den bütün frekanslarda ~+0,3 daha keskin; yalnızca gerçek sınıfta olduğu için küçük bir biçim ipucu.
+  - GenVideo'da aynı üreticinin farklı çözünürlükteki videoları birbirinden, gerçeklerle sahteler kadar farklı (pika: −0,85 ile +1,5). Yani spektrum farklarının önemli bir kısmı orijinal çözünürlükten ve boyutlandırmadan geliyor. Latte, tek çözünürlükte olmasına rağmen yüksek frekansta çok düşük enerjiyle (~−2) açık ara en farklı üretici.
+- **Karar:** Spektrum öznitelikleri ve FFT baseline (5.1) olduğu gibi kullanılıyor; ama GenVideo'daki sonuçları biçim modeliyle (karar 17) birlikte yorumlanacak ve çözünürlüğe göre ayrı raporlanacak. Celeb-DF sonuçları Celeb-real ve YouTube-real için ayrı raporlanacak.
+- **Gerekçe:** Bir FFT modelinin GenVideo'daki başarısı sahteliği değil çözünürlük farkını ölçüyor olabilir. Bunu ayırmanın yolu, yalnızca biçim bilgisiyle eğitilen modelle karşılaştırmak ve aynı çözünürlükteki videolarda ayrıca ölçmek.
+- **Beklenti:** FFT baseline Celeb-DF'de zayıf olacak (tek öznitelikle AUC 0,56); GenVideo'da Latte ve biçim farkları yüzünden daha iyi görünecek.
+
