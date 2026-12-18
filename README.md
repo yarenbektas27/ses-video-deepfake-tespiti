@@ -17,25 +17,55 @@ The aim is not only a high score. We want to understand what the model bases its
 
 | Role | Audio | Video |
 |---|---|---|
-| Training | ASVspoof 2019 LA | Celeb-DF v2, GenVideo-100K (selected generators) |
-| Unseen-method test | ASVspoof 2019 LA eval (A07–A19) | GenVideo-100K (generators not used in training) |
-| Real-world test | In-the-Wild | Our own collected videos, Deepfake-Eval-2024 |
+| Training | ASVspoof 2019 LA | Celeb-DF v2, GenVideo-100K (SVD, OpenSora, Latte, pika + real videos) |
+| Unseen-method test | ASVspoof 2019 LA eval (attacks A07–A19) | GenVideo-100K generators not used in training (SEINE, ZeroScope) |
+| Real-world test | In-the-Wild (speaker-disjoint test half) | Our own collected videos, Deepfake-Eval-2024 (access pending) |
 
-Datasets are not included in the repository because of their licenses. Each is downloaded from its own source and extracted under `veri/ham/` (raw data). Real-world test sets are used only for evaluation, never for training.
+Datasets are not included in the repository because of their licenses. Each is downloaded from its own source and extracted under `veri/ham/` (raw data). From GenVideo-100K only a seeded random subset is extracted: 2,000 videos per generator and 10,000 real videos; the list of selected files is tracked in `veri/bolumler/genvideo_secim.csv`.
+
+**Evaluation protocol.** Test sets are used once, at the end, for the final models. In-the-Wild is split by speaker into two halves: model choices are made on the *development* half (at most 8 comparisons, all logged), and only the *test* half is reported as the real-world result.
 
 ## Method
 
 **Audio**
-- Preprocessing: 16 kHz, leading/trailing silence trimming, peak normalization, fixed 4-second segments. Silence trimming is applied because in ASVspoof 2019 LA the length of leading silence alone separates real and fake speech (AUC 0.74 on the dev set), a known shortcut.
-- Classical ML: MFCC and LFCC features + logistic regression, SVM, random forest, XGBoost
-- Deep learning: a small CNN on log-spectrograms
+- Preprocessing: 16 kHz, leading/trailing silence trimming, peak normalization, fixed 4-second segments. Silence trimming is applied because in ASVspoof 2019 LA the length of leading silence alone separates real and fake speech (AUC 0.74 on the dev set), a known shortcut. In-the-Wild recordings are scored with sliding 4-second windows and averaged.
+- Handcrafted features: MFCC and LFCC + logistic regression, SVM, random forest, XGBoost; a small CNN on log-spectrograms. Training with noise, reverberation, band-limiting and MP3 compression.
+- Pretrained representations: XLS-R (wav2vec 2.0, 300M parameters, frozen). Layer-group averages (lower, middle, upper layers) + classical models; and XLS-R fine-tuned end to end with learned layer weights (Google Colab, L4 GPU).
 
 **Video**
-- Simple baseline: frequency spectrum features + classical ML
-- Main system: two branches on a CLIP backbone — one looks at face crops, the other at the full frame, so videos without a clearly visible face can still be analyzed
-- For better generalization: Self-Blended Images (SBI) for extra fake face samples, and social-media-like degradations (compression, blur, resizing)
+- Data pipeline: videos are read with PyAV. 16 frames are taken from a random 2–4 second window chosen independently of the label, resized and center-cropped to 224×224 and saved with the same JPEG quality. Faces are detected at the same 16 time points with OpenCV YuNet and cropped with a 1.3× margin.
+- Splits: Celeb-DF is split by identity (a fake video involves two people; videos whose two people fall on different sides are excluded), GenVideo randomly by video; official test sets are kept as they are.
+- Planned models: a frequency-spectrum baseline + classical ML; the main system with two branches on a CLIP backbone (face crops trained on Celeb-DF, full frames trained on GenVideo); Self-Blended Images (SBI) and social-media-like degradations for generalization.
 
-**Evaluation:** Because the datasets are imbalanced, **EER** (equal error rate) and **AUC** are used instead of accuracy.
+**Metrics:** Because the datasets are imbalanced, **EER** (equal error rate) and **AUC** are used instead of accuracy.
+
+## Results so far
+
+**Audio, test sets (EER %, lower is better).** In-the-Wild: speaker-disjoint test half, windowed scoring.
+
+| Model | ASVspoof 2019 LA eval | In-the-Wild test half |
+|---|---|---|
+| LFCC + logistic regression | 24.42 | **27.58** |
+| LFCC + SVM | 23.44 | 66.83 |
+| Log-spectrogram CNN | 17.18 | 94.12 |
+| Log-spectrogram CNN, trained with degradations | **15.08** | 81.45 |
+| XLS-R middle layers + SVM | pending | pending |
+| XLS-R fine-tuned | pending | pending |
+
+**Audio, model selection (EER %, In-the-Wild development half).** Used only to choose models; not a test result.
+
+| Model | ASVspoof dev | In-the-Wild development half |
+|---|---|---|
+| XLS-R middle layers + SVM | 0.49 | **15.14** |
+| XLS-R middle layers + logistic regression | 0.90 | 15.71 |
+| XLS-R fine-tuned (best of 6 epochs) | 0.43 | 17.46 |
+
+**Findings**
+- Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
+- With XLS-R representations instead of LFCC, the same classifiers reach about 15% EER on the In-the-Wild development half; the best LFCC model reached 27.6% on the test half. The halves differ, so the direct comparison waits for the final measurement. Among XLS-R layer groups, the middle layers work best and the lower layers clearly worse.
+- Fine-tuning all of XLS-R did not beat the frozen representations with an SVM. The learned layer weights stayed almost uniform (all 25 between 0.038 and 0.041).
+- Video: in GenVideo, real and fake videos differ strongly in format. Real videos are about 10 s long with a variable frame rate around 29 fps; generated videos are 2–3.6 s, mostly 8 fps, at other resolutions. Duration alone would nearly separate the classes, so frame sampling, resizing and compression are made identical for both classes. In Celeb-DF real and fake videos have the same format.
+- OpenCV misreads GenVideo's variable-frame-rate real videos (wrong frame rate and duration, frames cut off after 242). All video reading was moved to PyAV.
 
 ## Repository structure
 
@@ -45,7 +75,7 @@ Folder names are in Turkish:
 ayarlar/       experiment settings (YAML)
 araclar/       command-line scripts
 veri/          data (not in the repo; only split lists under bolumler/ are tracked)
-defterler/     exploratory analysis notebooks
+defterler/     exploratory analysis notebooks and the Google Colab notebook
 kaynak/        the project's Python package (deepfake_tespit)
 testler/       pytest tests
 modeller/      trained models (not in the repo)
@@ -55,7 +85,7 @@ belgeler/      plan, coding standards and design decisions
 
 ## Setup
 
-Tested with Python 3.11 and an NVIDIA GPU (CUDA 13.2).
+Tested with Python 3.11 and an NVIDIA GPU (CUDA 13.2). Steps that need a larger GPU (XLS-R representations, fine-tuning) run on Google Colab with `defterler/colab_ses.ipynb`.
 
 ```
 python -m venv .venv
@@ -73,10 +103,31 @@ pytest
 
 ## Usage
 
+Audio:
+
 ```
 python araclar/veri_kontrol.py                  # checks file counts of the downloaded data
 python araclar/ses_hazirla.py                   # builds metadata tables for the audio datasets
-python araclar/oznitelik_cikar.py --tur lfcc    # extracts audio feature vectors
+python araclar/oznitelik_cikar.py --tur lfcc    # extracts handcrafted audio features
+python araclar/egit.py --tur lfcc --model svm  # trains a classical model on handcrafted features
+python araclar/egit_cnn.py --bozulmali          # trains the log-spectrogram CNN with degradations
+python araclar/itw_bol.py                       # splits In-the-Wild by speaker
+python araclar/ssl_oznitelik_cikar.py           # extracts XLS-R representations (GPU; test sets
+                                                #   only with --test-kumeleri, for the final run)
+python araclar/ssl_klasik_egit.py --asama katman   # classical models on XLS-R representations
+python araclar/egit_xlsr.py                     # fine-tunes XLS-R (GPU)
+python araclar/degerlendir.py --itw-yarisi test # final measurement on the test sets
+```
+
+Video:
+
+```
+python araclar/genvideo_ayikla.py --arsiv-klasoru <archive folder>   # extracts the GenVideo subset
+python araclar/video_hazirla.py                 # builds video tables with format information
+python araclar/video_ozellikleri.py             # summarizes resolution, frame rate, duration
+python araclar/kare_cikar.py                    # extracts 16-frame strips
+python araclar/yuz_cikar.py                     # extracts 16-face strips
+python araclar/video_bol.py                     # train / val / test split
 ```
 
 ## Status
@@ -84,9 +135,10 @@ python araclar/oznitelik_cikar.py --tur lfcc    # extracts audio feature vectors
 | Phase | Content | Status |
 |---|---|---|
 | 1 | Setup, data acquisition, audio data analysis | Done |
-| 2 | Audio: preprocessing, features, classical ML | In progress |
-| 3 | Audio: deep learning, real-world test | — |
-| 4 | Video data pipeline | Downloading data |
+| 2 | Audio: preprocessing, features, classical ML | Done |
+| 3 | Audio: deep learning, real-world test | Done |
+| 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Final test measurement in progress |
+| 4 | Video data pipeline | Done except the exploration notebook |
 | 5 | Video models | — |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |

@@ -532,7 +532,8 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - [ ] Son tablo: model × (dev, ASVspoof eval, In-the-Wild test); `ses_genelleme_grafik.py` yeni modellerle güncellenir
 - [ ] `03_ses_genelleme_teshisi.ipynb`'nin skor bölümü yeni modelle tekrar çalıştırılır: In-the-Wild gerçekleri artık 1,0'a yığılıyor mu, yoksa dağılıyor mu?
 - [ ] `KARARLAR.md`: In-the-Wild bölmesi; klasik kolda katman seçimi; ince ayar sonucu ve ses tarafının son modeli
-- [ ] README'nin durum tablosu güncellenir
+- [x] README baştan güncellendi (18 Aralık): veri setleri, değerlendirme düzeni, ses ve video yöntemleri, şimdiye kadarki sonuçlar (test ve model seçimi ayrı tablolarda), bulgular, komutlar, durum tablosu
+- [ ] README'deki XLS-R test sonuçları ("pending") ölçümden sonra doldurulur
 
 **Faz 3B bitti sayılır:** In-the-Wild bölmesi commit'lenmiş; iki kolun son modeli seçilmiş ve test yarısında bir kez ölçülmüş; son tablo, grafik ve kararlar yazılmış; ince ayarlı model yerelde çalışıyor.
 
