@@ -7,6 +7,8 @@ asvspoof_eval,svm_kirpma_kapali,11.8,0.9535
 asvspoof_eval,cnn_kirpma_acik,17.18,0.9064
 asvspoof_eval,cnn_kirpma_kapali,19.18,0.8834
 asvspoof_eval,cnn_bozulmali_kirpma_acik,15.08,0.9268
+asvspoof_eval,xlsr_orta_svm,5.2,0.9883
+asvspoof_eval,xlsr_ince_ayar,10.83,0.9629
 in_the_wild_ilk_4sn,lr_kirpma_acik,26.37,0.7981
 in_the_wild_ilk_4sn,rf_kirpma_acik,76.05,0.1678
 in_the_wild_ilk_4sn,xgb_kirpma_acik,72.54,0.2107
@@ -15,11 +17,14 @@ in_the_wild_ilk_4sn,svm_kirpma_kapali,80.22,0.1334
 in_the_wild_ilk_4sn,cnn_kirpma_acik,93.82,0.0317
 in_the_wild_ilk_4sn,cnn_kirpma_kapali,87.13,0.0803
 in_the_wild_ilk_4sn,cnn_bozulmali_kirpma_acik,80.13,0.1272
-in_the_wild_pencereli,lr_kirpma_acik,27.58,0.7843
-in_the_wild_pencereli,rf_kirpma_acik,76.67,0.1594
+in_the_wild_ilk_4sn,xlsr_ince_ayar,14.18,0.9331
+in_the_wild_pencereli,lr_kirpma_acik,27.58,0.7842
+in_the_wild_pencereli,rf_kirpma_acik,76.63,0.1594
 in_the_wild_pencereli,xgb_kirpma_acik,72.88,0.2042
 in_the_wild_pencereli,svm_kirpma_acik,66.83,0.2811
 in_the_wild_pencereli,svm_kirpma_kapali,81.27,0.1244
 in_the_wild_pencereli,cnn_kirpma_acik,94.12,0.0283
 in_the_wild_pencereli,cnn_kirpma_kapali,88.24,0.0714
 in_the_wild_pencereli,cnn_bozulmali_kirpma_acik,81.45,0.1163
+in_the_wild_pencereli,xlsr_orta_svm,12.55,0.9439
+in_the_wild_pencereli,xlsr_ince_ayar,12.79,0.9449

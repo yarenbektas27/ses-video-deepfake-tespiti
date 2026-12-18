@@ -3,7 +3,9 @@ cnn_bozulmali_kirpma_acik,15.08,80.13,81.45
 cnn_kirpma_acik,17.18,93.82,94.12
 cnn_kirpma_kapali,19.18,87.13,88.24
 lr_kirpma_acik,24.42,26.37,27.58
-rf_kirpma_acik,27.81,76.05,76.67
+rf_kirpma_acik,27.81,76.05,76.63
 svm_kirpma_acik,23.44,65.71,66.83
 svm_kirpma_kapali,11.8,80.22,81.27
 xgb_kirpma_acik,25.1,72.54,72.88
+xlsr_ince_ayar,10.83,14.18,12.79
+xlsr_orta_svm,5.2,,12.55
