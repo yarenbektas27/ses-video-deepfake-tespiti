@@ -127,6 +127,7 @@ proje1_deepfake/
 └── belgeler/
     ├── PLAN.md
     ├── KOD_STANDARTLARI.md       # adlandırma, yorum, sabit ve biçim kuralları
+    ├── GERCEK_DUNYA_KUMESI.md    # gerçek dünya test kümesinin toplama yönergesi
     ├── VERI_SETLERI.md
     └── KARARLAR.md
 ```
@@ -654,8 +655,8 @@ Başvuru ve sonrası:
 - Faz 6'ya kadar onay gelmezse bu veri plandan çıkarılır; gerçek dünya testi kendi topladığımız kümeyle yapılır
 
 *Diğer:*
-- [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3)
-- [ ] `veri_kontrol.py`'ye yeni klasörlerin dosya sayıları eklenir
+- [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
+- [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi ve Deepfake-Eval eklendiğinde onlar da eklenecek
 
 **4.2 Tablolar** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
 - [x] İki veri seti aynı sütunlarda ayrı tablolara çevrilir (`veri/ara/video/celebdf_v2_tablo.csv`, `genvideo_tablo.csv`; ses tablolarındaki gibi): dosya kimliği, yol, kimlik, kaynak kimlik, alt küme, üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti; ayrıca her videonun biçim bilgileri (çözünürlük, kare hızı, kare sayısı, süre, kodek, boyut, bit hızı)

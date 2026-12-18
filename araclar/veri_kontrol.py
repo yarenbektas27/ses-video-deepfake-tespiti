@@ -23,6 +23,16 @@ KLASOR_KONTROLLERI = [
     ("celebdf_v2", "Celeb-real", ".mp4", 590),
     ("celebdf_v2", "YouTube-real", ".mp4", 300),
     ("celebdf_v2", "Celeb-synthesis", ".mp4", 5639),
+    # GenVideo-100K'dan çıkarılan alt küme (genvideo_ayikla.py; sayılar video_veri.yaml'da,
+    # seçilen dosyalar veri/bolumler/genvideo_secim.csv'de). Okunamayan 137 video da diskte
+    # duruyor; tablolara alınmıyorlar (KARARLAR.md 17).
+    ("genvideo", "SVD", ".mp4", 2000),
+    ("genvideo", "OpenSora", ".mp4", 2000),
+    ("genvideo", "Latte", ".mp4", 2000),
+    ("genvideo", "pika", ".mp4", 2000),
+    ("genvideo", "SEINE", ".mp4", 2000),
+    ("genvideo", "ZeroScope", ".mp4", 2000),
+    ("genvideo", "gercek", ".mp4", 10000),
 ]
 
 # (veri seti, dosya adı)
