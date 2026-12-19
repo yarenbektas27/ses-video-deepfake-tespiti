@@ -35,7 +35,8 @@ Datasets are not included in the repository because of their licenses. Each is d
 **Video**
 - Data pipeline: videos are read with PyAV. 16 frames are taken from a random 2–4 second window chosen independently of the label, resized and center-cropped to 224×224 and saved with the same JPEG quality. Faces are detected at the same 16 time points with OpenCV YuNet and cropped with a 1.3× margin.
 - Splits: Celeb-DF is split by identity (a fake video involves two people; videos whose two people fall on different sides are excluded), GenVideo randomly by video; official test sets are kept as they are.
-- Planned models: a frequency-spectrum baseline + classical ML; the main system with two branches on a CLIP backbone (face crops trained on Celeb-DF, full frames trained on GenVideo); Self-Blended Images (SBI) and social-media-like degradations for generalization.
+- Models: a frequency-spectrum baseline + classical ML; the main system with two branches on a frozen CLIP backbone. The face branch (logistic regression on face crops) is trained on Celeb-DF, the frame branch (MLP on full frames) on Celeb-DF and GenVideo together. A video score is the median of its 16 frame scores; the final score is the average of the two branches, or the frame branch alone when no face is found.
+- Planned: Self-Blended Images (SBI) and social-media-like degradations for generalization.
 
 **Metrics:** Because the datasets are imbalanced, **EER** (equal error rate) and **AUC** are used instead of accuracy.
 
@@ -73,8 +74,10 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 | CLIP, face crops + logistic regression | **20.42** | — |
 | CLIP, full frames + logistic regression | 20.72 | 2.09 |
 | CLIP, full frames + MLP | 22.63 | **1.05** |
+| CLIP, full frames + MLP, trained on both datasets | 25.57 | 1.34 |
+| **Final two-branch system** (median over frames, average of branches) | 20.37 | 1.85 |
 
-CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame, a small head trained on single frames, video score = mean of the 16 frame scores. EER at video level.
+CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame, a small head trained on single frames, video score = mean of the 16 frame scores (median in the final system). EER at video level. All rows except the last are trained on one dataset and evaluated on the same dataset.
 
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
@@ -88,6 +91,8 @@ CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per
 - Frequency spectra show no grid-like generator traces after resizing to 224×224 and JPEG compression. In GenVideo, spectra depend strongly on the original resolution: the same generator at different resolutions differs as much as real from fake. Frequency-based results on GenVideo are therefore compared with a format-only model.
 - The frequency baseline is close to chance on Celeb-DF (41.7% EER), where real and fake videos share the same format, and reaches 25.0% on GenVideo, where real and fake resolutions do not overlap at all. Part of the GenVideo result may come from format rather than from generation traces; this is checked against a format-only model in the analysis phase.
 - Frozen CLIP features halve the error on Celeb-DF (41.7% → 20.4%) and nearly solve GenVideo's training generators (1–2%). The GenVideo number is likely optimistic: CLIP also encodes content (some generated videos are cartoons or graphics) and format. Leaving one training generator out gives a fairer estimate without touching the test set: on the held-out generator the error is 9% on average (1.2% for SVD, 19% for Latte), against 1.4% on the generators seen in training. The ranking mostly survives (AUC 0.89–0.998), but the 0.5 threshold does not: only 23–30% of unseen Latte videos are called fake.
+- A frame branch trained on GenVideo alone is close to chance on Celeb-DF (40.8% EER) and calls 68% of Celeb-DF's real videos fake. GenVideo's real videos are very uniform in format, so the model seems to have learned "real" as "looks like a GenVideo real video", the same failure as the studio-quality real speech in ASVspoof. Training the frame branch on both datasets brings it to 22.7% on Celeb-DF at almost no cost on GenVideo (1.1% → 1.2%). This experiment was designed after seeing the first combination result on the validation split; the test sets were not touched.
+- The decision threshold is still open: at 0.5 the final system raises a false alarm on 49% of Celeb-DF's real validation videos but on 0.8% of GenVideo's. A threshold for the demo will be chosen separately.
 
 ## Repository structure
 
@@ -156,6 +161,8 @@ python araclar/video_klasik_egit.py --model svm # classical model on the feature
 python araclar/clip_kontrol.py                  # checks CLIP on the GPU (speed, memory, fp16)
 python araclar/clip_oznitelik_cikar.py          # CLIP features of frame and face strips (GPU)
 python araclar/clip_baslik_egit.py --model mlp  # trains a head on CLIP features
+python araclar/clip_uretici_disarida.py --model mlp  # leaves one GenVideo generator out
+python araclar/video_birlestir.py               # compares frame and branch combinations
 ```
 
 ## Status
@@ -167,7 +174,7 @@ python araclar/clip_baslik_egit.py --model mlp  # trains a head on CLIP features
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | In progress: frequency baseline and CLIP heads done |
+| 5 | Video models | In progress: frequency baseline, CLIP heads and branch combination done |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |
 

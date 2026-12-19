@@ -23,6 +23,8 @@ basliklar:
     - {kaynak: yuz, veri_seti: celebdf_v2}
     - {kaynak: kare, veri_seti: celebdf_v2}
     - {kaynak: kare, veri_seti: genvideo}
+    # 5.5b: iki veri setinin gerçekleri ve sahteleri birlikte (gerçek sınıfı daha çeşitli olsun)
+    - {kaynak: kare, veri_seti: birlesik}
   parametreler:
     lojistik_regresyon:
       C: 1.0
@@ -35,3 +37,20 @@ basliklar:
       # anını etkiler, val ölçümünü etkilemez.
       early_stopping: true
       max_iter: 200
+
+# Birleştirme (araclar/video_birlestir.py, PLAN.md 5.5).
+birlestirme:
+  # 5.4'te val'de seçilen başlıklar (modeller/video_clip_<ad>.joblib). Kare skorlarından video
+  # skoru çıkarma yöntemi bu üçünün ortalama val EER'ına göre seçilir.
+  secilen_basliklar:
+    - yuz_celebdf_v2_lojistik_regresyon
+    - kare_celebdf_v2_lojistik_regresyon
+    - kare_genvideo_mlp
+  # en_yuksek_k yönteminde kaç kare
+  en_yuksek_sayisi: 4
+  # Son sistemin iki dalı: yüz dalı Celeb-DF ile (KARARLAR.md 18), kare dalı iki veri setiyle
+  # birlikte eğitilen başlık (5.5b, KARARLAR.md 26). İlk denemedeki kare dalı kare_genvideo_mlp'ydi.
+  yuz_basligi: yuz_celebdf_v2_lojistik_regresyon
+  kare_basligi: kare_birlesik_mlp
+  # İki skoru val'de öğrenilen bir modelle birleştirirken çapraz doğrulama katı sayısı
+  capraz_dogrulama_katlari: 5

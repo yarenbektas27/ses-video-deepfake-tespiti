@@ -814,10 +814,65 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - AUC görülmemişlerde de yüksek (0,89–0,998): sıralama büyük ölçüde korunuyor, ama 0,5 eşiği kayıyor. Görülmemiş Latte videolarının yalnızca %23–30'u "sahte" deniyor. Yani sorunun bir kısmı eşikte; demoda eşik seçiminde bu akılda tutulmalı (5.5)
   - İki başlık görülmemişlerde de neredeyse aynı (ortalama 9,2 ve 8,7). MLP'nin üstünlüğü küçük, eğitimi ~30 kat uzun
 
-**5.5 Birleştirme** — `degerlendirme/birlestirme.py`
-- [ ] Kare skorları → video skoru (ortalama / medyan / en yüksek / en yüksek k tanesinin ortalaması)
-- [ ] İki dal → son skor: iki skorun büyüğü ve val kümesinde eğitilen küçük bir lojistik regresyon karşılaştırılır
-- [ ] Yüz bulunamayan videoda yalnızca kare dalı kullanılır
+**5.5 Birleştirme ✓** — `degerlendirme/birlestirme.py`, `araclar/video_birlestir.py`, `video_clip.yaml` (`birlestirme`)
+- [x] Kare skorları → video skoru (ortalama / medyan / en yüksek / en yüksek 4 karenin ortalaması). 5.4'te kaydedilen kare skorlarıyla, yeniden eğitim yok. **Seçim kuralı (önceden):** seçilen üç başlığın ortalama val EER'ı en düşük yöntem; eşitlikte ortalama. Tek bir yöntem bütün başlıklar için seçiliyor; Celeb-DF'nin val kümesi küçük olduğu için başlık başına seçim val'e aşırı uyardı
+- [x] Son sistemin iki dalı: yüz dalı Celeb-DF ile eğitilen başlık (lojistik regresyon), kare dalı GenVideo ile eğitilen başlık (MLP). Celeb-DF'nin sahteleri yalnızca yüzü değiştirdiği için onları yüz dalının yakalaması bekleniyor. Celeb-DF ve GenVideo'nun bütün val videoları iki daldan da geçiriliyor (yüz dalı yalnızca yüzü olanlarda)
+- [x] İki dal → son skor: yalnızca kare, ikisinin büyüğü, ikisinin ortalaması ve val'de 5 katlı çapraz doğrulamayla öğrenilen bir lojistik regresyon (girdiler: iki skorun logit'i ve yüz var mı) karşılaştırılıyor. Yüz bulunamayan videoda yalnızca kare dalı kullanılıyor (`dallari_birlestir`, testli). **Seçim kuralı (önceden):** iki veri setinin val EER'larının ortalaması en düşük yöntem; eşitlikte daha basit olan (yalnızca kare < büyüğü < ortalaması < öğrenilen). Tek eşikle ölçülen birleşik EER ve 0,5 eşiğindeki yanlış alarm ve yakalama oranları da yazılıyor
+- [x] Sahte veriyle uçtan uca denendi
+- [x] Yerelde çalıştırıldı (19 Aralık)
+- **Kare → video (val EER %):**
+
+  | Yöntem | Yüz × Celeb-DF | Kare × Celeb-DF | Kare × GenVideo | Ortalama |
+  |---|---|---|---|---|
+  | ortalama | 20,42 | 20,72 | 1,05 | 14,06 |
+  | **medyan** | 19,12 | 20,72 | 1,11 | **13,65** |
+  | en yüksek | 16,86 | 25,57 | 1,53 | 14,66 |
+  | en yüksek 4 | 18,12 | 24,27 | 1,30 | 14,56 |
+
+  Kurala göre **medyan** seçildi; ortalamadan farkı 0,4 puan, anlamlı değil. Yüz dalında en yüksek skor en iyisi (%16,9): yüz değiştirmenin izi bazı karelerde daha belirgin olabilir
+- **Dal birleştirme (val, medyan; kare dalı GenVideo ile eğitilen MLP):**
+
+  | | Yalnızca kare | Büyüğü | Ortalaması | Öğrenilen |
+  |---|---|---|---|---|
+  | Celeb-DF EER | 40,79 | 40,44 | **22,97** | 33,03 |
+  | Celeb-DF yanlış alarm (0,5) | %68 | %74 | %59 | %56 |
+  | GenVideo EER | 1,11 | 1,45 | 1,22 | 1,11 |
+  | Birleşik EER (tek eşik) | 5,08 | 4,80 | 5,80 | 4,54 |
+  | Ortalama EER | 20,95 | 20,95 | **12,10** | 17,07 |
+
+  Kurala göre **ortalaması** seçildi. Ama tablo asıl bir sorunu gösteriyor: **GenVideo ile eğitilen kare dalı, Celeb-DF'nin gerçek videolarının %68'ine "sahte" diyor.** Hiç görmediği bir kaynaktan gelen gerçek videoları gerçek saymıyor. GenVideo'nun gerçek videoları biçim olarak çok tek düze (hepsi ~10 sn, çoğu 640x360; `KARARLAR.md` 17); model "gerçek"i bu tür videoların görüntüsü olarak öğrenmiş olabilir. Bu, ses tarafında ASVspoof'un tek stüdyolu gerçekleriyle yaşadığımız sorunun aynısı (`KARARLAR.md` 15). Gerçek dünyada da yanlış alarm demek. Birleştirme bu yüzden Celeb-DF'de yüz dalının tek başına sonucunu (%19,1) bozuyor (%23,0)
+
+**5.5b Kare dalı iki veri setiyle** — `clip_baslik_egit.py --veri-seti birlesik`, `video_birlestir.py --kare-basligi`
+- **Dürüstlük notu:** Bu deney 5.5'in val sonucu görüldükten sonra tasarlandı. Test kümesine dokunulmuyor; ama val'de yapılan seçim sayısı artıyor, raporda belirtilecek
+- [x] Kare başlığı Celeb-DF ve GenVideo'nun train videolarıyla birlikte eğitilir; gerçek sınıfı iki farklı kaynaktan gelir. Val sonuçları veri setlerine göre de ayrılır. Sahte veriyle denendi
+- [x] Lojistik regresyon ve MLP eğitilir; ikisi de kare dalı olarak `video_birlestir.py`'de denenir. **Seçim kuralı (önceden):** üç kare başlığı (GenVideo MLP, birleşik lojistik regresyon, birleşik MLP) × dört dal yöntemi arasından iki veri setinin ortalama val EER'ı en düşük olan; eşitlikte daha basit olan
+- [x] Çalıştırıldı (19 Aralık; lojistik regresyon 10 sn, MLP 158 sn). Train 17.573 video, val 2.997
+- **Kare başlığı tek başına (val EER %, kare skorlarının ortalaması; AUC parantez içinde):**
+
+  | Kare başlığı | Celeb-DF | GenVideo |
+  |---|---|---|
+  | Yalnızca Celeb-DF ile, lojistik regresyon (5.4) | 20,72 (0,840) | — |
+  | Yalnızca GenVideo ile, MLP (5.4) | — | 1,05 (0,998) |
+  | İki veri setiyle, lojistik regresyon | 32,03 (0,733) | 2,24 (0,996) |
+  | İki veri setiyle, MLP | 25,57 (0,833) | 1,34 (0,998) |
+
+  Birleşik eğitimde alt küme satırları (`_val_gruplar.csv`) öteki sınıfın **iki veri setindeki** bütün videolarıyla karşılaştırılıyor; 5.4'teki alt küme sonuçlarıyla karşılaştırılamaz. Karşılaştırılabilir olanlar veri seti satırları
+- **Dal birleştirme (val, medyan; ortalama EER %):**
+
+  | Kare dalı | Yalnızca kare | Büyüğü | Ortalaması | Öğrenilen |
+  |---|---|---|---|---|
+  | Yalnızca GenVideo, MLP (5.5) | 20,95 | 20,95 | 12,10 | 17,07 |
+  | İki veri seti, lojistik regresyon | 16,52 | 12,94 | 12,61 | 16,71 |
+  | **İki veri seti, MLP** | 11,95 | 12,51 | **11,11** | 12,48 |
+
+- **Seçilen: iki veri setiyle eğitilen MLP kare dalı + iki dalın ortalaması** (`video_clip.yaml`'da `kare_basligi: kare_birlesik_mlp`). Val'de Celeb-DF %20,37, GenVideo %1,85 (`KARARLAR.md` 26)
+- **Bulgular:**
+  - Birleşik eğitim sorunu büyük ölçüde çözdü. Kare dalı tek başına Celeb-DF'de %40,79'dan %22,67'ye indi (medyanla); GenVideo'da bedeli küçük (%1,11 → %1,23)
+  - Doğrusal başlık iki veri setini birlikte ayıramıyor (Celeb-DF %32); MLP gerekiyor. 5.4'te başlıklar arasında fark yoktu, burada açık fark var
+  - Son sistem Celeb-DF'de yüz dalının tek başına sonucundan hâlâ biraz kötü (%20,37 ve %19,12); 309 videoda bu fark anlamlı değil. GenVideo'da yüz dalı biraz bozuyor (%1,23 → %1,85)
+  - Öğrenilen birleştirme hiçbir kare dalında kazanmadı; 309 Celeb-DF videosu öğrenmek için az
+  - **Eşik hâlâ sorun:** 0,5 eşiğinde Celeb-DF gerçeklerinin %48,6'sına yanlış alarm (GenVideo'da %0,8). EER %20 iken bu kadar yanlış alarm, skorların Celeb-DF'de sahte tarafına kaydığını gösteriyor. Muhtemel neden: birleşik eğitimde gerçek sınıfın yalnızca %7,5'i Celeb-DF'den (567 / 7.567), sahtelerin %33'ü (3.276 / 10.006); Celeb-DF biçimindeki videolar sahteye yakın öğreniliyor olabilir
+- [ ] Demo için eşik seçimi (ayrı adım; kural ölçümden önce yazılacak)
 
 **5.6 İnce ayar (Colab, zaman kalırsa)**
 - [ ] CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD yaklaşımı); dondurulmuş sonuçla karşılaştırılır

@@ -6,6 +6,8 @@ alınır; video skoru kare skorlarının ortalaması. Kare skorları da kaydedil
 kümeye ve çözünürlüğe göre EER ve AUC kaydedilir (KARARLAR.md 24).
 
 Hangi (kaynak, veri seti) çiftlerinin eğitileceği video_clip.yaml'da (basliklar.egitimler).
+Veri seti "birlesik" ise Celeb-DF ve GenVideo'nun train ve val'leri birleştirilir (5.5b); val
+sonuçları veri setlerine göre de ayrılır.
 
 Kullanım (proje kökünden):
     python araclar/clip_baslik_egit.py --model lojistik_regresyon
@@ -39,7 +41,9 @@ from deepfake_tespit.mimariler.video_baslik import (
 from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
 
 CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
-GRUP_SUTUNLARI = ["alt_kume", "cozunurluk"]
+GRUP_SUTUNLARI = ["veri_seti", "alt_kume", "cozunurluk"]
+VERI_SETLERI = ["celebdf_v2", "genvideo"]
+BIRLESIK = "birlesik"
 # Val'deki video skorunun birleştirme yöntemi; öteki yöntemler 5.5'te karşılaştırılacak.
 BIRLESTIRME = "ortalama"
 
@@ -51,17 +55,27 @@ def secenekleri_oku():
     ayristirici.add_argument("--model", choices=BASLIK_ADLARI, required=True)
     ayristirici.add_argument("--kaynak", choices=["kare", "yuz"],
                              help="Yalnızca bu kaynak; verilmezse yaml'daki bütün çiftler.")
-    ayristirici.add_argument("--veri-seti", choices=["celebdf_v2", "genvideo"],
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [BIRLESIK],
                              help="Yalnızca bu veri seti; verilmezse yaml'daki bütün çiftler.")
     return ayristirici.parse_args()
+
+
+# Bir kaynağın bir bölümünü okur; veri seti "birlesik" ise iki veri setini art arda ekler. Video
+# bilgilerine veri seti sütunu eklenir.
+def bolum_oku(kaynak, veri_seti, bolum):
+    parcalar = []
+    for ad in (VERI_SETLERI if veri_seti == BIRLESIK else [veri_seti]):
+        oznitelikler, bilgi = oznitelik_parcasi_oku(CLIP_KLASORU / kaynak, ad, bolum)
+        parcalar.append((oznitelikler, bilgi.assign(veri_seti=ad)))
+    return (np.concatenate([oznitelikler for oznitelikler, _ in parcalar]),
+            pd.concat([bilgi for _, bilgi in parcalar], ignore_index=True))
 
 
 # Bir (kaynak, veri seti) çiftinde başlığı eğitir, val'de ölçer; modeli, metrikleri, grup
 # metriklerini, video ve kare skorlarını ve günlük satırını kaydeder.
 def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
-    klasor = CLIP_KLASORU / kaynak
-    X_egitim, egitim_bilgisi = oznitelik_parcasi_oku(klasor, veri_seti, "train")
-    X_val, val_bilgisi = oznitelik_parcasi_oku(klasor, veri_seti, "val")
+    X_egitim, egitim_bilgisi = bolum_oku(kaynak, veri_seti, "train")
+    X_val, val_bilgisi = bolum_oku(kaynak, veri_seti, "val")
     y_val = val_bilgisi["etiket"].to_numpy()
     kareler_egitim, kare_etiketleri = karelere_ac(X_egitim, egitim_bilgisi["etiket"])
     kareler_val, _ = karelere_ac(X_val, y_val)
@@ -113,10 +127,12 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
     print("   eğitim süresi (sn):", round(egitim_suresi, 1), "| val EER (video):",
           str(round(100 * metrikler["eer"], 2)) + "%", "| AUC:", round(metrikler["auc"], 4),
           "| kare EER:", str(round(100 * kare_metrikleri["eer"], 2)) + "%")
-    gosterilen = gruplar[gruplar["sutun"] == "alt_kume"].copy()
+    # Birleşik eğitimde asıl önemli satırlar veri setlerine göre olanlar; tek sınıflı alt kümeler
+    # öteki sınıfın iki veri setindeki bütün videolarıyla karşılaştırılıyor.
+    gosterilen = gruplar[gruplar["sutun"].isin(["veri_seti", "alt_kume"])].copy()
     gosterilen["eer"] = (100 * gosterilen["eer"]).round(2)
     gosterilen["auc"] = gosterilen["auc"].round(4)
-    print(gosterilen.drop(columns="sutun").to_string(index=False))
+    print(gosterilen.to_string(index=False))
 
 
 # Ayarları okur ve seçilen (kaynak, veri seti) çiftlerinde başlığı eğitir.

@@ -7,7 +7,7 @@ Kullanım (proje kökünden):
 import numpy as np
 import pytest
 
-from deepfake_tespit.degerlendirme.birlestirme import video_skoru
+from deepfake_tespit.degerlendirme.birlestirme import dallari_birlestir, video_skoru
 
 KARE_SKORLARI = np.array([[0.1, 0.2, 0.3, 0.9],
                           [0.5, 0.5, 0.5, 0.5]])
@@ -35,3 +35,22 @@ def test_hatali_girdiler_hata_verir():
         video_skoru(KARE_SKORLARI.ravel(), "ortalama")
     with pytest.raises(ValueError):
         video_skoru(KARE_SKORLARI, "en_yuksek_k", en_yuksek_sayisi=5)
+
+
+def test_dallari_birlestir_yuzu_olmayan_videoda_kare_skorunu_kullanir():
+    yuz = np.array([0.9, np.nan, 0.2])
+    kare = np.array([0.3, 0.7, 0.6])
+    assert np.allclose(dallari_birlestir(yuz, kare, "yalniz_kare"), [0.3, 0.7, 0.6])
+    assert np.allclose(dallari_birlestir(yuz, kare, "en_yuksek"), [0.9, 0.7, 0.6])
+    assert np.allclose(dallari_birlestir(yuz, kare, "ortalama"), [0.6, 0.7, 0.4])
+    # Girdiler değişmez
+    assert np.isnan(yuz[1])
+
+
+def test_dallari_birlestir_hatali_girdiler():
+    with pytest.raises(ValueError):
+        dallari_birlestir([0.1, 0.2], [0.1], "en_yuksek")
+    with pytest.raises(ValueError):
+        dallari_birlestir([0.1], [np.nan], "en_yuksek")
+    with pytest.raises(ValueError):
+        dallari_birlestir([0.1], [0.2], "bilinmeyen")
