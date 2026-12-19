@@ -30,3 +30,9 @@
 | 2026-12-19 01:34 | video_fft_genvideo | random_forest (val) | 25.54% | 0.8273 | 4.0 |
 | 2026-12-19 01:34 | video_fft_celebdf_v2 | xgboost (val) | 46.29% | 0.55 | 3.9 |
 | 2026-12-19 01:34 | video_fft_genvideo | xgboost (val) | 24.97% | 0.8397 | 3.0 |
+| 2026-12-19 20:57 | video_clip_yuz_celebdf_v2 | lojistik_regresyon (val, video) | 20.42% | 0.8835 | 6.1 |
+| 2026-12-19 20:57 | video_clip_kare_celebdf_v2 | lojistik_regresyon (val, video) | 20.72% | 0.8401 | 5.7 |
+| 2026-12-19 20:57 | video_clip_kare_genvideo | lojistik_regresyon (val, video) | 2.09% | 0.9974 | 4.1 |
+| 2026-12-19 20:58 | video_clip_yuz_celebdf_v2 | mlp (val, video) | 22.02% | 0.8708 | 49.2 |
+| 2026-12-19 20:59 | video_clip_kare_celebdf_v2 | mlp (val, video) | 22.63% | 0.8257 | 32.7 |
+| 2026-12-19 21:00 | video_clip_kare_genvideo | mlp (val, video) | 1.05% | 0.9982 | 68.6 |

@@ -1,0 +1,28 @@
+tarih: 2026-12-19 20:57
+kaynak: kare
+veri_seti: celebdf_v2
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 5.7
+dev_metrikleri:
+  auc: 0.8401094276094276
+  eer: 0.2071969696969697
+  eer_esigi: 0.6348910192027688
+  esik: 0.5
+  dogruluk: 0.7702265372168284
+  dengeli_dogruluk: 0.7658459595959596
+  f1: 0.7942028985507247
+kare_metrikleri:
+  auc: 0.8237659801136364
+  eer: 0.2382694128787879
+  eer_esigi: 0.6929457783699036
+  esik: 0.5
+  dogruluk: 0.7538430420711975
+  dengeli_dogruluk: 0.749151672979798
+  f1: 0.7802058876648005

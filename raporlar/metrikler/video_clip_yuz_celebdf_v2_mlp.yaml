@@ -1,0 +1,31 @@
+tarih: 2026-12-19 20:58
+kaynak: yuz
+veri_seti: celebdf_v2
+model: mlp
+model_parametreleri:
+  hidden_layer_sizes:
+  - 256
+  alpha: 0.0001
+  early_stopping: true
+  max_iter: 200
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 49.2
+dev_metrikleri:
+  auc: 0.8707912457912459
+  eer: 0.22020202020202018
+  eer_esigi: 0.8978827027603984
+  esik: 0.5
+  dogruluk: 0.7605177993527508
+  dengeli_dogruluk: 0.7505681818181817
+  f1: 0.8
+kare_metrikleri:
+  auc: 0.8536773167876684
+  eer: 0.22190656565656564
+  eer_esigi: 0.9987030029296875
+  esik: 0.5
+  dogruluk: 0.7520226537216829
+  dengeli_dogruluk: 0.7425860164141413
+  f1: 0.7914965986394558

@@ -1,0 +1,31 @@
+tarih: 2026-12-19 21:00
+kaynak: kare
+veri_seti: genvideo
+model: mlp
+model_parametreleri:
+  hidden_layer_sizes:
+  - 256
+  alpha: 0.0001
+  early_stopping: true
+  max_iter: 200
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 68.6
+dev_metrikleri:
+  auc: 0.9981790123456791
+  eer: 0.010471380471380461
+  eer_esigi: 0.49994800169406517
+  esik: 0.5
+  dogruluk: 0.9892113095238095
+  dengeli_dogruluk: 0.989107744107744
+  f1: 0.9877997475809844
+kare_metrikleri:
+  auc: 0.9976861485953282
+  eer: 0.01508564814814814
+  eer_esigi: 0.6117933988571167
+  esik: 0.5
+  dogruluk: 0.9847702752976191
+  dengeli_dogruluk: 0.9848933080808081
+  f1: 0.9828250780082335

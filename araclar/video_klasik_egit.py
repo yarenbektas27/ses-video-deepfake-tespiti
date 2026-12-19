@@ -15,7 +15,6 @@ import time
 from datetime import datetime
 
 import joblib
-import numpy as np
 import pandas as pd
 import yaml
 
@@ -28,6 +27,7 @@ from deepfake_tespit.degerlendirme.kayit import (
 )
 from deepfake_tespit.degerlendirme.metrikler import grup_metrikleri, metrikleri_hesapla
 from deepfake_tespit.mimariler.klasik import MODEL_ADLARI, model_olustur, skor_hesapla
+from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
 
 # Grup metriklerinin hesaplandığı sütunlar
 GRUP_SUTUNLARI = ["alt_kume", "cozunurluk"]
@@ -44,26 +44,12 @@ def secenekleri_oku():
     return ayristirici.parse_args()
 
 
-# Bir parçanın öznitelik matrisini ve aynı sıradaki video bilgilerini okur.
-def parca_oku(oznitelik_klasoru, veri_seti, bolum):
-    on_ek = veri_seti + "_" + bolum
-    oznitelik_yolu = oznitelik_klasoru / (on_ek + "_X.npy")
-    if not oznitelik_yolu.exists():
-        raise FileNotFoundError("Öznitelik dosyası bulunamadı: " + str(oznitelik_yolu)
-                                + ". Önce araclar/video_oznitelik_cikar.py çalıştırılmalı.")
-    bilgi = pd.read_csv(oznitelik_klasoru / (on_ek + "_bilgi.csv"))
-    oznitelikler = np.load(oznitelik_yolu)
-    if len(bilgi) != len(oznitelikler):
-        raise ValueError("Öznitelik ve bilgi dosyalarının satır sayıları farklı: " + on_ek)
-    return oznitelikler, bilgi
-
-
 # Bir veri setinde modeli eğitir, val'de ölçer; modeli, metrikleri, grup metriklerini, val
 # skorlarını ve günlük satırını kaydeder.
 def veri_setinde_egit(veri_seti, model_adi, parametreler, tur, oznitelik_ayarlari):
     oznitelik_klasoru = ISLENMIS_VERI_KLASORU / "video" / tur
-    X_egitim, egitim_bilgisi = parca_oku(oznitelik_klasoru, veri_seti, "train")
-    X_val, val_bilgisi = parca_oku(oznitelik_klasoru, veri_seti, "val")
+    X_egitim, egitim_bilgisi = oznitelik_parcasi_oku(oznitelik_klasoru, veri_seti, "train")
+    X_val, val_bilgisi = oznitelik_parcasi_oku(oznitelik_klasoru, veri_seti, "val")
     y_egitim = egitim_bilgisi["etiket"].to_numpy()
     y_val = val_bilgisi["etiket"].to_numpy()
     print(veri_seti, "| model:", model_adi, "| train:", X_egitim.shape, "| val:", X_val.shape)

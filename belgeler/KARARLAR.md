@@ -228,3 +228,11 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Beklenti:** FFT baseline Celeb-DF'de zayıf olacak (tek öznitelikle AUC 0,56); GenVideo'da Latte ve biçim farkları yüzünden daha iyi görünecek.
 - **Sonuç (Faz 5.1, val):** Beklenti tuttu. Celeb-DF'de en iyi model SVM, EER %41,7 (AUC 0,59), yani neredeyse şans. GenVideo'da en iyi model XGBoost, EER %25,0 (AUC 0,84); dört model arasındaki fark 2 puandan az, sınırı öznitelik çiziyor. En zor üretici pika (%34). GenVideo'da gerçek ve sahte videoların çözünürlükleri hiç örtüşmüyor; bu yüzden val'deki çözünürlük tablosu modelin çözünürlüğü mü üretimi mi öğrendiğini ayıramıyor. Celeb-DF'de (biçim aynı) neredeyse şans çıkması, GenVideo'daki başarının bir kısmının biçimden gelebileceğine işaret ediyor; Faz 6'daki biçim modeliyle karşılaştırılacak.
 
+## 25. Video modelinin omurgası: CLIP + başlık
+
+- **Karar:** Video tarafında öznitelik olarak dondurulmuş CLIP ViT-B/16'nın (OpenAI ağırlıkları, `ViT-B-16-quickgelu`) kare başına 512 boyutlu çıktısı kullanılıyor. Üstünde her çift için val'de seçilen başlık: yüz × Celeb-DF ve kare × Celeb-DF'de lojistik regresyon, kare × GenVideo'da tek gizli katmanlı MLP. Video skoru şimdilik kare skorlarının ortalaması (birleştirme 5.5'te).
+- **Gerekçe:** Ses tarafındaki XLS-R kararıyla aynı fikir (karar 20): çok çeşitli veriyle önceden eğitilmiş bir temsil, elle tasarlanmış özniteliklerin (FFT) yakalayamadığını yakalıyor. Literatürde de dondurulmuş CLIP + doğrusal başlık, görülmemiş üreticilere iyi genelleyen bir yöntem (Ojha vd., 2023).
+- **Kanıt (val EER, video düzeyinde):** Celeb-DF'de FFT %41,7 → CLIP %20,4 (yüz) ve %20,7 (kare). GenVideo'da FFT %25,0 → CLIP %1,1 (MLP) ve %2,1 (lojistik regresyon).
+- **Dikkat:** GenVideo'daki %1–2 eğitimdeki üreticilerde ölçüldü. CLIP içeriği (çizgi film ya da grafik görüntü) ve biçimi (çözünürlük, siyah bant) de kodluyor; bu kadar düşük hata bunlardan da geliyor olabilir. Görülmemiş üreticilere genellemeyi test kümesine dokunmadan tahmin etmek için eğitim üreticilerinden biri dışarıda bırakılarak ölçülecek (PLAN.md 5.4b).
+- **Sınırlılık:** Celeb-DF val kümesi küçük (309 video); iki başlık arasındaki 1–2 puanlık farklar anlamlı değil. YouTube-real en kolay grup; daha keskin olduğu ve yalnızca gerçek sınıfta bulunduğu için (karar 24) model bunu kullanıyor olabilir.
+

@@ -1,0 +1,28 @@
+tarih: 2026-12-19 20:57
+kaynak: yuz
+veri_seti: celebdf_v2
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 6.1
+dev_metrikleri:
+  auc: 0.8835016835016835
+  eer: 0.20416666666666666
+  eer_esigi: 0.5771657861769199
+  esik: 0.5
+  dogruluk: 0.8058252427184466
+  dengeli_dogruluk: 0.8031565656565656
+  f1: 0.8224852071005917
+kare_metrikleri:
+  auc: 0.8646218039772728
+  eer: 0.21540404040404043
+  eer_esigi: 0.6293391585350037
+  esik: 0.5
+  dogruluk: 0.7872168284789643
+  dengeli_dogruluk: 0.7847380050505051
+  f1: 0.8047512991833704

@@ -1,0 +1,28 @@
+tarih: 2026-12-19 20:57
+kaynak: kare
+veri_seti: genvideo
+model: lojistik_regresyon
+model_parametreleri:
+  C: 1.0
+  max_iter: 2000
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 4.1
+dev_metrikleri:
+  auc: 0.9974225589225589
+  eer: 0.020855218855218877
+  eer_esigi: 0.4782223654910922
+  esik: 0.5
+  dogruluk: 0.9787946428571429
+  dengeli_dogruluk: 0.9785488215488216
+  f1: 0.9760201935212452
+kare_metrikleri:
+  auc: 0.9960465100220961
+  eer: 0.02857512626262628
+  eer_esigi: 0.5386621356010437
+  esik: 0.5
+  dogruluk: 0.9711216517857143
+  dengeli_dogruluk: 0.9712798821548821
+  f1: 0.9675022240828929

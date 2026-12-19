@@ -1,0 +1,37 @@
+# CLIP öznitelikleri (Faz 5.2) ve üstündeki başlıklar (Faz 5.4).
+
+model:
+  # open_clip'teki model ve ağırlık adı: ViT-B/16, OpenAI'ın orijinal CLIP ağırlıkları.
+  # OpenAI ağırlıkları QuickGELU aktivasyonuyla eğitildi; "-quickgelu" yapısı olmadan open_clip
+  # standart GELU kurup uyarı veriyor ve öznitelikler biraz bozuluyor.
+  # Kodlayıcı dondurulmuş; 4 GB GPU'ya rahat sığıyor (PLAN.md 5.2).
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+
+# Öznitelik çıkarma (araclar/clip_oznitelik_cikar.py). clip_kontrol.py'de (RTX 3050, 4 GB) kare
+# başına süre batch'ten bağımsız çıktı (~5,6 ms); batch 64'te GPU belleği ~410 MB.
+cikarma:
+  video_batch: 4       # bir seferde GPU'ya giden video; 4 video × 16 kare = 64 kare
+  is_sayisi: 2         # şeritleri okuyan DataLoader işçisi; okuma GPU'dan çok daha hızlı
+
+# Başlıkların eğitimi (araclar/clip_baslik_egit.py, PLAN.md 5.4). Her kare ayrı bir örnek; video
+# skoru kare skorlarının ortalaması (birleştirme yöntemleri 5.5'te karşılaştırılacak).
+basliklar:
+  # Eğitilen (şerit kaynağı, veri seti) çiftleri. Yüz dalı yalnızca Celeb-DF ile (KARARLAR.md 18);
+  # kare dalı her veri setinde ayrı, FFT baseline'la karşılaştırılabilsin diye.
+  egitimler:
+    - {kaynak: yuz, veri_seti: celebdf_v2}
+    - {kaynak: kare, veri_seti: celebdf_v2}
+    - {kaynak: kare, veri_seti: genvideo}
+  parametreler:
+    lojistik_regresyon:
+      C: 1.0
+      max_iter: 2000
+    mlp:
+      hidden_layer_sizes: [256]
+      alpha: 0.0001
+      # Eğitimin %10'u ayrılır, orada iyileşme durunca eğitim biter. Kareler rastgele
+      # ayrıldığı için aynı videonun kareleri iki tarafa düşebilir; bu yalnızca durma
+      # anını etkiler, val ölçümünü etkilemez.
+      early_stopping: true
+      max_iter: 200

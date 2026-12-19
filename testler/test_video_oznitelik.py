@@ -8,9 +8,12 @@ Kullanım (proje kökünden):
 
 import cv2
 import numpy as np
+import pandas as pd
+import pytest
 
 from deepfake_tespit.oznitelikler.video_oznitelik import (
     halka_ortalamasi,
+    oznitelik_parcasi_oku,
     log_guc_spektrumu,
     merkez_uzakliklari,
     video_spektrum_ozniteligi,
@@ -64,3 +67,17 @@ def test_video_ozniteligi_karelerin_ortalamasi():
     assert oznitelik.shape == (BOYUT // 2,)
     beklenen = np.mean([halka_ortalamasi(log_guc_spektrumu(kare)) for kare in kareler], axis=0)
     assert np.allclose(oznitelik, beklenen)
+
+
+def test_oznitelik_parcasi_oku_dosyalari_birlikte_okur_ve_denetler(tmp_path):
+    np.save(tmp_path / "set_train_X.npy", np.zeros((3, 4)))
+    pd.DataFrame({"dosya_id": ["a", "b", "c"], "etiket": [0, 1, 1]}).to_csv(
+        tmp_path / "set_train_bilgi.csv", index=False)
+    oznitelikler, bilgi = oznitelik_parcasi_oku(tmp_path, "set", "train")
+    assert oznitelikler.shape == (3, 4) and list(bilgi["dosya_id"]) == ["a", "b", "c"]
+    with pytest.raises(FileNotFoundError):
+        oznitelik_parcasi_oku(tmp_path, "set", "val")
+    kisa_bilgi = pd.DataFrame({"dosya_id": ["a"], "etiket": [0]})
+    kisa_bilgi.to_csv(tmp_path / "set_train_bilgi.csv", index=False)
+    with pytest.raises(ValueError):
+        oznitelik_parcasi_oku(tmp_path, "set", "train")

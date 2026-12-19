@@ -760,19 +760,38 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Celeb-DF'de neredeyse şans: iki sınıfın biçimi aynıyken spektrum çok az bilgi taşıyor. Bu, GenVideo'daki %25'in bir kısmının biçim farkından gelebileceğine işaret ediyor; ayrım Faz 6'daki biçim modeliyle yapılacak
 - Basit bir yöntemin nereye kadar gidebildiğini gösterir; 4.6'daki frekans analiziyle bağlantılı. Beklenti (`KARARLAR.md` 24): Celeb-DF'de zayıf, GenVideo'da Latte ve biçim farkları yüzünden daha iyi
 
-**5.2 CLIP öznitelikleri** — `oznitelikler/clip_oznitelik.py`, `araclar/video_oznitelik_cikar.py`
-- [ ] CLIP ViT-B/16 (dondurulmuş) ile her yüz kırpıntısı ve her tam kare için 512 boyutlu vektör çıkarılır ve `.npy` olarak kaydedilir. Tam karelerde sağ alt köşe maskelenir (`KARARLAR.md` 22); yüz kırpıntılarında maske yok
+**5.2 CLIP öznitelikleri** — `oznitelikler/clip_oznitelik.py`, `veri_isleme/video/veri_kumesi.py`, `araclar/clip_kontrol.py`, `araclar/clip_oznitelik_cikar.py`, `ayarlar/video_clip.yaml`
+- [x] `open_clip_torch` 4.3.0 kuruldu (torch değişmedi; bağımlılığı timm de `requirements.txt`'de, 5.7'de doğrudan kullanılacak)
+- [x] Model: ViT-B/16, OpenAI ağırlıkları, yalnızca görüntü kodlayıcısı (86,2 M parametre, 512 boyut), GPU'da fp16. Yapı adı `ViT-B-16-quickgelu`: OpenAI ağırlıkları QuickGELU aktivasyonuyla eğitildi; düz `ViT-B-16` standart GELU kurup uyarı veriyordu (ilk kontrolde yakalandı)
+- [x] `clip_kontrol.py` (RTX 3050, 4 GB, QuickGELU düzeltmesinden sonra): fp16 ile işlemcideki fp32 sonucunun kosinüs benzerliği 0,99999; kare başına 4,0 ms (batch 64; batch 16'da 4,5), GPU belleği 485 MB. Düzeltmeden önce 5,6 ms'ydi; QuickGELU daha basit bir hesap
+- [x] Çıkarma: her videonun 16 karesi ayrı ayrı saklanır (video skoru 5.5'te birleştirilecek): `veri/islenmis/video/clip/<kare|yuz>/<veri seti>_<bölüm>_X.npy` (video, 16, 512) float16 ve aynı sıradaki `_bilgi.csv`. Şeritler DataLoader işçileriyle okunur (`SeritVeriKumesi`, testli); GPU'ya bir seferde 4 video (64 kare). Tam karelerde sağ alt köşe maskelenir (`KARARLAR.md` 22); yüz kırpıntılarında maske yok. Test bölümleri yalnızca `--test-kumeleri` ile. Sahte veriyle uçtan uca denendi
+- [x] Öznitelikler yerelde çıkarıldı (19 Aralık, ~36 dk; uzun parçalarda kare başına ~4,1 ms, yani GPU hızında; her parçanın başında okuma işçilerinin açılışı ~30 sn). Tam kareler: Celeb-DF train 3.843 / val 309, GenVideo train 13.730 / val 2.688. Yüzler: Celeb-DF 3.843 / 309, GenVideo 3.373 / 698
 - Omurga eğitilmediği için bu iş yerelde, 4 GB VRAM'le yapılır; sonraki eğitimler saniyeler/dakikalar sürer
-- [ ] Bozulmalı kopyalar da çıkarılır (`bozulmalar.py`): JPEG sıkıştırma, bulanıklık, küçültüp büyütme — sosyal medya videolarının hâlini taklit etmek için
+- [ ] Bozulmalı kopyalar da çıkarılır (`bozulmalar.py`): JPEG sıkıştırma, bulanıklık, küçültüp büyütme — sosyal medya videolarının hâlini taklit etmek için. Önce bozulmasız özniteliklerle başlıkların sonucuna bakılıyor (5.4); kopyalar train başına ~20 dk sürecek
 
 **5.3 SBI** — `veri_isleme/video/sbi.py`
 - [ ] Celeb-DF'deki gerçek yüzlerden Self-Blended Images ile ek sahte örnekler üretilir ve onların da CLIP öznitelikleri çıkarılır
 - Model belirli bir deepfake yazılımının izini değil, "yüzün çevresindeki birleşme sınırını" öğrensin diye
 
-**5.4 Başlıklar** — `mimariler/video_baslik.py`
-- [ ] Yüz başlığı: yüz öznitelikleri üzerinde lojistik regresyon, sonra küçük bir MLP
-- [ ] Kare başlığı: tam kare öznitelikleri üzerinde aynısı
-- [ ] Her deney val kümesinde EER/AUC ile ölçülür, `deney_gunlugu.md`'ye yazılır
+**5.4 Başlıklar ✓** — `mimariler/video_baslik.py`, `degerlendirme/birlestirme.py`, `araclar/clip_baslik_egit.py`, `video_clip.yaml` (`basliklar`)
+- [x] Başlıklar: lojistik regresyon ve tek gizli katmanlı MLP (256), ikisi de ölçekleyiciyle. Sınıf dengesizliğine karşı lojistik regresyonda sınıf ağırlıkları, MLP'de örnek ağırlıkları (testli)
+- [x] Her kare ayrı bir örnek (etiketi videonun etiketi). Val'de video skoru kare skorlarının ortalaması; kare skorları da saklanıyor (`_val_kare_skorlari.npy`), birleştirme yöntemleri 5.5'te yeniden eğitmeden karşılaştırılacak (`birlestirme.py`: ortalama, medyan, en yüksek, en yüksek k; testli)
+- [x] Eğitilen çiftler: yüz × Celeb-DF (yüz dalı, `KARARLAR.md` 18), kare × Celeb-DF ve kare × GenVideo (FFT baseline'la karşılaştırılabilsin diye ayrı ayrı). Val'de toplam, alt kümeye ve çözünürlüğe göre EER ve AUC; `deney_gunlugu.md`'ye yazılıyor
+- [x] Sahte veriyle uçtan uca denendi
+- [x] Öznitelik dosyalarını okuyan fonksiyon iki script'te kullanıldığı için `oznitelik_parcasi_oku` olarak `video_oznitelik.py`'ye taşındı (testli)
+- [x] İki başlık × üç çift eğitildi (19 Aralık; en uzunu GenVideo'da MLP, 69 sn). **Seçim kuralı (önceden):** her çiftte val EER'ı (video düzeyinde, ortalama) düşük olan başlık; eşitlikte lojistik regresyon
+- **Sonuçlar (val EER %, video düzeyinde; AUC parantez içinde):**
+
+  | Çift | Lojistik regresyon | MLP | FFT baseline (5.1) |
+  |---|---|---|---|
+  | Yüz × Celeb-DF | **20,42** (0,884) | 22,02 (0,871) | — |
+  | Kare × Celeb-DF | **20,72** (0,840) | 22,63 (0,826) | 41,74 |
+  | Kare × GenVideo | 2,09 (0,997) | **1,05** (0,998) | 24,97 |
+
+- **Seçilen başlıklar:** yüz × Celeb-DF ve kare × Celeb-DF'de lojistik regresyon, kare × GenVideo'da MLP
+- Celeb-DF'de CLIP, FFT'nin hatasını yarıya indirdi (%41,7 → %20,4). Yüz ve tam kare dalları neredeyse aynı; yüz karenin önemli bir kısmını kapladığı için (kısa kenarın ~%38'i) tam kare de yüzü görüyor. Gerçek alt kümelerine bakınca fark çıkıyor: Celeb-real'e karşı yüz %21,0, kare %24,4
+- YouTube-real her iki dalda da en kolay grup (%12–17). YouTube-real yalnızca gerçek sınıfta ve daha keskin (`KARARLAR.md` 24); model bunu kullanıyor olabilir. Asıl karşılaştırma Celeb-real'e karşı olan sonuç
+- **GenVideo'da %1–2 şüphe edilecek kadar iyi.** Val'deki üreticiler eğitimdekilerle aynı. CLIP içeriği de çok iyi kodluyor: üretilmiş videoların bir kısmı çizgi film ya da grafik (`04_video_kesif.ipynb`), çözünürlük ve bant farkları da var. Görülmemiş üreticilerdeki (SEINE, ZeroScope) başarı ayrı bir soru; test kümesine dokunmadan bunu tahmin etmek için bir üreticiyi dışarıda bırakan değerlendirme yapılacak (5.4b)
 
 **5.5 Birleştirme** — `degerlendirme/birlestirme.py`
 - [ ] Kare skorları → video skoru (ortalama / medyan / en yüksek / en yüksek k tanesinin ortalaması)

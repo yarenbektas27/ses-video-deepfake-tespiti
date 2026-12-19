@@ -62,14 +62,19 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 | XLS-R middle layers + logistic regression | 0.90 | 15.71 |
 | XLS-R fine-tuned (best of 6 epochs) | 0.43 | 17.46 |
 
-**Video, model selection (EER %, validation split).** Frequency-spectrum baseline: the ring-averaged log power spectrum of the 16 frames (112 values) + a classical model, one model per dataset. Not a test result.
+**Video, model selection (EER %, validation split).** One model per dataset. The frequency baseline uses the ring-averaged log power spectrum of the 16 frames (112 values). Not a test result: the validation split contains the same generators as training.
 
 | Model | Celeb-DF v2 | GenVideo |
 |---|---|---|
-| Logistic regression | 45.95 | 26.90 |
-| SVM | **41.74** | 25.52 |
-| Random forest | 43.35 | 25.54 |
-| XGBoost | 46.29 | **24.97** |
+| Frequency spectrum + logistic regression | 45.95 | 26.90 |
+| Frequency spectrum + SVM | 41.74 | 25.52 |
+| Frequency spectrum + random forest | 43.35 | 25.54 |
+| Frequency spectrum + XGBoost | 46.29 | 24.97 |
+| CLIP, face crops + logistic regression | **20.42** | — |
+| CLIP, full frames + logistic regression | 20.72 | 2.09 |
+| CLIP, full frames + MLP | 22.63 | **1.05** |
+
+CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame, a small head trained on single frames, video score = mean of the 16 frame scores. EER at video level.
 
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
@@ -82,6 +87,7 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 - 325 of pika's 1,963 videos (all 768×768) carry a "PIKA LABS" watermark in the bottom-right corner, which survives cropping. The bottom-right 40×40 pixels are masked in every frame of every video, so the mask itself is not a class cue. 372 ZeroScope videos are stored with swapped axes (16×576, grayscale) and are not used.
 - Frequency spectra show no grid-like generator traces after resizing to 224×224 and JPEG compression. In GenVideo, spectra depend strongly on the original resolution: the same generator at different resolutions differs as much as real from fake. Frequency-based results on GenVideo are therefore compared with a format-only model.
 - The frequency baseline is close to chance on Celeb-DF (41.7% EER), where real and fake videos share the same format, and reaches 25.0% on GenVideo, where real and fake resolutions do not overlap at all. Part of the GenVideo result may come from format rather than from generation traces; this is checked against a format-only model in the analysis phase.
+- Frozen CLIP features halve the error on Celeb-DF (41.7% → 20.4%) and nearly solve GenVideo's training generators (1–2%). The GenVideo number is likely optimistic: CLIP also encodes content (some generated videos are cartoons or graphics) and format. Generalization to unseen generators is estimated next by leaving one training generator out.
 
 ## Repository structure
 
@@ -147,6 +153,9 @@ python araclar/video_bol.py                     # train / val / test split
 python araclar/video_oznitelik_cikar.py         # frequency-spectrum features (test splits only
                                                 #   with --test-kumeleri, for the final run)
 python araclar/video_klasik_egit.py --model svm # classical model on the features, per dataset
+python araclar/clip_kontrol.py                  # checks CLIP on the GPU (speed, memory, fp16)
+python araclar/clip_oznitelik_cikar.py          # CLIP features of frame and face strips (GPU)
+python araclar/clip_baslik_egit.py --model mlp  # trains a head on CLIP features
 ```
 
 ## Status
@@ -158,7 +167,7 @@ python araclar/video_klasik_egit.py --model svm # classical model on the feature
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | In progress: frequency baseline done |
+| 5 | Video models | In progress: frequency baseline and CLIP heads done |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |
 

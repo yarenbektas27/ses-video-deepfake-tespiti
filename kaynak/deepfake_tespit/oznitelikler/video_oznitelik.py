@@ -10,6 +10,7 @@ uzaklıktaki frekansların ortalamasıdır: yönden bağımsız, tek boyutlu bir
 from functools import lru_cache
 
 import numpy as np
+import pandas as pd
 
 # Logaritmadan önce eklenen küçük sayı; log(0) hesaplanmasın diye.
 KUCUK_SAYI = 1e-10
@@ -62,3 +63,18 @@ def halka_ortalamasi(spektrumlar):
 # döndürür: karelerin log güç spektrumlarının halka ortalamalarının ortalaması.
 def video_spektrum_ozniteligi(kareler):
     return halka_ortalamasi(log_guc_spektrumu(kareler)).mean(axis=0)
+
+
+# Video öznitelik çıkarma script'lerinin (FFT, CLIP) yazdığı bir parçayı okur: öznitelik matrisi
+# <veri seti>_<bölüm>_X.npy ve aynı sıradaki video bilgileri <veri seti>_<bölüm>_bilgi.csv.
+def oznitelik_parcasi_oku(klasor, veri_seti, bolum):
+    on_ek = veri_seti + "_" + bolum
+    oznitelik_yolu = klasor / (on_ek + "_X.npy")
+    if not oznitelik_yolu.exists():
+        raise FileNotFoundError("Öznitelik dosyası bulunamadı: " + str(oznitelik_yolu)
+                                + ". Önce öznitelik çıkarma script'i çalıştırılmalı.")
+    oznitelikler = np.load(oznitelik_yolu)
+    bilgi = pd.read_csv(klasor / (on_ek + "_bilgi.csv"))
+    if len(bilgi) != len(oznitelikler):
+        raise ValueError("Öznitelik ve bilgi dosyalarının satır sayıları farklı: " + on_ek)
+    return oznitelikler, bilgi

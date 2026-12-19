@@ -1,0 +1,31 @@
+tarih: 2026-12-19 20:59
+kaynak: kare
+veri_seti: celebdf_v2
+model: mlp
+model_parametreleri:
+  hidden_layer_sizes:
+  - 256
+  alpha: 0.0001
+  early_stopping: true
+  max_iter: 200
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+birlestirme: ortalama
+egitim_suresi_sn: 32.7
+dev_metrikleri:
+  auc: 0.8256944444444444
+  eer: 0.22626262626262628
+  eer_esigi: 0.9488289281725883
+  esik: 0.5
+  dogruluk: 0.7022653721682848
+  dengeli_dogruluk: 0.6889520202020203
+  f1: 0.7604166666666666
+kare_metrikleri:
+  auc: 0.8169355501630893
+  eer: 0.2645754419191919
+  eer_esigi: 0.999642014503479
+  esik: 0.5
+  dogruluk: 0.7121763754045307
+  dengeli_dogruluk: 0.6998066603535353
+  f1: 0.7659154466195098
