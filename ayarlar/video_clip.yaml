@@ -25,6 +25,8 @@ basliklar:
     - {kaynak: kare, veri_seti: genvideo}
     # 5.5b: iki veri setinin gerçekleri ve sahteleri birlikte (gerçek sınıfı daha çeşitli olsun)
     - {kaynak: kare, veri_seti: birlesik}
+    # 5.5d: yüz dalı da iki veri setiyle (üretilmiş yüzleri de görsün diye)
+    - {kaynak: yuz, veri_seti: birlesik}
   parametreler:
     lojistik_regresyon:
       C: 1.0
@@ -48,16 +50,18 @@ birlestirme:
     - kare_genvideo_mlp
   # en_yuksek_k yönteminde kaç kare
   en_yuksek_sayisi: 4
-  # Son sistemin iki dalı: yüz dalı Celeb-DF ile (KARARLAR.md 18), kare dalı iki veri setiyle
-  # birlikte eğitilen başlık (5.5b, KARARLAR.md 26). İlk denemedeki kare dalı kare_genvideo_mlp'ydi.
-  yuz_basligi: yuz_celebdf_v2_lojistik_regresyon
+  # Son sistemin iki dalı; ikisi de Celeb-DF ve GenVideo'yla birlikte eğitilen MLP (5.5b ve 5.5d,
+  # KARARLAR.md 26 ve 27). İlk denemede yüz dalı yuz_celebdf_v2_lojistik_regresyon, kare dalı
+  # kare_genvideo_mlp'ydi.
+  yuz_basligi: yuz_birlesik_mlp
   kare_basligi: kare_birlesik_mlp
   # İki skoru val'de öğrenilen bir modelle birleştirirken çapraz doğrulama katı sayısı
   capraz_dogrulama_katlari: 5
-  # Son sistemde val'de seçilen yöntemler (5.5, 5.5b): kare skorlarından video skoru ve iki
-  # dalın birleştirilmesi. Eşik seçimi (video_esik_sec.py) ve demo bunları kullanır.
+  # Son sistemde val'de seçilen yöntemler (5.5 ve 5.5e): kare skorlarından video skoru ve iki
+  # dalın birleştirilmesi. Eşik seçimi (video_esik_sec.py) ve demo bunları kullanır. ogrenilen:
+  # val'de eğitilen küçük lojistik regresyon (modeller/video_dal_birlestirici_<yüz>_<kare>.joblib).
   kare_yontemi: medyan
-  dal_yontemi: ortalama
+  dal_yontemi: ogrenilen
 
 # Karar eşiği (araclar/video_esik_sec.py, PLAN.md 5.5c). Seçilen eşik
 # raporlar/metrikler/video_esik.yaml'a yazılır.

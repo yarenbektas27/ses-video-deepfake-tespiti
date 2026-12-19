@@ -244,3 +244,31 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
 - **Kanıt (val EER, medyan):** Kare dalı tek başına Celeb-DF'de %40,8 → %22,7, GenVideo'da %1,1 → %1,2. İki dalın ortalamasıyla iki veri setinin ortalama EER'ı %12,1 → %11,1. Seçim, önceden yazılan kurala göre 3 kare başlığı × 4 birleştirme yöntemi arasından yapıldı. Doğrusal başlık iki veri setini birlikte ayıramadı (Celeb-DF %32,0).
 - **Dikkat:** Birleşik eğitim deneyi, ilk birleştirmenin val sonucu görüldükten sonra tasarlandı. Test kümelerine dokunulmadı, ama val'de yapılan seçimlerin sayısı arttı (kare birleştirme yöntemi, 3 × 4 dal seçeneği); val sonuçları bu yüzden biraz iyimser. Son sistem Celeb-DF'de yüz dalının tek başına sonucundan hâlâ biraz kötü (%20,4 ve %19,1); fark 309 videoda anlamlı değil.
 - **Açık sorun: eşik.** 0,5 eşiğinde Celeb-DF gerçeklerinin %48,6'sına yanlış alarm veriliyor, GenVideo'da %0,8. Tek bir eşik iki veri setine birden uymuyor. Muhtemel neden: birleşik eğitimde gerçek sınıfın yalnızca %7,5'i Celeb-DF'den, sahtelerin %33'ü. Demo için eşik ayrı bir adımda, kuralı önceden yazılarak seçilecek.
+- **Güncelleme:** Yüz dalı ve dal birleştirmesi karar 27 ile değişti; kare dalı (iki veri setiyle eğitilen MLP) ve medyan geçerli.
+
+## 27. Son video sistemi: iki dal da iki veri setiyle, logit skorlar, öğrenilen birleştirme ve eşik
+
+- **Karar:**
+  - İki dal da CLIP üzerinde MLP ve ikisi de Celeb-DF ile GenVideo'yla birlikte eğitiliyor: yüz dalı yüz kırpıntılarında, kare dalı tam karelerde.
+  - Başlıkların skoru olasılık değil logit (float64).
+  - Video skoru 16 kare logit'inin medyanı.
+  - Son skor, val'de eğitilen küçük bir lojistik regresyon. Girdileri kare logit'i, yüz logit'i (yüz yoksa kare logit'i) ve yüzün olup olmadığı.
+  - Karar eşiği logit 1,09 (olasılık 0,75).
+  - Karar 26'daki yüz dalı ve ortalama bununla değişti (PLAN.md 5.5c, 5.5d, 5.5e).
+- **Gerekçe:**
+  - Celeb-DF ile eğitilen yüz dalı yalnızca yüz değiştirmeyi tanıyordu ve üretilmiş yüzlere "gerçek" diyordu. Ortalamayla birleşince yüzlü üretilmiş videoların skoru 0,5 civarına iniyordu. O sistem için seçilen eşikte (0,73) bu videoların yalnızca %6–11'i yakalanıyordu; yüzü olmayanların %96–100'ü.
+  - EER eşikten bağımsız olduğu için bu sorunu göstermedi. Seçim ölçütü, tek bir eşikteki dengeli hataya çevrildi; eşik her video için çapraz doğrulamayla, o videoyu görmeden seçiliyor.
+  - MLP olasılıkları float32'de tam 1,0'a yuvarlanıyordu: val'de GenVideo sahtelerinin 1.082 / 1.188'i, Celeb-DF sahtelerinin 121 / 165'i, Celeb-DF gerçeklerinin 14 / 144'ü. Bu videolar sıralanamadığı için eşik 0,9999995 çıkmıştı. Logit sıralamayı koruyor.
+- **Kanıt (val):**
+  - Eşikli dengeli hata (iki veri setinin ortalaması): karar 26'daki sistemde %16,32 (olasılıkla), son sistemde %11,05.
+  - Seçilen eşikte, çapraz doğrulamayla: Celeb-DF'de yanlış alarm %11,8, yakalanan %71,5; GenVideo'da %0,8 ve %96,9.
+  - Yüzlü üretilmiş videoların %94–97'si yakalanıyor (üreticiye göre).
+  - Katların eşikleri 0,98–1,15 (logit); seçim kararlı.
+- **Dikkat:**
+  - Bu iki düzeltme val sonuçları görüldükten sonra yapıldı. Val'de yapılan seçimlerin sayısı arttı: kare yöntemi, 3 kare dalı, 3 yüz dalı × 4 birleştirme yöntemi ve eşik. Bu yüzden val sonuçları iyimser.
+  - En iyi üç seçenek (öğrenilen, ortalaması, büyüğü) 0,25 puan içinde; kural öğreneni seçti.
+  - Test kümelerine dokunulmadı. Sistem ve eşik Faz 6'da değiştirilmeden kullanılacak.
+- **Sınırlılık:**
+  - Eşik yanlış alarmı düşük tutuyor, ama Celeb-DF sahtelerinin ~%28'i kaçıyor.
+  - MLP'ler Celeb-DF biçimindeki videolarda aşırı emin (val'deki Celeb-DF gerçeklerinin ortanca olasılığı 0,995); logit yalnızca sıralamayı koruyor.
+  - Val'deki üreticiler eğitimdekilerle aynı; görülmemiş üreticilerde yakalama daha düşük olabilir (karar 25).

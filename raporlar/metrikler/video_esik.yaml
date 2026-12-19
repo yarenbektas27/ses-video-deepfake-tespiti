@@ -1,13 +1,16 @@
-esik: 0.7300157956779003
+esik: 1.089969964183655
+esik_olasilik: 0.7483760656248065
+skor_olcegi: logit
 kural: dengeli
-yuz_basligi: yuz_celebdf_v2_lojistik_regresyon
+yuz_basligi: yuz_birlesik_mlp
 kare_basligi: kare_birlesik_mlp
 kare_yontemi: medyan
-dal_yontemi: ortalama
+dal_yontemi: ogrenilen
+birlestirici: video_dal_birlestirici_yuz_birlesik_mlp_kare_birlesik_mlp.joblib
 val:
   celebdf_v2:
-    yanlis_alarm: 0.2013888888888889
-    yakalanan: 0.8424242424242424
+    yanlis_alarm: 0.09027777777777778
+    yakalanan: 0.7272727272727273
   genvideo:
     yanlis_alarm: 0.008
-    yakalanan: 0.8005050505050505
+    yakalanan: 0.9688552188552189

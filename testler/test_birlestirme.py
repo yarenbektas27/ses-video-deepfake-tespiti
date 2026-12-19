@@ -7,7 +7,11 @@ Kullanım (proje kökünden):
 import numpy as np
 import pytest
 
-from deepfake_tespit.degerlendirme.birlestirme import dallari_birlestir, video_skoru
+from deepfake_tespit.degerlendirme.birlestirme import (
+    dallari_birlestir,
+    ogrenilen_oznitelikler,
+    video_skoru,
+)
 
 KARE_SKORLARI = np.array([[0.1, 0.2, 0.3, 0.9],
                           [0.5, 0.5, 0.5, 0.5]])
@@ -54,3 +58,10 @@ def test_dallari_birlestir_hatali_girdiler():
         dallari_birlestir([0.1], [np.nan], "en_yuksek")
     with pytest.raises(ValueError):
         dallari_birlestir([0.1], [0.2], "bilinmeyen")
+
+
+def test_ogrenilen_oznitelikler_yuz_yoksa_kare_skorunu_kullanir():
+    oznitelikler = ogrenilen_oznitelikler(np.array([2.0, np.nan]), np.array([5.0, -1.0]))
+    assert np.array_equal(oznitelikler, [[5.0, 2.0, 1.0], [-1.0, -1.0, 0.0]])
+    with pytest.raises(ValueError):
+        ogrenilen_oznitelikler(np.array([1.0]), np.array([1.0, 2.0]))

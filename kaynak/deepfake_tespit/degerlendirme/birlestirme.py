@@ -13,6 +13,14 @@ import numpy as np
 
 BIRLESTIRME_YONTEMLERI = ("ortalama", "medyan", "en_yuksek", "en_yuksek_k")
 DAL_YONTEMLERI = ("yalniz_kare", "en_yuksek", "ortalama")
+# Val'de öğrenilen dal birleştirmesinin adı (sabit kurallardan ayrı; video_birlestir.py eğitir).
+OGRENILEN = "ogrenilen"
+
+
+# Bir yüz ve kare başlığı çiftinin val video skorlarını tutan tablonun dosya adı
+# (video_birlestir.py yazar, video_esik_sec.py okur).
+def skor_tablosu_adi(yuz_basligi, kare_basligi):
+    return "video_dal_skorlari_" + yuz_basligi + "_" + kare_basligi + ".csv"
 
 
 # Kare skorlarından (video sayısı, kare sayısı) video skorlarını (video sayısı,) hesaplar.
@@ -59,3 +67,15 @@ def dallari_birlestir(yuz_skorlari, kare_skorlari, yontem):
         return sonuc
     raise ValueError("Bilinmeyen dal birleştirme yöntemi: " + str(yontem) + ". Seçenekler: "
                      + str(DAL_YONTEMLERI))
+
+
+# Öğrenilen dal birleştirmesinin girdilerini döndürür: kare skoru, yüz skoru (yüz yoksa kare
+# skoru) ve yüzün olup olmadığı (1 ya da 0). Skorlar logit.
+def ogrenilen_oznitelikler(yuz_skorlari, kare_skorlari):
+    yuz_skorlari = np.asarray(yuz_skorlari, dtype=np.float64)
+    kare_skorlari = np.asarray(kare_skorlari, dtype=np.float64)
+    if yuz_skorlari.shape != kare_skorlari.shape:
+        raise ValueError("Yüz ve kare skorlarının boyutları farklı.")
+    yuzu_olan = ~np.isnan(yuz_skorlari)
+    return np.column_stack([kare_skorlari, np.where(yuzu_olan, yuz_skorlari, kare_skorlari),
+                            yuzu_olan.astype(np.float64)])

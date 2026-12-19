@@ -38,3 +38,5 @@
 | 2026-12-19 21:00 | video_clip_kare_genvideo | mlp (val, video) | 1.05% | 0.9982 | 68.6 |
 | 2026-12-19 21:42 | video_clip_kare_birlesik | lojistik_regresyon (val, video) | 6.47% | 0.9852 | 9.8 |
 | 2026-12-19 21:44 | video_clip_kare_birlesik | mlp (val, video) | 4.3% | 0.9916 | 157.5 |
+| 2026-12-19 22:08 | video_clip_yuz_birlesik | lojistik_regresyon (val, video) | 9.59% | 0.9691 | 7.9 |
+| 2026-12-19 22:10 | video_clip_yuz_birlesik | mlp (val, video) | 8.64% | 0.9751 | 95.9 |

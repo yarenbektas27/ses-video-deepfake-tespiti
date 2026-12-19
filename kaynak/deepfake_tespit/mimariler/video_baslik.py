@@ -6,6 +6,9 @@ CLIP'in kodlayıcısı dondurulmuş; yalnızca bu başlıklar eğitilir. İki se
 İkisi de önce öznitelikleri ölçekler. Sınıf dengesizliğine karşı lojistik regresyonda sınıf
 ağırlıkları, MLP'de (scikit-learn'de sınıf ağırlığı seçeneği olmadığı için) örnek ağırlıkları
 kullanılır; ikisi de az olan sınıfa aynı oranda fazla ağırlık verir.
+
+Birleştirme ve eşik için başlığın olasılığı yerine logit'i kullanılır (`ham_skor_hesapla`):
+MLP çok emin olduğunda olasılık float32'de tam 1,0'a yuvarlanıyor ve videolar sıralanamıyor.
 """
 
 import numpy as np
@@ -15,9 +18,16 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_sample_weight
 
-from deepfake_tespit.ayar import TOHUM
+from deepfake_tespit.ayar import ETIKET_SAHTE, TOHUM
 
 BASLIK_ADLARI = ("lojistik_regresyon", "mlp")
+# MLP'nin gizli katmanlarında kullanılabilen aktivasyonlar (scikit-learn'deki adlarıyla).
+AKTIVASYONLAR = {
+    "identity": lambda degerler: degerler,
+    "relu": lambda degerler: np.maximum(degerler, 0),
+    "tanh": np.tanh,
+    "logistic": lambda degerler: 1 / (1 + np.exp(-degerler)),
+}
 
 
 # Adı verilen başlığı ayar dosyasındaki parametrelerle, ölçekleyiciyle birlikte kurar.
@@ -51,3 +61,28 @@ def karelere_ac(oznitelikler, etiketler):
     video_sayisi, kare_sayisi, boyut = oznitelikler.shape
     return (oznitelikler.reshape(video_sayisi * kare_sayisi, boyut).astype(np.float32),
             np.repeat(np.asarray(etiketler), kare_sayisi))
+
+
+# Başlığın P(sahte) yerine onun logit'ini (log(p / (1 - p))) float64'te hesaplar. Olasılık 1'e
+# çok yaklaşınca float32'de tam 1,0'a yuvarlanıyor ve videolar birbirinden ayrılamıyor; logit bu
+# sıralamayı koruyor (PLAN.md 5.5e). Sonucun sigmoid'i skor_hesapla'nın verdiği olasılıktır.
+def ham_skor_hesapla(baslik, oznitelikler):
+    degerler = baslik.named_steps["olcekleyici"].transform(
+        np.asarray(oznitelikler, dtype=np.float64))
+    model = baslik.named_steps["model"]
+    if isinstance(model, LogisticRegression):
+        logit = model.decision_function(degerler)
+    elif isinstance(model, MLPClassifier):
+        # scikit-learn'ün ileri yayılımı, son katmandaki sigmoid'den önce durdurularak.
+        son_katman = len(model.coefs_) - 1
+        for katman, (agirlik, sabit) in enumerate(zip(model.coefs_, model.intercepts_)):
+            degerler = degerler @ agirlik.astype(np.float64) + sabit.astype(np.float64)
+            if katman < son_katman:
+                degerler = AKTIVASYONLAR[model.activation](degerler)
+        logit = degerler[:, 0]
+    else:
+        raise ValueError("Logit yalnızca lojistik regresyon ve MLP başlıkları için hesaplanır.")
+    # İki sınıflı modellerde pozitif değer ikinci sınıfı (classes_[1]) gösterir.
+    if list(model.classes_).index(ETIKET_SAHTE) == 0:
+        logit = -logit
+    return np.asarray(logit, dtype=np.float64)

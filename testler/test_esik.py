@@ -9,7 +9,9 @@ import pytest
 
 from deepfake_tespit.degerlendirme.esik import (
     aday_esikler,
+    capraz_esikler,
     dengeli_esik_sec,
+    grup_hata_oranlari,
     hata_oranlari,
     ortalama_dengeli_hata,
 )
@@ -64,3 +66,26 @@ def test_esitlikte_en_iyi_adaylardan_birini_her_seferinde_ayni_secer():
     esik = dengeli_esik_sec(etiketler, skorlar, gruplar)
     assert esik == pytest.approx(0.7)
     assert dengeli_esik_sec(etiketler, skorlar, gruplar) == esik
+
+
+def test_grup_hata_oranlari_video_basina_esik_kabul_eder():
+    etiketler = np.array([0, 1, 0, 1])
+    skorlar = np.array([0.4, 0.6, 0.4, 0.6])
+    gruplar = np.array(["A", "A", "B", "B"])
+    # A'da eşik 0,5: hatasız. B'de eşik 0,3: gerçeğe alarm; ikisi de tek değerle aynı sonucu verir.
+    oranlar = grup_hata_oranlari(etiketler, skorlar, gruplar, np.array([0.5, 0.5, 0.3, 0.3]))
+    assert oranlar["A"] == (0.0, 0.0)
+    assert oranlar["B"] == (1.0, 0.0)
+    assert grup_hata_oranlari(etiketler, skorlar, gruplar, 0.5)["B"] == (0.0, 0.0)
+
+
+def test_capraz_esikler_ayrilabilir_veride_hatasiz_ve_tekrarlanabilir():
+    uretec = np.random.default_rng(0)
+    etiketler = np.array([0, 1] * 50)
+    gruplar = np.array(["A"] * 50 + ["B"] * 50)
+    skorlar = np.where(etiketler == 1, 0.7, 0.3) + uretec.uniform(-0.1, 0.1, 100)
+    esikler = capraz_esikler(etiketler, skorlar, gruplar, 5, 0)
+    assert esikler.shape == (100,)
+    oranlar = grup_hata_oranlari(etiketler, skorlar, gruplar, esikler)
+    assert all(oran == (0.0, 0.0) for oran in oranlar.values())
+    assert np.array_equal(esikler, capraz_esikler(etiketler, skorlar, gruplar, 5, 0))

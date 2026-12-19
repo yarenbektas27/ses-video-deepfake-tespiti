@@ -1,6 +1,7 @@
 """Son video sisteminin karar eşiğini val'de seçer (PLAN.md 5.5c).
 
-Son skor, video_clip.yaml'daki yöntemlerle hesaplanır: kare skorlarından video skoru
+Skorlar logit (PLAN.md 5.5e); eşik de logit olarak seçilir ve olasılık karşılığıyla birlikte
+yazılır. Son skor, video_clip.yaml'daki yöntemlerle hesaplanır: kare skorlarından video skoru
 (kare_yontemi) ve iki dalın birleştirilmesi (dal_yontemi). Her videonun iki dal skoru
 video_birlestir.py'nin kaydettiği tablodan okunur; model yeniden çalıştırılmaz.
 
@@ -21,66 +22,65 @@ Kullanım (proje kökünden):
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.model_selection import StratifiedKFold
+from scipy.special import expit
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, TOHUM, ayar_yukle
-from deepfake_tespit.degerlendirme.birlestirme import dallari_birlestir
-from deepfake_tespit.degerlendirme.esik import dengeli_esik_sec, hata_oranlari
+from deepfake_tespit.degerlendirme.birlestirme import (OGRENILEN, dallari_birlestir,
+                                                       skor_tablosu_adi)
+from deepfake_tespit.degerlendirme.esik import (capraz_esikler, dengeli_esik_sec,
+                                                grup_hata_oranlari)
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla
 
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
-SABIT_ESIK = 0.5
+# Logit 0, olasılığın 0,5 olduğu nokta.
+SABIT_ESIK = 0.0
 SECILEN_KURAL = "dengeli"
+SKOR_OLCEGI = "logit"
 
 
-# Kare dalı başlığının video skorlarını okur ve son sistemin skorunu ekler. Skorlar başka bir
-# kare yöntemiyle hesaplanmışsa durur.
+# Yüz ve kare başlıklarının video skorlarını okur ve son sistemin skorunu ekler. Skorlar logit
+# değilse ya da başka bir kare yöntemiyle hesaplanmışsa durur.
 def skorlari_oku(birlestirme):
-    yol = METRIK_KLASORU / ("video_dal_skorlari_" + birlestirme["kare_basligi"] + ".csv")
+    yol = METRIK_KLASORU / skor_tablosu_adi(birlestirme["yuz_basligi"],
+                                            birlestirme["kare_basligi"])
     if not yol.exists():
         raise FileNotFoundError(str(yol) + " yok; önce araclar/video_birlestir.py çalıştırılmalı.")
     tablo = pd.read_csv(yol, dtype={"dosya_id": str})
+    if "skor_olcegi" not in tablo or set(tablo["skor_olcegi"]) != {SKOR_OLCEGI}:
+        raise ValueError(str(yol) + " logit skorlarıyla yazılmamış (eski tablo); önce "
+                         "araclar/video_birlestir.py yeniden çalıştırılmalı.")
     kullanilan = sorted(set(tablo["kare_yontemi"]))
     if kullanilan != [birlestirme["kare_yontemi"]]:
         raise ValueError("Skorlar " + ", ".join(kullanilan) + " yöntemiyle hesaplanmış, ayarda "
                          + birlestirme["kare_yontemi"] + " yazıyor.")
-    tablo["skor"] = dallari_birlestir(tablo["yuz"], tablo["kare"], birlestirme["dal_yontemi"])
+    if birlestirme["dal_yontemi"] != OGRENILEN:
+        tablo["skor"] = dallari_birlestir(tablo["yuz"], tablo["kare"], birlestirme["dal_yontemi"])
+        return tablo
+    if OGRENILEN not in tablo:
+        raise ValueError(str(yol) + " öğrenilen birleştirmenin skorlarını içermiyor; önce "
+                         "araclar/video_birlestir.py yeniden çalıştırılmalı.")
+    # Öğrenilen birleştirmede her video, kendisini görmeden eğitilen modelden gelen skoru
+    # (çapraz doğrulama) kullanır; val'in tamamıyla eğitilen model yalnızca test ve demo için.
+    tablo["skor"] = tablo[OGRENILEN]
     return tablo
 
 
 # Eşiği (tek bir değer ya da video başına bir değer) veri setlerinde ölçer: yanlış alarm,
 # yakalanan, dengeli hata ve iki veri setinin ortalama dengeli hatası.
 def esigi_olc(tablo, kural, esikler):
-    esikler = np.broadcast_to(np.asarray(esikler, dtype=np.float64), (len(tablo),))
-    # Skor eşikten büyükse fark sıfırdan büyük; böylece video başına farklı eşik de ölçülebiliyor.
-    farklar = tablo["skor"].to_numpy() - esikler
-    etiketler = tablo["etiket"].to_numpy()
-    satir = {"kural": kural, "esik": float(np.mean(esikler))}
+    oranlar = grup_hata_oranlari(tablo["etiket"], tablo["skor"], tablo["veri_seti"], esikler)
+    satir = {"kural": kural, "esik": float(np.mean(esikler)),
+             "esik_olasilik": float(np.mean(expit(esikler)))}
     dengeli_hatalar = []
     for veri_seti in VERI_SETLERI:
-        secili = (tablo["veri_seti"] == veri_seti).to_numpy()
-        yanlis_alarm, kacirilan = hata_oranlari(etiketler[secili], farklar[secili], 0.0)
+        yanlis_alarm, kacirilan = oranlar[veri_seti]
         satir[veri_seti + "_yanlis_alarm"] = yanlis_alarm
         satir[veri_seti + "_yakalanan"] = 1 - kacirilan
         satir[veri_seti + "_dengeli_hata"] = (yanlis_alarm + kacirilan) / 2
         dengeli_hatalar.append((yanlis_alarm + kacirilan) / 2)
     satir["ortalama_dengeli_hata"] = float(np.mean(dengeli_hatalar))
     return satir
-
-
-# Val'i katlara böler; her katın videolarına öteki katlarda seçilen eşiği verir. Video başına
-# eşikleri döndürür. Katlar veri seti ve etikete göre dengeli.
-def capraz_esikler(tablo, kat_sayisi):
-    etiketler = tablo["etiket"].to_numpy()
-    skorlar = tablo["skor"].to_numpy()
-    gruplar = tablo["veri_seti"].to_numpy()
-    katmanlar = tablo["veri_seti"] + "_" + tablo["etiket"].astype(str)
-    katlar = StratifiedKFold(n_splits=kat_sayisi, shuffle=True, random_state=TOHUM)
-    esikler = np.zeros(len(tablo))
-    for egitim, ayrilan in katlar.split(skorlar, katmanlar):
-        esikler[ayrilan] = dengeli_esik_sec(etiketler[egitim], skorlar[egitim], gruplar[egitim])
-    return esikler
 
 
 # Seçilen eşikte her alt kümede "sahte" denilen videoların payını döndürür: gerçeklerde yanlış
@@ -117,35 +117,42 @@ def main():
         SECILEN_KURAL: dengeli_esik_sec(etiketler, skorlar, tablo["veri_seti"].to_numpy()),
     }
     satirlar = [esigi_olc(tablo, kural, esik) for kural, esik in esikler.items()]
-    capraz = capraz_esikler(tablo, ayarlar["esik"]["capraz_dogrulama_katlari"])
+    capraz = capraz_esikler(etiketler, skorlar, tablo["veri_seti"].to_numpy(),
+                            ayarlar["esik"]["capraz_dogrulama_katlari"], TOHUM)
     satirlar.append(esigi_olc(tablo, SECILEN_KURAL + "_capraz_dogrulama", capraz))
     sonuc = pd.DataFrame(satirlar).set_index("kural")
     sonuc.to_csv(METRIK_KLASORU / "video_esik_karsilastirma.csv")
 
     print()
-    print("Eşikler:")
-    print(sonuc["esik"].round(4).to_string())
-    print("Çapraz doğrulamada katların eşikleri:", round(float(capraz.min()), 4), "-",
+    print("Eşikler (logit ve olasılık):")
+    print(sonuc[["esik", "esik_olasilik"]].round(4).to_string())
+    print("Çapraz doğrulamada katların eşikleri (logit):", round(float(capraz.min()), 4), "-",
           round(float(capraz.max()), 4))
     print()
     print("Oranlar (%):")
-    print((100 * sonuc.drop(columns="esik")).round(2).T.to_string())
+    print((100 * sonuc.drop(columns=["esik", "esik_olasilik"])).round(2).T.to_string())
 
     secilen = esikler[SECILEN_KURAL]
     alt_kumeler = alt_kume_tablosu(tablo, secilen)
     alt_kumeler.to_csv(METRIK_KLASORU / "video_esik_alt_kumeler.csv", index=False)
     print()
-    print("Seçilen eşikte (", round(secilen, 4), ") alt kümelerde \"sahte\" denilen pay (%):")
+    print("Seçilen eşikte (logit", round(secilen, 4), ") alt kümelerde \"sahte\" denilen pay (%):")
     gosterilen = alt_kumeler.assign(sahte_denilen=(100 * alt_kumeler["sahte_denilen"]).round(2))
     print(gosterilen.to_string(index=False))
 
     kayit = {
         "esik": secilen,
+        "esik_olasilik": float(expit(secilen)),
+        "skor_olcegi": SKOR_OLCEGI,
         "kural": SECILEN_KURAL,
         "yuz_basligi": birlestirme["yuz_basligi"],
         "kare_basligi": birlestirme["kare_basligi"],
         "kare_yontemi": birlestirme["kare_yontemi"],
         "dal_yontemi": birlestirme["dal_yontemi"],
+        # Öğrenilen birleştirmede val'in tamamıyla eğitilen model (modeller/ altında).
+        "birlestirici": ("video_dal_birlestirici_" + birlestirme["yuz_basligi"] + "_"
+                         + birlestirme["kare_basligi"] + ".joblib"
+                         if birlestirme["dal_yontemi"] == OGRENILEN else None),
         "val": {veri_seti: {oran: float(sonuc.loc[SECILEN_KURAL, veri_seti + "_" + oran])
                             for oran in ["yanlis_alarm", "yakalanan"]}
                 for veri_seti in VERI_SETLERI},
@@ -154,7 +161,8 @@ def main():
     with open(esik_yolu, "w", encoding="utf-8") as dosya:
         yaml.safe_dump(kayit, dosya, allow_unicode=True, sort_keys=False)
     print()
-    print("Seçilen eşik:", round(secilen, 4), "| kayıt:", esik_yolu)
+    print("Seçilen eşik: logit", round(secilen, 4), "| olasılık", round(float(expit(secilen)), 6),
+          "| kayıt:", esik_yolu)
 
 
 if __name__ == "__main__":

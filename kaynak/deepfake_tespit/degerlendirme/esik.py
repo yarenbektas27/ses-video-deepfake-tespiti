@@ -8,6 +8,7 @@ grup ve iki hata türü eşit ağırlıkta.
 """
 
 import numpy as np
+from sklearn.model_selection import StratifiedKFold
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 
@@ -59,3 +60,31 @@ def dengeli_esik_sec(etiketler, skorlar, gruplar):
                         for esik in adaylar])
     en_iyiler = adaylar[np.isclose(hatalar, hatalar.min())]
     return float(en_iyiler[len(en_iyiler) // 2])
+
+
+# Her grup için (yanlış alarm, kaçırılan) çiftini sözlük olarak döndürür. Eşik tek bir değer ya
+# da video başına bir değer olabilir (çapraz doğrulamada her video kendi katının eşiğini alır).
+def grup_hata_oranlari(etiketler, skorlar, gruplar, esikler):
+    skorlar = np.asarray(skorlar, dtype=np.float64)
+    esikler = np.broadcast_to(np.asarray(esikler, dtype=np.float64), skorlar.shape)
+    # Skor eşikten büyükse fark sıfırdan büyük; böylece video başına farklı eşik de ölçülebiliyor.
+    farklar = skorlar - esikler
+    etiketler = np.asarray(etiketler)
+    gruplar = np.asarray(gruplar)
+    return {grup: hata_oranlari(etiketler[gruplar == grup], farklar[gruplar == grup], 0.0)
+            for grup in np.unique(gruplar)}
+
+
+# Videoları katlara böler; her katın videolarına öteki katlarda seçilen dengeli eşiği verir ve
+# video başına eşikleri döndürür. Katlar grup ve etikete göre dengeli. Eşiğin aynı veride seçilip
+# ölçülmesinden gelen iyimserliği ölçmek için.
+def capraz_esikler(etiketler, skorlar, gruplar, kat_sayisi, tohum):
+    etiketler = np.asarray(etiketler)
+    skorlar = np.asarray(skorlar, dtype=np.float64)
+    gruplar = np.asarray(gruplar)
+    katmanlar = np.char.add(gruplar.astype(str), etiketler.astype(str))
+    katlar = StratifiedKFold(n_splits=kat_sayisi, shuffle=True, random_state=tohum)
+    esikler = np.zeros(len(skorlar))
+    for egitim, ayrilan in katlar.split(skorlar, katmanlar):
+        esikler[ayrilan] = dengeli_esik_sec(etiketler[egitim], skorlar[egitim], gruplar[egitim])
+    return esikler

@@ -901,6 +901,74 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Düzeltme 5.5d'de
 - **Sınırlılık:** Val'deki üreticiler eğitimdekilerle aynı. 5.4b'de görülmemiş üreticilerde skorların aşağı kaydığı görüldü (Latte'nin yalnızca %23–30'u yakalandı); bu eşik görülmemiş üreticilerde de daha az sahte yakalayabilir
 
+**5.5d Yüz dalı iki veri setiyle ve eşikli seçim ✓** — `clip_baslik_egit.py --veri-seti birlesik --kaynak yuz`, `video_birlestir.py --yuz-basligi`, `degerlendirme/esik.py` (`capraz_esikler`, `grup_hata_oranlari`)
+- **Dürüstlük notu:** 5.5c'nin sonucu görüldükten sonra tasarlandı. Test kümelerine dokunulmuyor; val'de yapılan seçim sayısı artıyor, raporda belirtilecek
+- Fikir 5.5b'dekiyle aynı: yüz dalı yalnızca yüz değiştirme sahtelerini gördüğü için üretilmiş yüzleri tanımıyor. GenVideo train'de 3.373 yüzlü video var; yüz dalı Celeb-DF ve GenVideo'nun yüzleriyle birlikte eğitilir. `KARARLAR.md` 18'deki kaygı (GenVideo'da yüzün olup olmaması sınıfla ilişkili) yüz dalını etkilemiyor: yüz dalı yalnızca yüzü olan videolara uygulanıyor, yüz var mı yok mu bilgisini görmüyor
+- [x] `video_birlestir.py`: `--yuz-basligi` seçeneği; tablo adlarında iki başlık da var (eski tabloların adları da buna göre değiştirildi). Yeni ölçüt: eşik her video için çapraz doğrulamayla, o videoyu görmeden seçildiğinde iki veri setinin ortalama dengeli hatası (`ortalama_capraz_dengeli_hata`). Ayrıca yüzü olan GenVideo sahtelerinden yakalanan pay. Çapraz doğrulama fonksiyonları iki script'te kullanıldığı için `esik.py`'ye taşındı (testli). Sahte veriyle denendi
+- **Neden yeni ölçüt:** EER her veri setinde eşikten bağımsız; 5.5c'deki sorun ancak tek bir eşik konunca görünüyor. Yeni ölçüt, gerçekte kullanılacak tek eşiği seçimin içine alıyor; eşik çapraz doğrulamayla seçildiği için de iyimser değil
+- [x] Yüz başlığı birleşik veriyle eğitilir (lojistik regresyon 8 sn, MLP 96 sn; train 7.216 video, val 1.007)
+- [x] `video_birlestir.py` üç yüz başlığıyla çalıştırılır; kare dalı iki veri setiyle eğitilen MLP (5.5b), sabit
+- **Yüz başlığı tek başına (val EER %, kare skorlarının ortalaması):** birleşik lojistik regresyon Celeb-DF 25,57, GenVideo yüzleri 3,31; birleşik MLP 22,97 ve 0,85. Yalnızca Celeb-DF ile eğitilen lojistik regresyon Celeb-DF'de 20,42'ydi
+- **Eşikli dengeli hata (val %, ortalama; eşik çapraz doğrulamayla):**
+
+  | Yüz dalı | Yalnızca kare | Büyüğü | Ortalaması | Öğrenilen |
+  |---|---|---|---|---|
+  | Yalnızca Celeb-DF, lojistik regresyon | 12,66 | 13,35 | 16,32 | 12,30 |
+  | İki veri seti, lojistik regresyon | 12,66 | 12,66 | 13,64 | 13,09 |
+  | **İki veri seti, MLP** | 12,66 | **11,30** | 12,50 | 13,34 |
+
+- **Yüzü olan GenVideo sahtelerinden yakalanan (%, aynı eşiklerle):**
+
+  | Yüz dalı | Yalnızca kare | Büyüğü | Ortalaması | Öğrenilen |
+  |---|---|---|---|---|
+  | Yalnızca Celeb-DF, lojistik regresyon | 94,98 | 94,98 | **38,91** | 94,56 |
+  | İki veri seti, lojistik regresyon | 94,98 | 94,98 | 90,38 | 92,05 |
+  | İki veri seti, MLP | 94,98 | 97,91 | 94,14 | 95,40 |
+
+- **Seçilen (olasılıklarla; 5.5e'de logit'le yeniden hesaplandı): yüz dalı iki veri setiyle eğitilen MLP, dallar büyüğüyle birleştiriliyor** (`video_clip.yaml`: `yuz_basligi: yuz_birlesik_mlp`, `dal_yontemi: en_yuksek`). Val'de EER Celeb-DF %17,47, GenVideo %1,26; eşikli dengeli hata Celeb-DF %18,81, GenVideo %3,79
+- **Bulgular:**
+  - 5.5c'deki sistem (Celeb-DF'li yüz dalı + ortalama) 12 seçeneğin en kötüsü (16,32); yüzlü üretilmiş videoların yalnızca %39'unu yakalıyor. Yeni ölçüt sorunu açıkça gösteriyor
+  - İki dal da iki tür sahteyi tanıyınca "büyüğü" mantıklı hâle geliyor: dallardan biri "sahte" derse yeterli. Yüz dalı yalnızca yüz değiştirmeyi bilirken büyüğü almak işe yaramıyordu (13,35)
+  - Celeb-DF'de EER %17,47; yalnızca Celeb-DF ile eğitilen yüz dalı aynı kare yöntemiyle (medyan) %19,12'ydi. İki dal Celeb-DF'de birbirini tamamlıyor (yüz dalı karelerin en yüksek skoruyla tek başına %16,86'ya iniyordu, 5.5; ama kare yöntemi bütün başlıklar için tek seçildi)
+  - Seçilenle sonraki seçenekler arasındaki fark ~1 puan (11,30; 12,30; 12,50); 309 Celeb-DF videosunda anlamlı olmayabilir
+  - Büyüğü alındığı için skorlar yukarı kayıyor: 0,5'te Celeb-DF gerçeklerinin %67'sine alarm. Eşik bu yüzden yeniden seçilmeli
+- **Seçim kuralı (önceden):** 3 yüz başlığı (yalnızca Celeb-DF ile lojistik regresyon, birleşik lojistik regresyon, birleşik MLP) × 4 dal yöntemi arasından `ortalama_capraz_dengeli_hata`'sı en düşük olan. Eşitlikte önce daha basit dal yöntemi (yalnızca kare < büyüğü < ortalaması < öğrenilen), sonra daha basit yüz başlığı (sıra yukarıdaki gibi)
+- [x] Seçilen sistem `video_clip.yaml`'a yazılır; eşik 5.5c'deki kuralla yeniden seçilir (`video_esik_sec.py`). Eşik 0,9999995 çıktı; nedeni ve düzeltmesi 5.5e'de
+
+**5.5e Skor ölçeği: logit** — `mimariler/video_baslik.py` (`ham_skor_hesapla`), `video_birlestir.py`, `video_esik_sec.py`
+- **Bulgu:** 5.5d'deki sistemin dengeli eşiği 0,9999995 (1 − 5·10⁻⁷) çıktı. Başlıkların olasılıkları float32'de hesaplanıyor; 1'e bu kadar yakın yalnızca birkaç farklı değer var. Skoru **tam 1,0** olan videolar: GenVideo sahtelerinin 1.082 / 1.188'i, Celeb-DF sahtelerinin 121 / 165'i, Celeb-DF gerçeklerinin 14 / 144'ü, GenVideo gerçeklerinin 2 / 1.500'ü. Bu videolar birbirinden ayrılamıyor; eşik sıralamayı değil yuvarlamayı ölçüyordu. Celeb-DF gerçeklerinin ortanca skoru 0,995: MLP başlıkları Celeb-DF biçimindeki videolarda aşırı emin
+- [x] **Düzeltme:** Başlıkların olasılığı yerine logit'i (log(p / (1 − p))) float64'te hesaplanıyor. Lojistik regresyonda `decision_function`; MLP'de scikit-learn'ün ileri yayılımı son sigmoid'den önce durduruluyor. Logit'in sigmoid'i olasılığı veriyor ve olasılık 1,0'a yapıştığında logit sıralamayı koruyor (testli)
+- [x] `video_birlestir.py`'nin ikinci bölümü ve `video_esik_sec.py` logit'e geçti. Medyan ve büyüğü aynı anlamda; "ortalama" artık logitlerin ortalaması; öğrenilen birleştirme logitleri doğrudan kullanıyor (eskiden 10⁻⁶'da kırpılıyordu). 0,5 olasılığı logit'te 0. Eşik logit olarak seçiliyor, olasılık karşılığıyla yazılıyor. Olasılıkla yazılmış eski skor tabloları reddediliyor. Sahte veriyle denendi
+- Bu bir ölçüm düzeltmesi, yeni bir seçenek değil: 5.5d'nin seçim kuralı aynen yeniden uygulanıyor. 5.4, 5.5'in birinci bölümü (kare → video) ve 5.5b'nin tabloları olasılıkla kaldı; oralarda da eşitlikler var (EER'ı biraz etkileyebilir), ama seçimler logit'e taşınan ikinci bölümde yapılıyor
+- [x] `video_birlestir.py` üç yüz başlığıyla yeniden çalıştırıldı (19 Aralık)
+- **Eşikli dengeli hata (val %, ortalama; logit):**
+
+  | Yüz dalı | Yalnızca kare | Büyüğü | Ortalaması | Öğrenilen |
+  |---|---|---|---|---|
+  | Yalnızca Celeb-DF, lojistik regresyon | 13,37 | 14,01 | 11,96 | 13,41 |
+  | İki veri seti, lojistik regresyon | 13,37 | 13,37 | 11,80 | 11,82 |
+  | İki veri seti, MLP | 13,37 | 11,30 | 11,14 | **11,05** |
+
+- **Seçilen (5.5d'nin kuralıyla): yüz dalı iki veri setiyle eğitilen MLP + öğrenilen birleştirme** (`video_clip.yaml`: `dal_yontemi: ogrenilen`). Val EER Celeb-DF %19,42, GenVideo %1,20; eşikli dengeli hata Celeb-DF %20,15, GenVideo %1,96; yüzlü GenVideo sahtelerinin %96,2'si yakalanıyor
+- **Dürüst not:** İlk üç seçenek arasındaki fark 0,25 puan (11,05; 11,14; 11,30); val'in gürültüsü içinde. Kural öğreneni seçti, ama "büyüğü" ya da "ortalaması" da aynı derecede iyi sayılmalı. Öğrenilen birleştirme Celeb-DF'de EER bakımından daha kötü (%19,4; büyüğünde %17,5), GenVideo'da daha iyi (dengeli hata %2,0 ve %3,8)
+- [x] Öğrenilen birleştirici val'in tamamıyla eğitilip kaydediliyor (`modeller/video_dal_birlestirici_<yüz>_<kare>.joblib`); test kümelerinde ve demoda bu model kullanılacak. Eşik ise çapraz doğrulama skorlarıyla seçiliyor: her video kendisini görmeyen bir modelden skor alıyor. Girdileri hazırlayan fonksiyon `birlestirme.py`'ye taşındı (`ogrenilen_oznitelikler`, testli)
+- **Logit'in etkisi:** Celeb-DF'li yüz dalıyla ortalama, olasılıkta 16,32'ydi (yüzlü üretilmiş videoların %39'u yakalanıyordu), logit'te 11,96 (%84). Logitlerin ortalamasında çok emin olan dal baskın çıkıyor; yöntemlerin anlamı skor ölçeğine bağlı
+- [x] Eşik yeniden seçildi (`video_esik_sec.py`, 5.5c'nin kuralıyla). **Logit 1,09 (olasılık 0,75).** Katların eşikleri 0,98–1,15; seçim kararlı
+- **Sonuçlar (val, %):**
+
+  | Eşik | Logit | Celeb-DF yanlış alarm | Celeb-DF yakalanan | GenVideo yanlış alarm | GenVideo yakalanan | Ortalama dengeli hata |
+  |---|---|---|---|---|---|---|
+  | 0,5 | 0,00 | 33,33 | 88,48 | 1,07 | 98,48 | 11,86 |
+  | Tek havuzda EER | 0,35 | 28,47 | 85,45 | 0,87 | 98,23 | 11,41 |
+  | **Dengeli (seçilen)** | **1,09** | 9,03 | 72,73 | 0,80 | 96,89 | 10,05 |
+  | Dengeli, çapraz doğrulama | 0,98–1,15 | 11,81 | 71,52 | 0,80 | 96,89 | 11,05 |
+
+- Bu eşikte Celeb-real'de yanlış alarm %12,2, YouTube-real'de %2,2; GenVideo gerçeklerinde %0–1,2. Üreticilerde yakalanan %94–100, yüzü olan ve olmayan videolarda benzer
+- Seçilen eşiğin aynı val'deki sonucu çapraz doğrulamadakinden 1 puan iyimser (10,05 ve 11,05). Raporda çapraz doğrulama satırı kullanılacak
+- **Takas:** Eşik iki veri setinde de yanlış alarmı düşük tutuyor, ama Celeb-DF sahtelerinin ~%28'i kaçıyor (0,5'te %12). Yanlış alarm ve kaçırmanın eşit ağırlıkta olması kuralın kendisinden geliyor (5.5c)
+- `KARARLAR.md` 27
+- **Not:** Logit, MLP'lerin aşırı eminliğini düzeltmiyor; yalnızca sıralamayı koruyor. Eşiğin gerçek dünyada ne kadar sağlam olduğu Faz 6'da görülecek
+
 **5.6 İnce ayar (Colab, zaman kalırsa)**
 - [ ] CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD yaklaşımı); dondurulmuş sonuçla karşılaştırılır
 
