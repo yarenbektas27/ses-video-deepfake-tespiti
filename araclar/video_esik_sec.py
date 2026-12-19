@@ -11,6 +11,9 @@ seti tek havuzdayken EER noktasındaki eşik de ölçülür; bunlar seçimi değ
 kümesinde hem seçip hem ölçmek sonucu iyimser gösterir; ne kadar iyimser olduğu çapraz
 doğrulamayla tahmin edilir (her video, kendisini görmeden seçilen bir eşikle karar alır).
 
+val'in bozulmalı kopyasının skorları varsa (video_birlestir.py --bozulmali-val, PLAN.md 5.2)
+seçilen eşik orada da değiştirilmeden ölçülür.
+
 Çıktılar raporlar/metrikler/ altında: video_esik_karsilastirma.csv, video_esik_alt_kumeler.csv
 ve demonun okuyacağı video_esik.yaml.
 
@@ -37,13 +40,14 @@ VERI_SETLERI = ["celebdf_v2", "genvideo"]
 SABIT_ESIK = 0.0
 SECILEN_KURAL = "dengeli"
 SKOR_OLCEGI = "logit"
+BOZULMALI_VAL = "val_bozulmali1"
 
 
 # Yüz ve kare başlıklarının video skorlarını okur ve son sistemin skorunu ekler. Skorlar logit
 # değilse ya da başka bir kare yöntemiyle hesaplanmışsa durur.
-def skorlari_oku(birlestirme):
+def skorlari_oku(birlestirme, bolum="val"):
     yol = METRIK_KLASORU / skor_tablosu_adi(birlestirme["yuz_basligi"],
-                                            birlestirme["kare_basligi"])
+                                            birlestirme["kare_basligi"], bolum)
     if not yol.exists():
         raise FileNotFoundError(str(yol) + " yok; önce araclar/video_birlestir.py çalıştırılmalı.")
     tablo = pd.read_csv(yol, dtype={"dosya_id": str})
@@ -157,6 +161,18 @@ def main():
                             for oran in ["yanlis_alarm", "yakalanan"]}
                 for veri_seti in VERI_SETLERI},
     }
+    bozuk_yolu = METRIK_KLASORU / skor_tablosu_adi(birlestirme["yuz_basligi"],
+                                                   birlestirme["kare_basligi"], BOZULMALI_VAL)
+    if bozuk_yolu.exists():
+        # Eşik temiz val'de seçildi; bozulmalı val'e değiştirilmeden uygulanır.
+        bozuk = esigi_olc(skorlari_oku(birlestirme, BOZULMALI_VAL), SECILEN_KURAL, secilen)
+        print()
+        print("Aynı eşik val'in bozulmalı kopyasında (%):")
+        oranlar = pd.Series(bozuk).drop(["kural", "esik", "esik_olasilik"]).astype(float)
+        print((100 * oranlar).round(2).to_string())
+        kayit["val_bozulmali"] = {veri_seti: {oran: float(bozuk[veri_seti + "_" + oran])
+                                              for oran in ["yanlis_alarm", "yakalanan"]}
+                                  for veri_seti in VERI_SETLERI}
     esik_yolu = METRIK_KLASORU / "video_esik.yaml"
     with open(esik_yolu, "w", encoding="utf-8") as dosya:
         yaml.safe_dump(kayit, dosya, allow_unicode=True, sort_keys=False)

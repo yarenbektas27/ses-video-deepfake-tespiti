@@ -11,11 +11,17 @@ sıradaki video bilgileri <veri seti>_<bölüm>_bilgi.csv. Dosyası olan parça 
 çalıştırma kaldığı yerden devam eder. Test bölümleri yalnızca --test-kumeleri ile, son ölçümde
 (Faz 6) çıkarılır.
 
+--bozulmali ile train'in bozulmalı kopyaları (train_bozulmali1, ...) ve val'in bir bozulmalı
+kopyası (val_bozulmali1) çıkarılır (PLAN.md 5.2). Şeritler CLIP'ten önce bozulur
+(veri_isleme/video/bozulmalar.py), ayarlar video_clip.yaml'da (bozulma). Her videonun bozulma
+parametreleri bilgi tablosuna yazılır.
+
 Kullanım (proje kökünden):
     python araclar/clip_oznitelik_cikar.py                    (kare ve yüz, train ve val)
     python araclar/clip_oznitelik_cikar.py --kaynak yuz       (yalnızca yüz şeritleri)
     python araclar/clip_oznitelik_cikar.py --sinir 64         (süre ölçmek için kısa deneme)
     python araclar/clip_oznitelik_cikar.py --test-kumeleri    (yalnızca son ölçümde)
+    python araclar/clip_oznitelik_cikar.py --bozulmali        (bozulmalı kopyalar)
 """
 
 import argparse
@@ -29,6 +35,11 @@ from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, ISLENMIS_VERI_KLASORU, ayar_yukle
 from deepfake_tespit.oznitelikler.clip_oznitelik import clip_oznitelikleri, clip_yukle
+from deepfake_tespit.veri_isleme.video.bozulmalar import (
+    BOZULMA_ADLARI,
+    bozulma_parametreleri,
+    bozulma_ureteci,
+)
 from deepfake_tespit.veri_isleme.video.veri_kumesi import SeritVeriKumesi
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
@@ -56,6 +67,9 @@ def secenekleri_oku():
                                   "Çıktı clip_deneme klasörüne yazılır.")
     ayristirici.add_argument("--test-kumeleri", action="store_true",
                              help="Train ve val yerine test bölümlerini çıkarır (son ölçüm).")
+    ayristirici.add_argument("--bozulmali", action="store_true",
+                             help="Train'in bozulmalı kopyalarını ve val'in bozulmalı kopyasını "
+                                  "çıkarır.")
     return ayristirici.parse_args()
 
 
@@ -75,8 +89,9 @@ def videolari_oku(kaynak):
 
 
 # Klasördeki öznitelikler başka ayarlarla çıkarılmışsa durur; ilk çalıştırmada ayarları yazar.
-def ayarlari_denetle(klasor, kullanilan_ayarlar):
-    ayar_yolu = klasor / "ayarlar.yaml"
+# Bozulma ayarları ayrı bir dosyada denetlenir.
+def ayarlari_denetle(klasor, kullanilan_ayarlar, dosya_adi="ayarlar.yaml"):
+    ayar_yolu = klasor / dosya_adi
     if ayar_yolu.exists():
         with open(ayar_yolu, encoding="utf-8") as dosya:
             if yaml.safe_load(dosya) != kullanilan_ayarlar:
@@ -88,9 +103,20 @@ def ayarlari_denetle(klasor, kullanilan_ayarlar):
             yaml.safe_dump(kullanilan_ayarlar, dosya, allow_unicode=True, sort_keys=False)
 
 
+# Çıkarılacak (bölüm adı, kaynak bölüm, kopya numarası) üçlülerini döndürür. Kopya 0 bozulmasız.
+def cikarilacak_bolumler(secenekler, kopya_sayisi):
+    if secenekler.test_kumeleri:
+        return [(bolum, bolum, 0) for bolum in TEST_BOLUMLERI]
+    if not secenekler.bozulmali:
+        return [(bolum, bolum, 0) for bolum in EGITIM_BOLUMLERI]
+    return ([("train_bozulmali" + str(kopya), "train", kopya)
+             for kopya in range(1, kopya_sayisi + 1)] + [("val_bozulmali1", "val", 1)])
+
+
 # Bir parçanın şeritlerini okuyup CLIP'ten geçirir; (video, kare, öznitelik) float16 dizi döner.
-def parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske):
-    veri_kumesi = SeritVeriKumesi(yollar, ayarlar["boyut"], maske)
+# bozulmalar verilirse şeritler önce bozulur.
+def parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske, bozulmalar=None):
+    veri_kumesi = SeritVeriKumesi(yollar, ayarlar["boyut"], maske, bozulmalar)
     yukleyici = DataLoader(veri_kumesi, batch_size=ayarlar["video_batch"],
                            num_workers=ayarlar["is_sayisi"],
                            pin_memory=torch.cuda.is_available())
@@ -121,7 +147,10 @@ def main():
     ayarlar = {"boyut": kare_ayarlari["boyut"], "kare_sayisi": kare_ayarlari["kare_sayisi"],
                **clip_ayarlari["cikarma"]}
     kaynaklar = [secenekler.kaynak] if secenekler.kaynak else list(SERIT_KLASORLERI)
-    bolumler = TEST_BOLUMLERI if secenekler.test_kumeleri else EGITIM_BOLUMLERI
+    if secenekler.test_kumeleri and secenekler.bozulmali:
+        raise ValueError("--test-kumeleri ve --bozulmali birlikte kullanılamaz.")
+    bozulma_ayarlari = clip_ayarlari["bozulma"]
+    bolumler = cikarilacak_bolumler(secenekler, bozulma_ayarlari["kopya_sayisi"])
     cihaz = "cuda" if torch.cuda.is_available() else "cpu"
     if cihaz == "cpu":
         print("UYARI: CUDA bulunamadı, işlemcide çok yavaş çalışır.")
@@ -130,7 +159,7 @@ def main():
                                             clip_ayarlari["model"]["agirliklar"], cihaz)
     klasor_adi = "clip" + ("_deneme" if secenekler.sinir else "")
     print("Model:", clip_ayarlari["model"]["ad"], clip_ayarlari["model"]["agirliklar"],
-          "| cihaz:", cihaz, "| bölümler:", bolumler)
+          "| cihaz:", cihaz, "| bölümler:", [bolum for bolum, _, _ in bolumler])
 
     for kaynak in kaynaklar:
         # Maske yalnızca tam karelere; yüz kırpıntısında filigran yok (KARARLAR.md 22).
@@ -139,15 +168,17 @@ def main():
         cikti_klasoru.mkdir(parents=True, exist_ok=True)
         ayarlari_denetle(cikti_klasoru, {"model": clip_ayarlari["model"], "maske": maske,
                                          "boyut": ayarlar["boyut"]})
+        if secenekler.bozulmali:
+            ayarlari_denetle(cikti_klasoru, bozulma_ayarlari, "bozulma_ayarlari.yaml")
         videolar = videolari_oku(kaynak)
         for veri_seti in VERI_SETLERI:
-            for bolum in bolumler:
+            for bolum, kaynak_bolum, kopya in bolumler:
                 on_ek = veri_seti + "_" + bolum
                 if (cikti_klasoru / (on_ek + "_X.npy")).exists():
                     print(kaynak, on_ek, "zaten var, atlanıyor")
                     continue
                 parca = videolar[(videolar["veri_seti"] == veri_seti)
-                                 & (videolar["bolum"] == bolum)].reset_index(drop=True)
+                                 & (videolar["bolum"] == kaynak_bolum)].reset_index(drop=True)
                 if secenekler.sinir:
                     parca = parca.head(secenekler.sinir)
                 if parca.empty:
@@ -156,12 +187,20 @@ def main():
                 print(kaynak, on_ek, "|", len(parca), "video")
                 yollar = [SERIT_KLASORLERI[kaynak] / veri_seti / (dosya_id + ".jpg")
                           for dosya_id in parca["dosya_id"]]
+                bilgi = parca[BILGI_SUTUNLARI].copy()
+                bozulmalar = None
+                if kopya > 0:
+                    bozulmalar = [bozulma_parametreleri(bozulma_ureteci(dosya_id, kopya),
+                                                        bozulma_ayarlari)
+                                  for dosya_id in parca["dosya_id"]]
+                    for ad in BOZULMA_ADLARI:
+                        bilgi[ad] = [bozulma[ad] for bozulma in bozulmalar]
                 baslangic = time.time()
-                oznitelikler = parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske)
+                oznitelikler = parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske,
+                                          bozulmalar)
                 sure = time.time() - baslangic
                 np.save(cikti_klasoru / (on_ek + "_X.npy"), oznitelikler)
-                parca[BILGI_SUTUNLARI].to_csv(cikti_klasoru / (on_ek + "_bilgi.csv"),
-                                              index=False)
+                bilgi.to_csv(cikti_klasoru / (on_ek + "_bilgi.csv"), index=False)
                 print("   ", oznitelikler.shape, "| süre (sn):", round(sure, 1),
                       "| kare başına (ms):",
                       round(1000 * sure / (len(parca) * ayarlar["kare_sayisi"]), 2))

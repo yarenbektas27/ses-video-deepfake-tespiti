@@ -24,9 +24,15 @@ Yüz ve kare dalı olarak video_clip.yaml'daki başlıklar kullanılır; --yuz-b
 5.5d). İkinci tablonun ve her videonun iki dal skorunu tutan tablonun adında iki başlık da yer
 alır; eşik bu skorlarla seçilir (video_esik_sec.py, 5.5c).
 
+--bozulmali-val ile sistem val'in bozulmalı kopyasında da ölçülür (PLAN.md 5.2): her yöntemin
+eşiği temiz val'de seçilir ve bozulmalı val'e değiştirilmeden uygulanır; öğrenilen birleştirmede
+temiz val'in tamamıyla eğitilen model kullanılır. Gerçek dünyadaki gibi, sistem bozulmayı
+görmeden kurulup bozulmuş videolarda çalıştırılıyor.
+
 Kullanım (proje kökünden):
     python araclar/video_birlestir.py
     python araclar/video_birlestir.py --yuz-basligi yuz_birlesik_mlp
+    python araclar/video_birlestir.py --bozulmali-val
 """
 
 import argparse
@@ -48,7 +54,8 @@ from deepfake_tespit.degerlendirme.birlestirme import (
     skor_tablosu_adi,
     video_skoru,
 )
-from deepfake_tespit.degerlendirme.esik import capraz_esikler, grup_hata_oranlari
+from deepfake_tespit.degerlendirme.esik import (capraz_esikler, dengeli_esik_sec,
+                                                grup_hata_oranlari)
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, metrikleri_hesapla
 from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla, karelere_ac
@@ -59,6 +66,7 @@ VERI_SETLERI = ["celebdf_v2", "genvideo"]
 # Skorlar logit; 0, olasılığın 0,5 olduğu nokta.
 KARAR_ESIGI = 0.0
 SKOR_OLCEGI = "logit"
+BOZULMALI_VAL = "val_bozulmali1"
 
 
 # Komut satırı seçeneklerini okur.
@@ -68,6 +76,8 @@ def secenekleri_oku():
     ayristirici.add_argument("--yuz-basligi", default=None,
                              help="Yüz dalı olarak kullanılacak başlık (video_clip_<ad>.joblib); "
                                   "verilmezse video_clip.yaml'daki.")
+    ayristirici.add_argument("--bozulmali-val", action="store_true",
+                             help="Sistemi val'in bozulmalı kopyasında da ölçer (PLAN.md 5.2).")
     ayristirici.add_argument("--kare-basligi", default=None,
                              help="Kare dalı olarak kullanılacak başlık (video_clip_<ad>.joblib); "
                                   "verilmezse video_clip.yaml'daki.")
@@ -98,26 +108,26 @@ def kare_yontemlerini_karsilastir(basliklar, en_yuksek_sayisi):
 
 # Bir başlığı bir parçanın bütün videolarına uygular; dosya kimliğiyle eşleşen video skorlarını
 # (logit) döndürür.
-def basligi_uygula(model, kaynak, veri_seti, yontem, en_yuksek_sayisi):
-    oznitelikler, bilgi = oznitelik_parcasi_oku(CLIP_KLASORU / kaynak, veri_seti, "val")
+def basligi_uygula(model, kaynak, veri_seti, yontem, en_yuksek_sayisi, bolum="val"):
+    oznitelikler, bilgi = oznitelik_parcasi_oku(CLIP_KLASORU / kaynak, veri_seti, bolum)
     kareler, _ = karelere_ac(oznitelikler, bilgi["etiket"])
     kare_skorlari = ham_skor_hesapla(model, kareler).reshape(oznitelikler.shape[:2])
     return pd.Series(video_skoru(kare_skorlari, yontem, en_yuksek_sayisi),
                      index=bilgi["dosya_id"].to_numpy()), bilgi
 
 
-# İki veri setinin val videolarını iki daldan geçirir; her video için kare skoru ve (yüzü
-# varsa) yüz skoru içeren tabloyu döndürür.
-def dal_skorlari(ayarlar, yontem):
+# İki veri setinin val videolarını (ya da val'in bozulmalı kopyasını) iki daldan geçirir; her
+# video için kare skoru ve (yüzü varsa) yüz skoru içeren tabloyu döndürür.
+def dal_skorlari(ayarlar, yontem, bolum="val"):
     yuz_modeli = joblib.load(MODEL_KLASORU / ("video_clip_" + ayarlar["yuz_basligi"] + ".joblib"))
     kare_modeli = joblib.load(MODEL_KLASORU / ("video_clip_" + ayarlar["kare_basligi"]
                                                + ".joblib"))
     parcalar = []
     for veri_seti in VERI_SETLERI:
         kare, bilgi = basligi_uygula(kare_modeli, "kare", veri_seti, yontem,
-                                     ayarlar["en_yuksek_sayisi"])
+                                     ayarlar["en_yuksek_sayisi"], bolum)
         yuz, _ = basligi_uygula(yuz_modeli, "yuz", veri_seti, yontem,
-                                ayarlar["en_yuksek_sayisi"])
+                                ayarlar["en_yuksek_sayisi"], bolum)
         parca = bilgi[["dosya_id", "etiket", "alt_kume"]].copy()
         parca["veri_seti"] = veri_seti
         parca["kare"] = kare.to_numpy()
@@ -191,6 +201,41 @@ def dal_yontemini_olc(tablo, yontem, skorlar, kat_sayisi):
     return satir
 
 
+# Öğrenilen birleştiricinin bir tablodaki videolara verdiği skorları (logit) döndürür.
+def birlestirici_skorlari(model, tablo):
+    kararlar = model.decision_function(ogrenilen_oznitelikler(tablo["yuz"], tablo["kare"]))
+    if list(model.classes_).index(ETIKET_SAHTE) == 0:
+        kararlar = -kararlar
+    return kararlar
+
+
+# Her yöntemi val'in bozulmalı kopyasında ölçer: eşik temiz val'de (dengeli kuralla) seçilir,
+# bozulmalı val'e değiştirilmeden uygulanır. temiz_skorlar: yöntem adı -> temiz val skorları
+# (öğrenilende çapraz doğrulama skorları). Yöntem başına bir sözlük döndürür.
+def bozulmada_olc(temiz, temiz_skorlar, bozuk, bozuk_skorlar):
+    sonuc = {}
+    for yontem, skorlar in temiz_skorlar.items():
+        esik = dengeli_esik_sec(temiz["etiket"].to_numpy(), skorlar,
+                                temiz["veri_seti"].to_numpy())
+        etiketler = bozuk["etiket"].to_numpy()
+        gruplar = bozuk["veri_seti"].to_numpy()
+        oranlar = grup_hata_oranlari(etiketler, bozuk_skorlar[yontem], gruplar, esik)
+        satir = {}
+        for veri_seti in VERI_SETLERI:
+            secili = gruplar == veri_seti
+            satir["bozuk_" + veri_seti + "_eer"] = eer_hesapla(etiketler[secili],
+                                                               bozuk_skorlar[yontem][secili])[0]
+            satir["bozuk_" + veri_seti + "_dengeli_hata"] = sum(oranlar[veri_seti]) / 2
+        satir["bozuk_ortalama_dengeli_hata"] = (satir["bozuk_celebdf_v2_dengeli_hata"]
+                                                + satir["bozuk_genvideo_dengeli_hata"]) / 2
+        yuzlu_sahte = ((gruplar == "genvideo") & bozuk["yuz"].notna().to_numpy()
+                       & (etiketler == ETIKET_SAHTE))
+        satir["bozuk_genvideo_yuzlu_sahte_yakalanan"] = float(np.mean(
+            bozuk_skorlar[yontem][yuzlu_sahte] > esik))
+        sonuc[yontem] = satir
+    return sonuc
+
+
 # Bir ölçüte göre en iyi dal yöntemini seçer; eşitlikte sabit kurallar öğrenilene, kendi
 # aralarında listedeki sıraya göre tercih edilir.
 def dal_yontemi_sec(sonuc, olcut):
@@ -229,12 +274,12 @@ def main():
     for veri_seti in VERI_SETLERI:
         parca = tablo[tablo["veri_seti"] == veri_seti]
         print(veri_seti, "| video:", len(parca), "| yüzü olan:", int(parca["yuz"].notna().sum()))
-    satirlar = [dal_yontemini_olc(tablo, yontem,
-                                  dallari_birlestir(tablo["yuz"], tablo["kare"], yontem),
-                                  kat_sayisi)
-                for yontem in DAL_YONTEMLERI]
+    temiz_skorlar = {yontem: dallari_birlestir(tablo["yuz"], tablo["kare"], yontem)
+                     for yontem in DAL_YONTEMLERI}
     ogrenilen = ogrenilen_skorlar(tablo, kat_sayisi)
-    satirlar.append(dal_yontemini_olc(tablo, OGRENILEN, ogrenilen, kat_sayisi))
+    temiz_skorlar[OGRENILEN] = ogrenilen
+    satirlar = [dal_yontemini_olc(tablo, yontem, skorlar, kat_sayisi)
+                for yontem, skorlar in temiz_skorlar.items()]
     # Her videonun iki dal skoru ve öğrenilen birleştirmenin çapraz doğrulama skoru; eşik bunlarla
     # seçilir.
     skor_tablosu_yolu = METRIK_KLASORU / skor_tablosu_adi(ayarlar["yuz_basligi"],
@@ -244,6 +289,21 @@ def main():
     skor_tablosu.to_csv(skor_tablosu_yolu, index=False)
     birlestirici_yolu = MODEL_KLASORU / ("video_dal_birlestirici_" + ikili + ".joblib")
     birlestiriciyi_kaydet(tablo, birlestirici_yolu)
+    if secenekler.bozulmali_val:
+        bozuk = dal_skorlari(ayarlar, kare_yontemi, BOZULMALI_VAL)
+        bozuk_skorlar = {yontem: dallari_birlestir(bozuk["yuz"], bozuk["kare"], yontem)
+                         for yontem in DAL_YONTEMLERI}
+        bozuk_skorlar[OGRENILEN] = birlestirici_skorlari(joblib.load(birlestirici_yolu), bozuk)
+        bozuk_tablosu = bozuk.assign(**{OGRENILEN: bozuk_skorlar[OGRENILEN]},
+                                     kare_yontemi=kare_yontemi, skor_olcegi=SKOR_OLCEGI)
+        bozuk_tablosu.to_csv(METRIK_KLASORU / skor_tablosu_adi(
+            ayarlar["yuz_basligi"], ayarlar["kare_basligi"], BOZULMALI_VAL), index=False)
+        for yontem, satir in bozulmada_olc(tablo, temiz_skorlar, bozuk, bozuk_skorlar).items():
+            for anahtar, deger in satir.items():
+                satirlar[list(temiz_skorlar).index(yontem)][anahtar] = deger
+        for satir in satirlar:
+            satir["temiz_bozuk_ortalama"] = (satir["ortalama_capraz_dengeli_hata"]
+                                             + satir["bozuk_ortalama_dengeli_hata"]) / 2
     sonuc = pd.DataFrame(satirlar).set_index("yontem")
     dal_tablosu_yolu = METRIK_KLASORU / ("video_dal_birlestirme_" + ikili + ".csv")
     sonuc.to_csv(dal_tablosu_yolu)
@@ -254,6 +314,10 @@ def main():
     secilen = dal_yontemi_sec(sonuc, "ortalama_capraz_dengeli_hata")
     print("Eşikli dengeli hataya göre (5.5d):", secilen, "|",
           round(100 * sonuc.loc[secilen, "ortalama_capraz_dengeli_hata"], 2))
+    if secenekler.bozulmali_val:
+        print("Temiz ve bozulmalı val'in ortalamasına göre (5.2):",
+              dal_yontemi_sec(sonuc, "temiz_bozuk_ortalama"), "| öğrenilende:",
+              round(100 * sonuc.loc[OGRENILEN, "temiz_bozuk_ortalama"], 2))
     print("Tablolar:", METRIK_KLASORU / "video_kare_birlestirme.csv", "ve", dal_tablosu_yolu)
     print("Video skorları:", skor_tablosu_yolu)
     print("Öğrenilen birleştirici:", birlestirici_yolu)

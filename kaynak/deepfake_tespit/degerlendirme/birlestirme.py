@@ -18,9 +18,11 @@ OGRENILEN = "ogrenilen"
 
 
 # Bir yüz ve kare başlığı çiftinin val video skorlarını tutan tablonun dosya adı
-# (video_birlestir.py yazar, video_esik_sec.py okur).
-def skor_tablosu_adi(yuz_basligi, kare_basligi):
-    return "video_dal_skorlari_" + yuz_basligi + "_" + kare_basligi + ".csv"
+# (video_birlestir.py yazar, video_esik_sec.py okur). val dışındaki bölümlerde (ör. val'in
+# bozulmalı kopyası) bölümün adı da eklenir.
+def skor_tablosu_adi(yuz_basligi, kare_basligi, bolum="val"):
+    ek = "" if bolum == "val" else "_" + bolum
+    return "video_dal_skorlari_" + yuz_basligi + "_" + kare_basligi + ek + ".csv"
 
 
 # Kare skorlarından (video sayısı, kare sayısı) video skorlarını (video sayısı,) hesaplar.

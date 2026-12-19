@@ -272,3 +272,28 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Eşik yanlış alarmı düşük tutuyor, ama Celeb-DF sahtelerinin ~%28'i kaçıyor.
   - MLP'ler Celeb-DF biçimindeki videolarda aşırı emin (val'deki Celeb-DF gerçeklerinin ortanca olasılığı 0,995); logit yalnızca sıralamayı koruyor.
   - Val'deki üreticiler eğitimdekilerle aynı; görülmemiş üreticilerde yakalama daha düşük olabilir (karar 25).
+- **Güncelleme:** Başlıklar ve eşik karar 28 ile değişti (bozulmalı eğitim); yapı (iki dal, logit, medyan, öğrenilen birleştirme, eşik kuralı) aynı.
+
+## 28. Video başlıklarının bozulmalı kopyalarla eğitilmesi
+
+- **Karar:**
+  - İki dal (yüz ve kare, ikisi de iki veri setiyle MLP) temiz train'e ek olarak train'in bir bozulmalı kopyasıyla eğitiliyor.
+  - Bozulmalar: küçültüp yeniden büyütme (oran 0,4–0,8), Gauss bulanıklığı (σ 0,5–3), JPEG (kalite 30–100); her biri %50 olasılıkla.
+  - Sistemin geri kalanı karar 27'deki gibi. Eşik yeniden seçildi: logit 0,68 (olasılık 0,66) (PLAN.md 5.2).
+- **Gerekçe:**
+  - Sosyal medyaya yüklenen videolar küçültülüyor, yeniden sıkıştırılıyor ve bulanıklaşıyor. Bunları görmeyen model, üretimin silinmiş izlerine güveniyor.
+  - Ses tarafında aynı fikir işe yaramıştı (karar 16).
+- **Kanıt (val, dengeli hata; eşik temiz val'de seçildi):**
+  - Bozulmasız sistem bozulmuş videolarda belirgin kötüleşiyor: GenVideo'da %2,0'dan %12,1'e (EER %1,2 → %11,9), Celeb-DF'de %20,2'den %27,5'e.
+  - Bozulmalı eğitimle bozulmuş videolarda GenVideo %4,7, Celeb-DF %22,4.
+  - Temiz videolardaki bedel küçük: 11,05 → 11,36 (iki veri setinin ortalaması, çapraz doğrulama).
+  - Seçim ölçütü (temiz ve bozulmuş val'in ortalaması) 15,41 → 12,46; kural önceden yazılmıştı.
+- **Dikkat:**
+  - Bozulma aralıkları literatürden alındı (Wang vd., 2020); val sonuçlarına bakılarak ayarlanmadı.
+  - Bozulmalı val, temiz val'in aynı videolarının bozulmuş kopyası; öğrenilen birleştirici temiz val'de eğitildiği için küçük bir sızıntı var (birleştiricinin 4 parametresi var).
+  - Eşik yalnızca temiz videolarla seçiliyor; gerçek dünyada da bozulmayı bilmeden uygulanacak.
+- **Sınırlılık:**
+  - Bozulmalar 224x224'lük kırpılmış karelere uygulanıyor; asıl videonun H.264 ile yeniden sıkıştırılmasının yaklaşık bir taklidi.
+  - Çapraz doğrulamada katların eşikleri 0,43–0,93 arasında; seçim karar 27'dekinden daha az kararlı.
+  - Celeb-DF'de yanlış alarm yükseldi (çapraz doğrulamada %11,8 → %20,8; Celeb-real'de %25,5), yakalanan da yükseldi (%71,5 → %79,4).
+  - Yüzlü üretilmiş videolarda bozulmuş val'de yakalama biraz düştü (%92,5 → %89,1).

@@ -651,14 +651,14 @@ Başvuru ve sonrası:
 - [ ] Onay e-postası bekleniyor; arada başka işlere devam ediliyor
 - [ ] Onay gelince dosya listesine bakılır: video ve ses dosyalarının boyutu, etiket dosyasının biçimi
 - [ ] Video ve ses kısmı OneDrive dışına indirilir, `veri/ham/deepfake_eval_2024/` altına taşınır; etiket dosyası tabloya çevrilir (4.2)
-- [ ] Ses kısmı Faz 3'te In-the-Wild'ın yanında ikinci gerçek dünya testi olarak kullanılır
+- [ ] Ses kısmı Faz 6'da In-the-Wild'ın yanında ikinci gerçek dünya testi olarak kullanılır
 - Faz 6'ya kadar onay gelmezse bu veri plandan çıkarılır; gerçek dünya testi kendi topladığımız kümeyle yapılır
 
 *Diğer:*
 - [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
 - [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi ve Deepfake-Eval eklendiğinde onlar da eklenecek
 
-**4.2 Tablolar** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
+**4.2 Tablolar ✓** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
 - [x] İki veri seti aynı sütunlarda ayrı tablolara çevrilir (`veri/ara/video/celebdf_v2_tablo.csv`, `genvideo_tablo.csv`; ses tablolarındaki gibi): dosya kimliği, yol, kimlik, kaynak kimlik, alt küme, üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti; ayrıca her videonun biçim bilgileri (çözünürlük, kare hızı, kare sayısı, süre, kodek, boyut, bit hızı)
 - [x] Celeb-DF'de kimlik dosya adından çıkarılır: `id0_0000` → id0; `id0_id16_0000` → id0 (videonun kişisi) ve id16 (yüzü kullanılan kişi); YouTube videolarında kişi bilinmediği için her video kendi kimliği. GenVideo'da kişi bilgisi yok; her video kendi kimliği
 - [x] Celeb-DF test listesinde etiketler bizim sözleşmemizin tersi (1 gerçek, 0 sahte); her satır klasörüyle karşılaştırılır, çelişki ya da diskte olmayan video varsa script durur. Liste: 518 video (108 Celeb-real, 70 YouTube-real, 340 sahte)
@@ -668,7 +668,7 @@ Başvuru ve sonrası:
 - [x] `video_hazirla.py` çalıştırıldı: Celeb-DF 6.529 video (okunamayan yok), 359 kimlik (59 ünlü + 300 YouTube videosu); test 178 gerçek / 340 sahte, listeyle aynı. GenVideo 21.863 video (137 okunamayan tabloya alınmadı)
 - [x] Celeb-DF'de biçim tuzağı yok denecek kadar az: Celeb-real ve Celeb-synthesis ikisi de 30 kare/sn, ortanca 11,8 ve 11,4 sn, 856x478 civarı, 955 ve 904 kbps. YouTube-real biraz farklı (ortanca 15,4 sn, çoğu 892x500, 1.181 kbps), ama yalnızca gerçek sınıfta. Celeb-real'de 1 karelik bir video var
 
-**4.3 Kare örnekleme** — `veri_isleme/video/kareler.py`, `araclar/kare_cikar.py`, `video_veri.yaml` (`kareler`)
+**4.3 Kare örnekleme ✓** — `veri_isleme/video/kareler.py`, `araclar/kare_cikar.py`, `video_veri.yaml` (`kareler`)
 - [x] Video başına 16 eşit aralıklı kare. Kareler, uzunluğu 2–4 sn arasından rastgele seçilen bir zaman penceresinden alınır; video daha kısaysa tamamı kullanılır. Kural etikete bakmaz: Celeb-DF'nin iki sınıfına ve GenVideo gerçeklerine aynı şekilde uygulanır; GenVideo sahteleri zaten 2–3,6 sn. Böylece kareler arası zaman farkı iki sınıfta benzer olur (`KARARLAR.md` 17). Pencere videonun kimliğine bağlı bir üreteçle seçilir; her çalıştırmada aynı
 - [x] Bütün kaynaklarda aynı işlem: kısa kenar 224'e (küçültürken alan ortalaması, büyütürken kübik), ortadan 224×224 kırpma, JPEG kalitesi 90
 - [x] Kareler videoda atlama (seek) yapılmadan baştan sırayla okunur; atlama bazı kodeklerde yanlış kareye gidiyor. Okunurken BGR, şerit okunurken RGB'ye çevrilir (`seridi_oku`)
@@ -684,7 +684,7 @@ Başvuru ve sonrası:
   - GenVideo: 21.491 şerit (10.000 gerçek, 11.491 sahte); 372 ZeroScope videosu atlandı (16x576). ZeroScope'ta 1.619 test videosu kalıyor
 - [x] Şeritlere gözle bakıldı (`04_video_kesif.ipynb`, her gruptan 2 video): kareler doğru anlardan, zaman soldan sağa ilerliyor. Pencere bazen bir sahne geçişine denk geliyor; kural etikete bakmadığı için iki sınıfta da olabilir
 
-**4.4 Yüz kırpma** — `veri_isleme/video/yuzler.py`, `araclar/yuz_cikar.py`, `video_veri.yaml` (`yuzler`)
+**4.4 Yüz kırpma ✓** — `veri_isleme/video/yuzler.py`, `araclar/yuz_cikar.py`, `video_veri.yaml` (`yuzler`)
 - [x] Yüzler, kare şeritleriyle **aynı 16 andan** (aynı pencere ve hedef zamanlar) ama kırpılmamış karelerden alınır; şeritteki 224'lük orta kırpımda yüz kesilmiş olabilir. Yüz şeridindeki k. kare, kare şeridindeki k. kareyle aynı an
 - [x] Yüz tespiti OpenCV YuNet (2023mar); kare, uzun kenarı 640'ı geçmeyecek şekilde küçültülüp aranır. Güveni 0,9'un altındaki ve kenarı 40 pikselden küçük yüzler sayılmaz; birden fazla yüz varsa en büyüğü
 - [x] Kırpma: yüz kutusunun uzun kenarının 1,3 katı kare alan, 224×224, JPEG 90. Karenin dışına taşan kısım siyahla doldurulur; yüz hep ortada
@@ -698,7 +698,7 @@ Başvuru ve sonrası:
   - GenVideo: 5.067 yüz şeridi. Yüzlü pay gerçeklerde %29, sahtelerde %11–23 (SEINE %11, SVD %12, ZeroScope %22, Latte, OpenSora ve pika %23). Fark var ama uç değil; yüz dalı yalnızca Celeb-DF ile eğitileceği için etkisi yok (`KARARLAR.md` 18)
 - [x] Rastgele 50 kırpıntı gözle kontrol edildi; hepsi doğru, yüz ortada. **Plandan sapma:** ayrı bir `05_yuz_kontrol.ipynb` yerine `04_video_kesif.ipynb`'de (aynı videolar). Celeb-DF videolarının %98'inde 16 karenin hepsinde yüz var; en kötüsü 8/16. Zayıf nokta: sahne geçişinde doldurulan kutu yanlış yere düşebiliyor (YouTube 00124); 12 ya da daha az yüzlü karesi olan yalnızca 13 video var
 
-**4.5 Bölme** — `veri_isleme/video/bolme.py`, `araclar/video_bol.py`, `video_veri.yaml` (`bolme`)
+**4.5 Bölme ✓** — `veri_isleme/video/bolme.py`, `araclar/video_bol.py`, `video_veri.yaml` (`bolme`)
 - [x] Celeb-DF: kişi bazlı train/val; resmi test listesi değişmez. Sahte video iki kişiye bağlı (`id0_id16_0000`: id0'ın videosuna id16'nın yüzü). Ünlülerin ve YouTube videolarının (her biri kendi kişisi) ayrı ayrı %20'si val'e ayrılır; tek havuzdan seçilse sayıca çok olan YouTube videoları ağır basar, val'e az sahte düşerdi. Videonun bütün kişileri val'deyse val, hiçbiri değilse train; iki kişisi farklı taraflara düşen sahte **dışarıda bırakılır** (sızıntının bedeli; sayısı raporlanır)
 - [x] Script train ile val'in ortak kişisi olmadığını denetler, varsa durur. Resmi test kümesinin kişilerinin train'de de geçtiği raporlanır (Celeb-DF'nin resmi testi kişi bazlı ayrılmamış; literatürle karşılaştırılabilir olsun diye listeye dokunulmuyor)
 - [x] GenVideo: kişi bilgisi yok, video bazında rastgele. SEINE ve ZeroScope testte; eğitim üreticilerinin %15'i val; gerçeklerin %15'i val, %15'i test (test üreticilerinin karşısında gerçek video olsun diye). Gerçek videoların hangi kaynak klipten kesildiği bilinmiyor; aynı klipten iki parça farklı bölümlere düşebilir, raporda sınırlılık olarak yazılacak
@@ -767,7 +767,46 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Çıkarma: her videonun 16 karesi ayrı ayrı saklanır (video skoru 5.5'te birleştirilecek): `veri/islenmis/video/clip/<kare|yuz>/<veri seti>_<bölüm>_X.npy` (video, 16, 512) float16 ve aynı sıradaki `_bilgi.csv`. Şeritler DataLoader işçileriyle okunur (`SeritVeriKumesi`, testli); GPU'ya bir seferde 4 video (64 kare). Tam karelerde sağ alt köşe maskelenir (`KARARLAR.md` 22); yüz kırpıntılarında maske yok. Test bölümleri yalnızca `--test-kumeleri` ile. Sahte veriyle uçtan uca denendi
 - [x] Öznitelikler yerelde çıkarıldı (19 Aralık, ~36 dk; uzun parçalarda kare başına ~4,1 ms, yani GPU hızında; her parçanın başında okuma işçilerinin açılışı ~30 sn). Tam kareler: Celeb-DF train 3.843 / val 309, GenVideo train 13.730 / val 2.688. Yüzler: Celeb-DF 3.843 / 309, GenVideo 3.373 / 698
 - Omurga eğitilmediği için bu iş yerelde, 4 GB VRAM'le yapılır; sonraki eğitimler saniyeler/dakikalar sürer
-- [ ] Bozulmalı kopyalar da çıkarılır (`bozulmalar.py`): JPEG sıkıştırma, bulanıklık, küçültüp büyütme — sosyal medya videolarının hâlini taklit etmek için. Önce bozulmasız özniteliklerle başlıkların sonucuna bakılıyor (5.4); kopyalar train başına ~20 dk sürecek
+- **Bozulmalı kopyalar** — `veri_isleme/video/bozulmalar.py`, `clip_oznitelik_cikar.py --bozulmali`, `clip_baslik_egit.py --bozulmali`, `video_birlestir.py --bozulmali-val`, `video_clip.yaml` (`bozulma`)
+  - Amaç: sosyal medya videolarının hâlini (küçültme, yeniden sıkıştırma, bulanıklık) taklit etmek. Faz 3'teki ses deneyiyle aynı fikir (`KARARLAR.md` 16)
+  - [x] Üç bozulma: küçültüp yeniden büyütme (oran 0,4–0,8), Gauss bulanıklığı (σ 0,5–3), JPEG (kalite 30–100). Her biri %50 olasılıkla; bulanıklık ve JPEG değerleri Wang vd.'nin (2020) kullandıklarına yakın. Değerler val sonuçlarına bakılarak ayarlanmadı ve bu adımdan sonra değiştirilmeyecek
+  - [x] Bir videonun 16 karesine aynı parametreler uygulanır (gerçek bir yükleme bütün videoyu aynı bozar). Parametreler videonun kimliğine ve kopya numarasına bağlı üreteçle seçilir; her çalıştırmada aynı. Etikete bakılmaz. Sıra: küçültme, bulanıklık, JPEG; köşe maskesi bozulmadan sonra (köşe hep tam siyah). Her videonun parametreleri bilgi tablosuna yazılıyor. Testli
+  - [x] Çıkarılanlar: train'in bir bozulmalı kopyası (`train_bozulmali1`, kare ve yüz) ve val'in bir bozulmalı kopyası (`val_bozulmali1`); sağlamlık val'in kopyasında ölçülür. Sahte veriyle denendi
+  - **Sınırlılık:** Bozulmalar 224x224'lük kırpılmış karelere uygulanıyor; asıl videonun H.264 ile yeniden sıkıştırılmasının yaklaşık bir taklidi
+  - [x] Öznitelikler yerelde çıkarıldı (20 Aralık, ~55 dk). Kare başına ~6,4 ms (temizde ~4,1); bozulmalar işlemcide yapıldığı için okuma işçileri yavaşlıyor
+  - [x] İki başlık (yüz ve kare, ikisi de iki veri setiyle MLP) temiz train + bozulmalı kopyayla yeniden eğitildi (`--bozulmali`; kare 327 sn, yüz 114 sn; train iki katı)
+  - [x] İki sistem karşılaştırıldı: şimdiki başlıklar ve bozulmalı başlıklar; ikisi de medyan + öğrenilen birleştirme. Her birinde eşik temiz val'de 5.5c'nin kuralıyla seçilir, bozulmalı val'e değiştirilmeden uygulanır (sistem bozulmayı görmeden kurulup bozulmuş videolarda çalıştırılıyor). Öğrenilen birleştirici temiz val'in tamamıyla eğitilen model; bozulmalı val'deki videolar temiz val'in aynı videoları olduğu için bunda küçük bir sızıntı var (birleştiricinin 4 parametresi var, etkisi önemsiz)
+  - **Seçim kuralı (önceden):** Temiz val'deki eşikli dengeli hata (çapraz doğrulamayla, 5.5d) ile bozulmalı val'deki dengeli hatanın ortalaması (`temiz_bozuk_ortalama`, öğrenilen birleştirme satırı) düşük olan sistem; eşitlikte şimdiki (bozulmasız) sistem. Dal yöntemi yeniden seçilmiyor
+  - **Sonuçlar (val, %; medyan + öğrenilen birleştirme):**
+
+    | | Bozulmasız başlıklar | Bozulmalı başlıklar |
+    |---|---|---|
+    | Temiz val, eşikli dengeli hata (çapraz doğrulama) | **11,05** | 11,36 |
+    | ↳ Celeb-DF / GenVideo | 20,15 / 1,96 | 20,72 / 1,99 |
+    | Bozulmalı val, dengeli hata (temiz val'in eşiğiyle) | 19,77 | **13,57** |
+    | ↳ Celeb-DF / GenVideo | 27,48 / 12,07 | 22,41 / 4,72 |
+    | Bozulmalı val, EER Celeb-DF / GenVideo | 28,18 / 11,94 | 22,97 / 4,20 |
+    | Bozulmalı val, yüzlü GenVideo sahtelerinden yakalanan | 92,47 | 89,12 |
+    | **Ortalama (seçim ölçütü)** | 15,41 | **12,46** |
+
+  - **Seçilen: bozulmalı başlıklar** (`video_clip.yaml`: `yuz_birlesik_bozulmali_mlp`, `kare_birlesik_bozulmali_mlp`)
+  - **Bulgular:**
+    - Bozulmasız sistem bozulmuş videolarda belirgin kötüleşiyor: GenVideo'da dengeli hata %2,0'dan %12,1'e, EER %1,2'den %11,9'a. Üretilmiş videoların ayırt edici izlerinin bir kısmı küçültme, bulanıklık ve sıkıştırmayla siliniyor
+    - Bozulmalı eğitim bunun çoğunu geri alıyor (GenVideo'da %4,7, Celeb-DF'de %27,5 → %22,4); temiz videolardaki bedeli küçük (11,05 → 11,36)
+    - Yalnızca yüzlü GenVideo sahtelerinde bozulmalı val'de yakalama biraz düştü (%92,5 → %89,1)
+    - Eşikler temiz val'de seçildi; bozulmalı val'de yeniden seçilmedi. Gerçek dünyada da eşik bozulmayı bilmeden uygulanacak
+  - [x] Seçilen sistemin eşiği yeniden seçildi (`video_esik_sec.py`, 5.5c'nin kuralıyla): **logit 0,68 (olasılık 0,66).** Katların eşikleri 0,43–0,93; öncekinden (0,98–1,15) daha geniş
+  - **Sonuçlar (%):**
+
+    | | Celeb-DF yanlış alarm | Celeb-DF yakalanan | GenVideo yanlış alarm | GenVideo yakalanan | Ortalama dengeli hata |
+    |---|---|---|---|---|---|
+    | Temiz val, aynı val'de seçilen eşik | 18,75 | 80,00 | 0,87 | 96,97 | 10,66 |
+    | Temiz val, çapraz doğrulama | 20,83 | 79,39 | 0,87 | 96,89 | 11,36 |
+    | Bozulmalı val, temiz val'in eşiği | 23,61 | 78,79 | 1,53 | 92,09 | 13,57 |
+
+  - Celeb-real'de yanlış alarm %25,5, YouTube-real'de %4,4. Üreticilerde yakalanan %93–100, yüzü olan ve olmayan videolarda benzer
+  - Önceki sisteme göre (5.5e, çapraz doğrulama): Celeb-DF'de yanlış alarm %11,8'den %20,8'e çıktı, yakalanan %71,5'ten %79,4'e çıktı; GenVideo aynı. Eşik daha düşük (0,68 ve 1,09), Celeb-DF'de iki hata türü yer değiştirdi
+  - `KARARLAR.md` 28
 
 **5.3 SBI** — `veri_isleme/video/sbi.py`
 - [ ] Celeb-DF'deki gerçek yüzlerden Self-Blended Images ile ek sahte örnekler üretilir ve onların da CLIP öznitelikleri çıkarılır
@@ -842,7 +881,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 
   Kurala göre **ortalaması** seçildi. Ama tablo asıl bir sorunu gösteriyor: **GenVideo ile eğitilen kare dalı, Celeb-DF'nin gerçek videolarının %68'ine "sahte" diyor.** Hiç görmediği bir kaynaktan gelen gerçek videoları gerçek saymıyor. GenVideo'nun gerçek videoları biçim olarak çok tek düze (hepsi ~10 sn, çoğu 640x360; `KARARLAR.md` 17); model "gerçek"i bu tür videoların görüntüsü olarak öğrenmiş olabilir. Bu, ses tarafında ASVspoof'un tek stüdyolu gerçekleriyle yaşadığımız sorunun aynısı (`KARARLAR.md` 15). Gerçek dünyada da yanlış alarm demek. Birleştirme bu yüzden Celeb-DF'de yüz dalının tek başına sonucunu (%19,1) bozuyor (%23,0)
 
-**5.5b Kare dalı iki veri setiyle** — `clip_baslik_egit.py --veri-seti birlesik`, `video_birlestir.py --kare-basligi`
+**5.5b Kare dalı iki veri setiyle ✓** — `clip_baslik_egit.py --veri-seti birlesik`, `video_birlestir.py --kare-basligi`
 - **Dürüstlük notu:** Bu deney 5.5'in val sonucu görüldükten sonra tasarlandı. Test kümesine dokunulmuyor; ama val'de yapılan seçim sayısı artıyor, raporda belirtilecek
 - [x] Kare başlığı Celeb-DF ve GenVideo'nun train videolarıyla birlikte eğitilir; gerçek sınıfı iki farklı kaynaktan gelir. Val sonuçları veri setlerine göre de ayrılır. Sahte veriyle denendi
 - [x] Lojistik regresyon ve MLP eğitilir; ikisi de kare dalı olarak `video_birlestir.py`'de denenir. **Seçim kuralı (önceden):** üç kare başlığı (GenVideo MLP, birleşik lojistik regresyon, birleşik MLP) × dört dal yöntemi arasından iki veri setinin ortalama val EER'ı en düşük olan; eşitlikte daha basit olan
@@ -874,7 +913,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - **Eşik hâlâ sorun:** 0,5 eşiğinde Celeb-DF gerçeklerinin %48,6'sına yanlış alarm (GenVideo'da %0,8). EER %20 iken bu kadar yanlış alarm, skorların Celeb-DF'de sahte tarafına kaydığını gösteriyor. Muhtemel neden: birleşik eğitimde gerçek sınıfın yalnızca %7,5'i Celeb-DF'den (567 / 7.567), sahtelerin %33'ü (3.276 / 10.006); Celeb-DF biçimindeki videolar sahteye yakın öğreniliyor olabilir
 - Demo için eşik ayrı bir adımda seçiliyor (5.5c)
 
-**5.5c Karar eşiği** — `degerlendirme/esik.py`, `araclar/video_esik_sec.py`, `video_clip.yaml` (`birlestirme.kare_yontemi`, `birlestirme.dal_yontemi`, `esik`)
+**5.5c Karar eşiği ✓** — `degerlendirme/esik.py`, `araclar/video_esik_sec.py`, `video_clip.yaml` (`birlestirme.kare_yontemi`, `birlestirme.dal_yontemi`, `esik`)
 - EER sıralamanın kalitesini ölçer; demoda bir videoya "sahte" ya da "gerçek" demek için eşik gerekiyor. 0,5'te Celeb-DF gerçeklerinin %48,6'sına yanlış alarm var, GenVideo'da %0,8 (5.5b)
 - [x] `video_birlestir.py` her val videosunun iki dal skorunu da kaydediyor (`video_dal_skorlari_<kare başlığı>.csv`); eşik bu tablodan seçiliyor, model yeniden çalıştırılmıyor. Son sistemin yöntemleri (`medyan`, `ortalama`) `video_clip.yaml`'a yazıldı; tablo başka bir kare yöntemiyle hesaplanmışsa script duruyor
 - [x] **Seçim kuralı (önceden):** iki veri setinin dengeli hatalarının ((yanlış alarm + kaçırılan) / 2) ortalamasını en aza indiren eşik. Aday eşikler sıralı skorların ardışık ortaları; birden fazla aday eşitse ortadaki. Skoru eşikten büyük video "sahte" sayılıyor
@@ -935,7 +974,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - **Seçim kuralı (önceden):** 3 yüz başlığı (yalnızca Celeb-DF ile lojistik regresyon, birleşik lojistik regresyon, birleşik MLP) × 4 dal yöntemi arasından `ortalama_capraz_dengeli_hata`'sı en düşük olan. Eşitlikte önce daha basit dal yöntemi (yalnızca kare < büyüğü < ortalaması < öğrenilen), sonra daha basit yüz başlığı (sıra yukarıdaki gibi)
 - [x] Seçilen sistem `video_clip.yaml`'a yazılır; eşik 5.5c'deki kuralla yeniden seçilir (`video_esik_sec.py`). Eşik 0,9999995 çıktı; nedeni ve düzeltmesi 5.5e'de
 
-**5.5e Skor ölçeği: logit** — `mimariler/video_baslik.py` (`ham_skor_hesapla`), `video_birlestir.py`, `video_esik_sec.py`
+**5.5e Skor ölçeği: logit ✓** — `mimariler/video_baslik.py` (`ham_skor_hesapla`), `video_birlestir.py`, `video_esik_sec.py`
 - **Bulgu:** 5.5d'deki sistemin dengeli eşiği 0,9999995 (1 − 5·10⁻⁷) çıktı. Başlıkların olasılıkları float32'de hesaplanıyor; 1'e bu kadar yakın yalnızca birkaç farklı değer var. Skoru **tam 1,0** olan videolar: GenVideo sahtelerinin 1.082 / 1.188'i, Celeb-DF sahtelerinin 121 / 165'i, Celeb-DF gerçeklerinin 14 / 144'ü, GenVideo gerçeklerinin 2 / 1.500'ü. Bu videolar birbirinden ayrılamıyor; eşik sıralamayı değil yuvarlamayı ölçüyordu. Celeb-DF gerçeklerinin ortanca skoru 0,995: MLP başlıkları Celeb-DF biçimindeki videolarda aşırı emin
 - [x] **Düzeltme:** Başlıkların olasılığı yerine logit'i (log(p / (1 − p))) float64'te hesaplanıyor. Lojistik regresyonda `decision_function`; MLP'de scikit-learn'ün ileri yayılımı son sigmoid'den önce durduruluyor. Logit'in sigmoid'i olasılığı veriyor ve olasılık 1,0'a yapıştığında logit sıralamayı koruyor (testli)
 - [x] `video_birlestir.py`'nin ikinci bölümü ve `video_esik_sec.py` logit'e geçti. Medyan ve büyüğü aynı anlamda; "ortalama" artık logitlerin ortalaması; öğrenilen birleştirme logitleri doğrudan kullanıyor (eskiden 10⁻⁶'da kırpılıyordu). 0,5 olasılığı logit'te 0. Eşik logit olarak seçiliyor, olasılık karşılığıyla yazılıyor. Olasılıkla yazılmış eski skor tabloları reddediliyor. Sahte veriyle denendi
@@ -1020,6 +1059,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Radford vd., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML 2021.
 - Ojha vd., *Towards Universal Fake Image Detectors that Generalize Across Generative Models*, CVPR 2023.
 - Shiohara ve Yamasaki, *Detecting Deepfakes with Self-Blended Images*, CVPR 2022.
+- Wang vd., *CNN-generated images are surprisingly easy to spot... for now*, CVPR 2020.
 - Yermakov vd., *Deepfake Detection that Generalizes Across Benchmarks* (GenD), 2025.
 - Kundu vd., *Towards a Universal Synthetic Video Detector: From Face or Background Manipulations to Fully AI-Generated Content* (UNITE), CVPR 2025.
 - Chen vd., *DeMamba: AI-Generated Video Detection on Million-Scale GenVideo Benchmark*, 2024.

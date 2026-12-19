@@ -5,6 +5,7 @@ Kullanım (proje kökünden):
 """
 
 import numpy as np
+import pytest
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.veri_isleme.video.kareler import seridi_kaydet
@@ -45,3 +46,12 @@ def test_dataloader_seritleri_toplu_verir(tmp_path):
     boyutlar = [tuple(toplu.shape)[0] for toplu in toplular]
     assert boyutlar == [2, 2, 1]
     assert all(tuple(toplu.shape)[1:] == (KARE_SAYISI, BOYUT, BOYUT, 3) for toplu in toplular)
+
+
+def test_bozulma_maskeden_once_uygulanir_ve_kose_siyah_kalir(tmp_path):
+    yol = serit_yaz(tmp_path, "a", 200)
+    bozulma = {"olcek": 0.5, "bulaniklik": 2.0, "jpeg": 30}
+    serit = SeritVeriKumesi([yol], BOYUT, maske=8, bozulmalar=[bozulma])[0]
+    assert (serit[:, -8:, -8:, :] == 0).all()
+    with pytest.raises(ValueError):
+        SeritVeriKumesi([yol], BOYUT, bozulmalar=[])

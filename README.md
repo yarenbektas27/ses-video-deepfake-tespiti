@@ -35,8 +35,8 @@ Datasets are not included in the repository because of their licenses. Each is d
 **Video**
 - Data pipeline: videos are read with PyAV. 16 frames are taken from a random 2–4 second window chosen independently of the label, resized and center-cropped to 224×224 and saved with the same JPEG quality. Faces are detected at the same 16 time points with OpenCV YuNet and cropped with a 1.3× margin.
 - Splits: Celeb-DF is split by identity (a fake video involves two people; videos whose two people fall on different sides are excluded), GenVideo randomly by video; official test sets are kept as they are.
-- Models: a frequency-spectrum baseline + classical ML; the main system with two branches on a frozen CLIP backbone. Both branches are small MLPs trained on Celeb-DF and GenVideo together: one on face crops, one on full frames. Scores are kept as logits (log-odds), because the MLP probabilities round to exactly 1.0 in float32. A video score is the median of its 16 frame logits; a small logistic regression fitted on the validation split combines the two branches (the frame branch alone is used when no face is found). The decision threshold is chosen on the validation split so that the balanced error of the two datasets is lowest on average.
-- Planned: Self-Blended Images (SBI) and social-media-like degradations for generalization.
+- Models: a frequency-spectrum baseline + classical ML; the main system with two branches on a frozen CLIP backbone. Both branches are small MLPs trained on Celeb-DF and GenVideo together: one on face crops, one on full frames. The training set also includes a degraded copy of every training video (downscaling and upscaling, Gaussian blur, JPEG compression), to imitate videos re-uploaded to social media. Scores are kept as logits (log-odds), because the MLP probabilities round to exactly 1.0 in float32. A video score is the median of its 16 frame logits; a small logistic regression fitted on the validation split combines the two branches (the frame branch alone is used when no face is found). The decision threshold is chosen on the validation split so that the balanced error of the two datasets is lowest on average.
+- Planned: Self-Blended Images (SBI) for the face branch.
 
 **Metrics:** Because the datasets are imbalanced, **EER** (equal error rate) and **AUC** are used instead of accuracy.
 
@@ -76,9 +76,10 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 | CLIP, full frames + MLP | 22.63 | **1.05** |
 | CLIP, full frames + MLP, trained on both datasets | 25.57 | 1.34 |
 | CLIP, face crops + MLP, trained on both datasets | 22.97 | 0.85 (faces only) |
-| **Final two-branch system** (median over frames, learned combination) | 19.42 | 1.20 |
+| Two-branch system without degradations (median over frames, learned combination) | 19.42 | 1.20 |
+| **Final two-branch system** (same, heads trained with degraded copies) | 19.37 | 1.52 |
 
-CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame, a small head trained on single frames, video score = mean of the 16 frame scores (median in the final system). EER at video level. Rows not marked "trained on both datasets" are trained on one dataset and evaluated on the same dataset. At the chosen threshold (logit 1.09, probability 0.75), with rates estimated by cross-validation on the validation split, the final system raises false alarms on 11.8% of Celeb-DF's and 0.8% of GenVideo's real videos, and catches 71.5% and 96.9% of the fakes.
+CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame, a small head trained on single frames, video score = mean of the 16 frame scores (median in the final system). EER at video level. Rows not marked "trained on both datasets" are trained on one dataset and evaluated on the same dataset. At the chosen threshold (logit 0.68, probability 0.66), with rates estimated by cross-validation on the validation split, the final system raises false alarms on 20.8% of Celeb-DF's and 0.9% of GenVideo's real videos, and catches 79.4% and 96.9% of the fakes. On a degraded copy of the validation split, with the same threshold: 23.6% and 1.5% false alarms, 78.8% and 92.1% caught.
 
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
@@ -95,6 +96,7 @@ CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per
 - A frame branch trained on GenVideo alone is close to chance on Celeb-DF (40.8% EER) and calls 68% of Celeb-DF's real videos fake. GenVideo's real videos are very uniform in format, so the model seems to have learned "real" as "looks like a GenVideo real video", the same failure as the studio-quality real speech in ASVspoof. Training the frame branch on both datasets brings it to 22.7% on Celeb-DF at almost no cost on GenVideo (1.1% → 1.2%). This experiment was designed after seeing the first combination result on the validation split; the test sets were not touched.
 - A face branch trained on Celeb-DF alone only knows face swaps: it calls AI-generated faces real. Averaged with the frame branch, it pulled generated videos with faces down to around 0.5; at the threshold chosen for that system only 6–11% of them were caught, against 96–100% of generated videos without faces. EER did not show this, because it does not depend on a threshold. The combinations were therefore compared again by the balanced error at a single cross-validated threshold, and the face branch was also trained on both datasets: generated videos with faces are now caught 94–97% of the time.
 - The MLP heads are very confident: their probabilities rounded to exactly 1.0 in float32 for 91% of GenVideo's fake validation videos and for 14 of Celeb-DF's 144 real ones, so these videos could not be ranked and the "best" threshold was 0.9999995. Scores are now computed as logits in float64, which keeps the ranking. The heads remain overconfident on Celeb-DF-like videos (median probability 0.995 for its real videos); the logits only preserve the order.
+- Degradations matter: without them, the two-branch system's balanced error on GenVideo goes from 2.0% on clean validation videos to 12.1% on degraded copies of the same videos (EER 1.2% → 11.9%); downscaling, blur and compression erase part of the traces of generation. Training with a degraded copy brings this down to 4.7% at a cost of 0.3 points on clean videos (Celeb-DF: 27.5% → 22.4%). The degradation ranges were fixed before any result was seen; the threshold is chosen on clean videos only, as it would be in practice.
 - These fixes were made after looking at validation results, so the number of choices made on the validation split grew; the top three combinations are within 0.25 points of each other. The test sets have not been used; the chosen system and threshold will be applied to them unchanged.
 
 ## Repository structure
@@ -163,7 +165,9 @@ python araclar/video_oznitelik_cikar.py         # frequency-spectrum features (t
 python araclar/video_klasik_egit.py --model svm # classical model on the features, per dataset
 python araclar/clip_kontrol.py                  # checks CLIP on the GPU (speed, memory, fp16)
 python araclar/clip_oznitelik_cikar.py          # CLIP features of frame and face strips (GPU)
+python araclar/clip_oznitelik_cikar.py --bozulmali  # degraded copies of train and val
 python araclar/clip_baslik_egit.py --model mlp  # trains a head on CLIP features
+python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --bozulmali  # with degraded copies
 python araclar/clip_uretici_disarida.py --model mlp  # leaves one GenVideo generator out
 python araclar/video_birlestir.py               # compares frame and branch combinations
 python araclar/video_esik_sec.py                # chooses the decision threshold
@@ -178,7 +182,7 @@ python araclar/video_esik_sec.py                # chooses the decision threshold
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | In progress: frequency baseline, CLIP heads, branch combination and threshold done; SBI and degradations open |
+| 5 | Video models | In progress: frequency baseline, CLIP heads, branch combination, threshold and degradations done; SBI open |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |
 

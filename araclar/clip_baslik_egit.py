@@ -9,9 +9,14 @@ Hangi (kaynak, veri seti) çiftlerinin eğitileceği video_clip.yaml'da (baslikl
 Veri seti "birlesik" ise Celeb-DF ve GenVideo'nun train ve val'leri birleştirilir (5.5b); val
 sonuçları veri setlerine göre de ayrılır.
 
+--bozulmali ile train'in bozulmalı kopyaları da eğitime eklenir (5.2); başlığın adına
+"_bozulmali" eklenir (ör. kare_birlesik_bozulmali_mlp). Val'in bozulmalı kopyası varsa başlık
+orada da ölçülür.
+
 Kullanım (proje kökünden):
     python araclar/clip_baslik_egit.py --model lojistik_regresyon
     python araclar/clip_baslik_egit.py --model mlp --kaynak yuz --veri-seti celebdf_v2
+    python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --bozulmali
 """
 
 import argparse
@@ -44,6 +49,7 @@ CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
 GRUP_SUTUNLARI = ["veri_seti", "alt_kume", "cozunurluk"]
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 BIRLESIK = "birlesik"
+BOZULMALI_VAL = "val_bozulmali1"
 # Val'deki video skorunun birleştirme yöntemi; öteki yöntemler 5.5'te karşılaştırılacak.
 BIRLESTIRME = "ortalama"
 
@@ -55,6 +61,8 @@ def secenekleri_oku():
     ayristirici.add_argument("--model", choices=BASLIK_ADLARI, required=True)
     ayristirici.add_argument("--kaynak", choices=["kare", "yuz"],
                              help="Yalnızca bu kaynak; verilmezse yaml'daki bütün çiftler.")
+    ayristirici.add_argument("--bozulmali", action="store_true",
+                             help="Train'in bozulmalı kopyalarını da eğitime ekler (PLAN.md 5.2).")
     ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [BIRLESIK],
                              help="Yalnızca bu veri seti; verilmezse yaml'daki bütün çiftler.")
     return ayristirici.parse_args()
@@ -71,10 +79,36 @@ def bolum_oku(kaynak, veri_seti, bolum):
             pd.concat([bilgi for _, bilgi in parcalar], ignore_index=True))
 
 
+# Eğitim bölümlerinin adlarını döndürür: train ve bozulmalıysa train'in bozulmalı kopyaları.
+def egitim_bolumleri(bozulmali, kopya_sayisi):
+    ekler = ["train_bozulmali" + str(kopya) for kopya in range(1, kopya_sayisi + 1)]
+    return ["train"] + (ekler if bozulmali else [])
+
+
+# Başlığı val'in bozulmalı kopyasında ölçer; veri seti başına ve toplam EER ile AUC'yi döndürür.
+# Kopya yoksa None.
+def bozulmali_valde_olc(baslik, kaynak, veri_seti):
+    try:
+        X_bozuk, bozuk_bilgisi = bolum_oku(kaynak, veri_seti, BOZULMALI_VAL)
+    except FileNotFoundError:
+        return None
+    kareler_bozuk, _ = karelere_ac(X_bozuk, bozuk_bilgisi["etiket"])
+    skorlar = video_skoru(skor_hesapla(baslik, kareler_bozuk).reshape(X_bozuk.shape[:2]),
+                          BIRLESTIRME)
+    etiketler = bozuk_bilgisi["etiket"].to_numpy()
+    sonuc = {"toplam": metrikleri_hesapla(etiketler, skorlar)}
+    for satir in grup_metrikleri(etiketler, skorlar, bozuk_bilgisi["veri_seti"].to_numpy()):
+        sonuc[satir["grup"]] = {"eer": satir["eer"], "auc": satir["auc"]}
+    return sonuc
+
+
 # Bir (kaynak, veri seti) çiftinde başlığı eğitir, val'de ölçer; modeli, metrikleri, grup
 # metriklerini, video ve kare skorlarını ve günlük satırını kaydeder.
-def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
-    X_egitim, egitim_bilgisi = bolum_oku(kaynak, veri_seti, "train")
+def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari, bozulmali=False):
+    parcalar = [bolum_oku(kaynak, veri_seti, bolum) for bolum in
+                egitim_bolumleri(bozulmali, clip_ayarlari["bozulma"]["kopya_sayisi"])]
+    X_egitim = np.concatenate([oznitelikler for oznitelikler, _ in parcalar])
+    egitim_bilgisi = pd.concat([bilgi for _, bilgi in parcalar], ignore_index=True)
     X_val, val_bilgisi = bolum_oku(kaynak, veri_seti, "val")
     y_val = val_bilgisi["etiket"].to_numpy()
     kareler_egitim, kare_etiketleri = karelere_ac(X_egitim, egitim_bilgisi["etiket"])
@@ -92,7 +126,9 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
     metrikler = metrikleri_hesapla(y_val, video_skorlari)
     kare_metrikleri = metrikleri_hesapla(np.repeat(y_val, X_val.shape[1]), kare_skorlari.ravel())
 
-    deney_adi = "video_clip_" + kaynak + "_" + veri_seti + "_" + model_adi
+    on_ad = "video_clip_" + kaynak + "_" + veri_seti + ("_bozulmali" if bozulmali else "")
+    deney_adi = on_ad + "_" + model_adi
+    bozuk = bozulmali_valde_olc(baslik, kaynak, veri_seti)
     MODEL_KLASORU.mkdir(parents=True, exist_ok=True)
     METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
     joblib.dump(baslik, MODEL_KLASORU / (deney_adi + ".joblib"))
@@ -119,9 +155,11 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
         # düzeyinde). Kare düzeyindeki metrikler ayrıca.
         "dev_metrikleri": metrikler,
         "kare_metrikleri": kare_metrikleri,
+        "bozulmali_egitim": bozulmali,
+        "bozulmali_val_metrikleri": bozuk,
     })
     dev_skorlarini_kaydet(deney_adi, y_val, video_skorlari)
-    gunluge_yaz(tarih, "video_clip_" + kaynak + "_" + veri_seti, model_adi, metrikler,
+    gunluge_yaz(tarih, on_ad, model_adi, metrikler,
                 egitim_suresi, not_metni="val, video")
 
     print("   eğitim süresi (sn):", round(egitim_suresi, 1), "| val EER (video):",
@@ -133,6 +171,9 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari):
     gosterilen["eer"] = (100 * gosterilen["eer"]).round(2)
     gosterilen["auc"] = gosterilen["auc"].round(4)
     print(gosterilen.to_string(index=False))
+    if bozuk is not None:
+        print("   bozulmalı val EER (video, %):",
+              {grup: round(100 * deger["eer"], 2) for grup, deger in bozuk.items()})
 
 
 # Ayarları okur ve seçilen (kaynak, veri seti) çiftlerinde başlığı eğitir.
@@ -146,7 +187,7 @@ def main():
         if secenekler.veri_seti and cift["veri_seti"] != secenekler.veri_seti:
             continue
         ciftte_egit(cift["kaynak"], cift["veri_seti"], secenekler.model, parametreler,
-                    clip_ayarlari)
+                    clip_ayarlari, secenekler.bozulmali)
 
 
 if __name__ == "__main__":

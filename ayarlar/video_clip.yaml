@@ -14,6 +14,25 @@ cikarma:
   video_batch: 4       # bir seferde GPU'ya giden video; 4 video × 16 kare = 64 kare
   is_sayisi: 2         # şeritleri okuyan DataLoader işçisi; okuma GPU'dan çok daha hızlı
 
+# Bozulmalı kopyalar (clip_oznitelik_cikar.py --bozulmali, PLAN.md 5.2): sosyal medya videolarının
+# hâlini taklit etmek için şeritler CLIP'ten önce bozulur (veri_isleme/video/bozulmalar.py). Her
+# bozulma kendi olasılığıyla, değeri aralığından rastgele seçilerek uygulanır. Bulanıklık ve JPEG
+# değerleri Wang vd.'nin (2020) kullandıklarına yakın; ölçek oranı 224'lük karenin ~90–180 piksele
+# inip geri büyütülmesi demek. Değerler val sonuçlarına bakılarak ayarlanmadı.
+bozulma:
+  # train'in kaç bozulmalı kopyası çıkarılır (her biri ~25 dk). val'in bir bozulmalı kopyası da
+  # çıkarılır; sağlamlık orada ölçülür.
+  kopya_sayisi: 1
+  olcek:
+    olasilik: 0.5
+    aralik: [0.4, 0.8]
+  bulaniklik:
+    olasilik: 0.5
+    aralik: [0.5, 3.0]
+  jpeg:
+    olasilik: 0.5
+    aralik: [30, 100]
+
 # Başlıkların eğitimi (araclar/clip_baslik_egit.py, PLAN.md 5.4). Her kare ayrı bir örnek; video
 # skoru kare skorlarının ortalaması (birleştirme yöntemleri 5.5'te karşılaştırılacak).
 basliklar:
@@ -50,11 +69,12 @@ birlestirme:
     - kare_genvideo_mlp
   # en_yuksek_k yönteminde kaç kare
   en_yuksek_sayisi: 4
-  # Son sistemin iki dalı; ikisi de Celeb-DF ve GenVideo'yla birlikte eğitilen MLP (5.5b ve 5.5d,
-  # KARARLAR.md 26 ve 27). İlk denemede yüz dalı yuz_celebdf_v2_lojistik_regresyon, kare dalı
-  # kare_genvideo_mlp'ydi.
-  yuz_basligi: yuz_birlesik_mlp
-  kare_basligi: kare_birlesik_mlp
+  # Son sistemin iki dalı; ikisi de Celeb-DF ve GenVideo'yla, train'in bozulmalı kopyası da
+  # eklenerek eğitilen MLP (5.5b, 5.5d ve 5.2; KARARLAR.md 26–28). Önceki sistemlerde yüz dalı
+  # yuz_celebdf_v2_lojistik_regresyon ve yuz_birlesik_mlp, kare dalı kare_genvideo_mlp ve
+  # kare_birlesik_mlp'ydi.
+  yuz_basligi: yuz_birlesik_bozulmali_mlp
+  kare_basligi: kare_birlesik_bozulmali_mlp
   # İki skoru val'de öğrenilen bir modelle birleştirirken çapraz doğrulama katı sayısı
   capraz_dogrulama_katlari: 5
   # Son sistemde val'de seçilen yöntemler (5.5 ve 5.5e): kare skorlarından video skoru ve iki
