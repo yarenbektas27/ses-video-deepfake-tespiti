@@ -13,7 +13,8 @@ karşılaştırır (PLAN.md 5.5).
 
 Kare dalı olarak video_clip.yaml'daki başlık kullanılır; --kare-basligi ile başka bir başlık
 denenebilir (ör. iki veri setiyle eğitilen kare başlığı, 5.5b). İkinci tablonun adında kare
-başlığı yer alır.
+başlığı yer alır. Her videonun iki dal skoru da ayrıca kaydedilir
+(video_dal_skorlari_<kare başlığı>.csv); eşik bu skorlarla seçilir (video_esik_sec.py, 5.5c).
 
 Kullanım (proje kökünden):
     python araclar/video_birlestir.py
@@ -176,6 +177,8 @@ def main():
           ayarlar["kare_basligi"] + ")")
     print("=" * 60)
     tablo = dal_skorlari(ayarlar, kare_yontemi)
+    skor_tablosu_yolu = METRIK_KLASORU / ("video_dal_skorlari_" + ayarlar["kare_basligi"] + ".csv")
+    tablo.assign(kare_yontemi=kare_yontemi).to_csv(skor_tablosu_yolu, index=False)
     for veri_seti in VERI_SETLERI:
         parca = tablo[tablo["veri_seti"] == veri_seti]
         print(veri_seti, "| video:", len(parca), "| yüzü olan:", int(parca["yuz"].notna().sum()))
@@ -197,6 +200,7 @@ def main():
                if np.isclose(sonuc.loc[yontem, "ortalama_eer"], en_iyi)]
     print("Seçilen dal birleştirmesi:", adaylar[0])
     print("Tablolar:", METRIK_KLASORU / "video_kare_birlestirme.csv", "ve", dal_tablosu_yolu)
+    print("Video skorları:", skor_tablosu_yolu)
 
 
 if __name__ == "__main__":

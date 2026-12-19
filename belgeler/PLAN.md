@@ -872,7 +872,19 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - Son sistem Celeb-DF'de yüz dalının tek başına sonucundan hâlâ biraz kötü (%20,37 ve %19,12); 309 videoda bu fark anlamlı değil. GenVideo'da yüz dalı biraz bozuyor (%1,23 → %1,85)
   - Öğrenilen birleştirme hiçbir kare dalında kazanmadı; 309 Celeb-DF videosu öğrenmek için az
   - **Eşik hâlâ sorun:** 0,5 eşiğinde Celeb-DF gerçeklerinin %48,6'sına yanlış alarm (GenVideo'da %0,8). EER %20 iken bu kadar yanlış alarm, skorların Celeb-DF'de sahte tarafına kaydığını gösteriyor. Muhtemel neden: birleşik eğitimde gerçek sınıfın yalnızca %7,5'i Celeb-DF'den (567 / 7.567), sahtelerin %33'ü (3.276 / 10.006); Celeb-DF biçimindeki videolar sahteye yakın öğreniliyor olabilir
-- [ ] Demo için eşik seçimi (ayrı adım; kural ölçümden önce yazılacak)
+- Demo için eşik ayrı bir adımda seçiliyor (5.5c)
+
+**5.5c Karar eşiği** — `degerlendirme/esik.py`, `araclar/video_esik_sec.py`, `video_clip.yaml` (`birlestirme.kare_yontemi`, `birlestirme.dal_yontemi`, `esik`)
+- EER sıralamanın kalitesini ölçer; demoda bir videoya "sahte" ya da "gerçek" demek için eşik gerekiyor. 0,5'te Celeb-DF gerçeklerinin %48,6'sına yanlış alarm var, GenVideo'da %0,8 (5.5b)
+- [x] `video_birlestir.py` her val videosunun iki dal skorunu da kaydediyor (`video_dal_skorlari_<kare başlığı>.csv`); eşik bu tablodan seçiliyor, model yeniden çalıştırılmıyor. Son sistemin yöntemleri (`medyan`, `ortalama`) `video_clip.yaml`'a yazıldı; tablo başka bir kare yöntemiyle hesaplanmışsa script duruyor
+- [x] **Seçim kuralı (önceden):** iki veri setinin dengeli hatalarının ((yanlış alarm + kaçırılan) / 2) ortalamasını en aza indiren eşik. Aday eşikler sıralı skorların ardışık ortaları; birden fazla aday eşitse ortadaki. Skoru eşikten büyük video "sahte" sayılıyor
+  - Gerekçe: iki veri seti eşit ağırlıkta; tek havuzda eşiği GenVideo belirlerdi (val'in 2.688 / 2.997'si). Yanlış alarm ve kaçırma da eşit ağırlıkta; demoda hangisinin daha pahalı olduğuna dair veriye dayalı bir gerekçemiz yok
+  - Karşılaştırma için 0,5 ve tek havuzdaki EER noktasının eşiği de ölçülüyor; seçimi değiştirmiyor
+- [x] Eşik aynı val kümesinde hem seçilip hem ölçüldüğü için sonuç iyimser. Ne kadar iyimser olduğu 5 katlı çapraz doğrulamayla tahmin ediliyor: her video, kendisini görmeden seçilen bir eşikle karar alıyor
+- [x] Seçilen eşikte alt küme başına "sahte" denilen pay (yüzü olan ve olmayan videolar ayrı): `video_esik_alt_kumeler.csv`. Seçilen eşik ve val oranları `raporlar/metrikler/video_esik.yaml`'a yazılıyor; demo ve Faz 6 bunu okuyacak. **Eşik Faz 6'da test kümelerinde değiştirilmeden kullanılır**
+- [x] Fonksiyonlar testli (`testler/test_esik.py`); sahte veriyle uçtan uca denendi
+- [ ] Yerelde çalıştırılır
+- **Sınırlılık:** Val'deki üreticiler eğitimdekilerle aynı. 5.4b'de görülmemiş üreticilerde skorların aşağı kaydığı görüldü (Latte'nin yalnızca %23–30'u yakalandı); bu eşik görülmemiş üreticilerde de daha az sahte yakalayabilir
 
 **5.6 İnce ayar (Colab, zaman kalırsa)**
 - [ ] CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD yaklaşımı); dondurulmuş sonuçla karşılaştırılır

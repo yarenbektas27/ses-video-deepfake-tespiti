@@ -1,0 +1,14 @@
+veri_seti,alt_kume,etiket,yuz_var,video,sahte_denilen
+celebdf_v2,Celeb-real,0,True,98,0.24489795918367346
+celebdf_v2,Celeb-synthesis,1,True,165,0.8424242424242424
+celebdf_v2,YouTube-real,0,True,46,0.10869565217391304
+genvideo,Latte,1,False,234,0.9829059829059829
+genvideo,Latte,1,True,75,0.08
+genvideo,OpenSora,1,False,207,0.961352657004831
+genvideo,OpenSora,1,True,62,0.06451612903225806
+genvideo,SVD,1,False,256,0.99609375
+genvideo,SVD,1,True,38,0.07894736842105263
+genvideo,gercek,0,False,1041,0.011527377521613832
+genvideo,gercek,0,True,459,0.0
+genvideo,pika,1,False,252,0.9801587301587301
+genvideo,pika,1,True,64,0.109375

@@ -54,3 +54,14 @@ birlestirme:
   kare_basligi: kare_birlesik_mlp
   # İki skoru val'de öğrenilen bir modelle birleştirirken çapraz doğrulama katı sayısı
   capraz_dogrulama_katlari: 5
+  # Son sistemde val'de seçilen yöntemler (5.5, 5.5b): kare skorlarından video skoru ve iki
+  # dalın birleştirilmesi. Eşik seçimi (video_esik_sec.py) ve demo bunları kullanır.
+  kare_yontemi: medyan
+  dal_yontemi: ortalama
+
+# Karar eşiği (araclar/video_esik_sec.py, PLAN.md 5.5c). Seçilen eşik
+# raporlar/metrikler/video_esik.yaml'a yazılır.
+esik:
+  # Eşik, iki veri setinin dengeli hatalarının ortalamasını en aza indirecek şekilde seçilir.
+  # Seçimin ne kadar iyimser olduğunu ölçmek için çapraz doğrulama katı sayısı.
+  capraz_dogrulama_katlari: 5

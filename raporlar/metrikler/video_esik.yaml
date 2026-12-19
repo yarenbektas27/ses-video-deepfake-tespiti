@@ -1,0 +1,13 @@
+esik: 0.7300157956779003
+kural: dengeli
+yuz_basligi: yuz_celebdf_v2_lojistik_regresyon
+kare_basligi: kare_birlesik_mlp
+kare_yontemi: medyan
+dal_yontemi: ortalama
+val:
+  celebdf_v2:
+    yanlis_alarm: 0.2013888888888889
+    yakalanan: 0.8424242424242424
+  genvideo:
+    yanlis_alarm: 0.008
+    yakalanan: 0.8005050505050505
