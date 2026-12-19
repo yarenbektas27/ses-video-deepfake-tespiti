@@ -883,7 +883,22 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Eşik aynı val kümesinde hem seçilip hem ölçüldüğü için sonuç iyimser. Ne kadar iyimser olduğu 5 katlı çapraz doğrulamayla tahmin ediliyor: her video, kendisini görmeden seçilen bir eşikle karar alıyor
 - [x] Seçilen eşikte alt küme başına "sahte" denilen pay (yüzü olan ve olmayan videolar ayrı): `video_esik_alt_kumeler.csv`. Seçilen eşik ve val oranları `raporlar/metrikler/video_esik.yaml`'a yazılıyor; demo ve Faz 6 bunu okuyacak. **Eşik Faz 6'da test kümelerinde değiştirilmeden kullanılır**
 - [x] Fonksiyonlar testli (`testler/test_esik.py`); sahte veriyle uçtan uca denendi
-- [ ] Yerelde çalıştırılır
+- [x] Yerelde çalıştırıldı (19 Aralık)
+- **Sonuçlar (val, %):**
+
+  | Eşik | Değer | Celeb-DF yanlış alarm | Celeb-DF yakalanan | GenVideo yanlış alarm | GenVideo yakalanan | Ortalama dengeli hata |
+  |---|---|---|---|---|---|---|
+  | 0,5 | 0,50 | 48,61 | 95,15 | 0,80 | 97,39 | 14,22 |
+  | Tek havuzda EER | 0,50 | 48,61 | 95,15 | 0,80 | 97,47 | 14,20 |
+  | **Dengeli (seçilen)** | **0,73** | 20,14 | 84,24 | 0,80 | 80,05 | 14,16 |
+  | Dengeli, çapraz doğrulama | 0,50–0,81 | 36,11 | 85,45 | 0,80 | 86,20 | 16,32 |
+
+- Kurala göre eşik **0,73**. Ama bu eşik demo için kullanılmayacak:
+  - **Kazanç yok:** Dengeli eşiğin hatası 0,5'tekiyle aynı (14,16 ve 14,22); çapraz doğrulamada daha kötü (16,32). Katların eşikleri 0,50 ile 0,81 arasında değişiyor; seçim kararsız
+  - **Asıl sorun:** 0,73'te yüzü olan GenVideo sahtelerinin yalnızca %6–11'i yakalanıyor; yüzü olmayanların %96–100'ü (`video_esik_alt_kumeler.csv`). Yüz dalı yalnızca Celeb-DF'nin yüz değiştirme sahtelerini gördü; üretilmiş bir yüze "gerçek" diyor ve ortalama, kare dalının yüksek skorunu 0,5 civarına çekiyor. 0,5'te bu videolar sınırda yakalanıyordu, eşik yükselince kaçıyor. Projenin hedeflediği türden videolar (ör. bir siyasetçiye halay çektirilen video) tam bu grupta
+  - EER her veri setinde eşikten bağımsız olduğu için bu sorun 5.5'te görünmedi (GenVideo EER %1,85)
+  - Celeb-DF'de 0,73'te yanlış alarm Celeb-real'de %24,5, YouTube-real'de %10,9
+- Düzeltme 5.5d'de
 - **Sınırlılık:** Val'deki üreticiler eğitimdekilerle aynı. 5.4b'de görülmemiş üreticilerde skorların aşağı kaydığı görüldü (Latte'nin yalnızca %23–30'u yakalandı); bu eşik görülmemiş üreticilerde de daha az sahte yakalayabilir
 
 **5.6 İnce ayar (Colab, zaman kalırsa)**
