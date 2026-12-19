@@ -43,3 +43,11 @@ def baslik_egit(baslik, oznitelikler, etiketler):
         agirliklar = compute_sample_weight("balanced", etiketler)
         return baslik.fit(oznitelikler, etiketler, model__sample_weight=agirliklar)
     return baslik.fit(oznitelikler, etiketler)
+
+
+# (video, kare, boyut) öznitelikleri kare başına satırlara açar; her kareye videonun etiketini
+# verir. float16 olarak saklanan öznitelikler float32'ye çevrilir.
+def karelere_ac(oznitelikler, etiketler):
+    video_sayisi, kare_sayisi, boyut = oznitelikler.shape
+    return (oznitelikler.reshape(video_sayisi * kare_sayisi, boyut).astype(np.float32),
+            np.repeat(np.asarray(etiketler), kare_sayisi))

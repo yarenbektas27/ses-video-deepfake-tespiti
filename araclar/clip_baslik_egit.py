@@ -30,7 +30,12 @@ from deepfake_tespit.degerlendirme.kayit import (
 )
 from deepfake_tespit.degerlendirme.metrikler import grup_metrikleri, metrikleri_hesapla
 from deepfake_tespit.mimariler.klasik import skor_hesapla
-from deepfake_tespit.mimariler.video_baslik import BASLIK_ADLARI, baslik_egit, baslik_olustur
+from deepfake_tespit.mimariler.video_baslik import (
+    BASLIK_ADLARI,
+    baslik_egit,
+    baslik_olustur,
+    karelere_ac,
+)
 from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
 
 CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
@@ -49,14 +54,6 @@ def secenekleri_oku():
     ayristirici.add_argument("--veri-seti", choices=["celebdf_v2", "genvideo"],
                              help="Yalnızca bu veri seti; verilmezse yaml'daki bütün çiftler.")
     return ayristirici.parse_args()
-
-
-# (video, kare, boyut) öznitelikleri kare başına satırlara açar; her kareye videonun etiketini
-# verir. float16 olarak saklanan öznitelikler float32'ye çevrilir.
-def karelere_ac(oznitelikler, etiketler):
-    video_sayisi, kare_sayisi, boyut = oznitelikler.shape
-    return (oznitelikler.reshape(video_sayisi * kare_sayisi, boyut).astype(np.float32),
-            np.repeat(np.asarray(etiketler), kare_sayisi))
 
 
 # Bir (kaynak, veri seti) çiftinde başlığı eğitir, val'de ölçer; modeli, metrikleri, grup

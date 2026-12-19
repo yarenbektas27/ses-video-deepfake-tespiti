@@ -793,6 +793,27 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - YouTube-real her iki dalda da en kolay grup (%12–17). YouTube-real yalnızca gerçek sınıfta ve daha keskin (`KARARLAR.md` 24); model bunu kullanıyor olabilir. Asıl karşılaştırma Celeb-real'e karşı olan sonuç
 - **GenVideo'da %1–2 şüphe edilecek kadar iyi.** Val'deki üreticiler eğitimdekilerle aynı. CLIP içeriği de çok iyi kodluyor: üretilmiş videoların bir kısmı çizgi film ya da grafik (`04_video_kesif.ipynb`), çözünürlük ve bant farkları da var. Görülmemiş üreticilerdeki (SEINE, ZeroScope) başarı ayrı bir soru; test kümesine dokunmadan bunu tahmin etmek için bir üreticiyi dışarıda bırakan değerlendirme yapılacak (5.4b)
 
+**5.4b Görülmemiş üreticilere genelleme (test kümesine dokunmadan) ✓** — `araclar/clip_uretici_disarida.py`
+- GenVideo val'indeki üreticiler eğitimdekilerle aynı; %1–2'lik val sonucu görülmemiş bir üreticide ne olacağını söylemez (`KARARLAR.md` 25)
+- [x] Eğitim üreticilerinden (SVD, OpenSora, Latte, pika) biri sırayla dışarıda bırakılır; başlık train gerçekleri ve kalan üç üreticiyle eğitilir. "Görülmemiş" ölçüm: dışarıdaki üreticinin bütün train ve val videoları, val gerçeklerine karşı. "Görülmüş" ölçüm: kalan üreticilerin val videoları, aynı gerçeklere karşı. EER, AUC ve 0,5 eşiğinde yakalanan sahte payı. SEINE ve ZeroScope hiç kullanılmaz. Sahte veriyle denendi
+- [x] Kare başına satıra açma fonksiyonu iki script'te kullanıldığı için `karelere_ac` olarak `video_baslik.py`'ye taşındı (testli)
+- [x] İki başlıkla çalıştırıldı (19 Aralık; lojistik regresyon ~20 sn, MLP ~9 dk)
+- **Sonuçlar (EER %; parantez içinde 0,5 eşiğinde yakalanan sahte payı):**
+
+  | Dışarıdaki üretici | Lojistik regresyon, görülmemiş | MLP, görülmemiş | Görülmüş (iki başlık) |
+  |---|---|---|---|
+  | Latte | 19,52 (%30) | 18,54 (%23) | 1,0–1,5 |
+  | OpenSora | 7,90 (%75) | 7,11 (%71) | 0,8–1,2 |
+  | pika | 7,73 (%83) | 8,08 (%79) | 1,2–1,5 |
+  | SVD | 1,54 (%99) | 1,23 (%99) | 1,4–2,5 |
+  | **Ortalama** | **9,2** | **8,7** | ~1,4 |
+
+- **Bulgular:**
+  - Görülmemiş bir üreticide hata ortalama ~%9; görülmüşlerde ~%1,4. Val'deki %1–2 ezberin de payını taşıyor. Görülmemiş üreticiler (SEINE, ZeroScope) için gerçekçi beklenti %5–20
+  - Üreticiye göre çok değişiyor: SVD neredeyse hiç fark etmiyor (öteki üreticilerden öğrenilenler ona da geçiyor), Latte en zoru (%19). Latte 4.6'da da en farklı üreticiydi (bulanık, yüksek frekansı düşük, kalın siyah bantlı; `KARARLAR.md` 22 ve 24)
+  - AUC görülmemişlerde de yüksek (0,89–0,998): sıralama büyük ölçüde korunuyor, ama 0,5 eşiği kayıyor. Görülmemiş Latte videolarının yalnızca %23–30'u "sahte" deniyor. Yani sorunun bir kısmı eşikte; demoda eşik seçiminde bu akılda tutulmalı (5.5)
+  - İki başlık görülmemişlerde de neredeyse aynı (ortalama 9,2 ve 8,7). MLP'nin üstünlüğü küçük, eğitimi ~30 kat uzun
+
 **5.5 Birleştirme** — `degerlendirme/birlestirme.py`
 - [ ] Kare skorları → video skoru (ortalama / medyan / en yüksek / en yüksek k tanesinin ortalaması)
 - [ ] İki dal → son skor: iki skorun büyüğü ve val kümesinde eğitilen küçük bir lojistik regresyon karşılaştırılır

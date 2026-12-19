@@ -9,7 +9,7 @@ import pytest
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.mimariler.klasik import skor_hesapla
-from deepfake_tespit.mimariler.video_baslik import baslik_egit, baslik_olustur
+from deepfake_tespit.mimariler.video_baslik import baslik_egit, baslik_olustur, karelere_ac
 
 PARAMETRELER = {
     "lojistik_regresyon": {"C": 1.0, "max_iter": 500},
@@ -41,3 +41,12 @@ def test_baslik_iki_sinifi_ayirir_ve_azinligi_kaybetmez(ad):
 def test_bilinmeyen_baslik_hata_verir():
     with pytest.raises(ValueError):
         baslik_olustur("svm", {})
+
+
+def test_karelere_ac_her_kareye_videonun_etiketini_verir():
+    oznitelikler = np.arange(2 * 3 * 4, dtype=np.float16).reshape(2, 3, 4)
+    kareler, etiketler = karelere_ac(oznitelikler, [ETIKET_GERCEK, ETIKET_SAHTE])
+    assert kareler.shape == (6, 4) and kareler.dtype == np.float32
+    assert list(etiketler) == [ETIKET_GERCEK] * 3 + [ETIKET_SAHTE] * 3
+    # İkinci videonun ilk karesi, açılmış dizinin dördüncü satırı
+    assert np.array_equal(kareler[3], oznitelikler[1, 0].astype(np.float32))
