@@ -297,3 +297,19 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Çapraz doğrulamada katların eşikleri 0,43–0,93 arasında; seçim karar 27'dekinden daha az kararlı.
   - Celeb-DF'de yanlış alarm yükseldi (çapraz doğrulamada %11,8 → %20,8; Celeb-real'de %25,5), yakalanan da yükseldi (%71,5 → %79,4).
   - Yüzlü üretilmiş videolarda bozulmuş val'de yakalama biraz düştü (%92,5 → %89,1).
+
+## 29. SBI denendi, kullanılmıyor
+
+- **Karar:** Self-Blended Images (Shiohara ve Yamasaki, 2022) ile üretilen sahte yüzler son sisteme eklenmedi; yüz dalı karar 28'deki gibi kalıyor (PLAN.md 5.3).
+- **Ne denendi:**
+  - Celeb-DF train'indeki her gerçek video için iki SBI kopyası (biri ayrıca bozulmuş): yüz kareleri, hafifçe bozulmuş kendi kopyalarıyla ortadaki bulanık kenarlı bir elips içinde harmanlandı.
+  - Kopyaya uygulananlar: renk, parlaklık, küçültme ya da keskinleştirme, küçük ölçek ve kayma. Değerler asıl yöntemdekilere yakın.
+  - Yüz dalı bunlar da eklenerek yeniden eğitildi.
+- **Kanıt (val):**
+  - Seçim ölçütü (temiz ve bozulmuş val'in ortalaması, 5.2'nin kuralı) 12,46 → 13,27.
+  - Celeb-DF EER 19,4 → 22,0; yüz dalı tek başına 21,7 → 24,9.
+  - Örnekler gözle kontrol edildi; uygulama beklendiği gibi çalışıyor (`raporlar/grafikler/sbi_ornekleri.png`).
+- **Yorum:**
+  - Val'deki sahteler eğitimdekilerle aynı yöntemle yapılmış. Gerçek sahteleri gören bir modele yapay sahte eklemek, bu yöntemin kendi izlerine olan odağı dağıtmış olabilir.
+  - SBI'ın asıl iddiası görülmemiş yüz değiştirme yöntemlerinde genelleme; val bunu ölçemiyor.
+- **Sınırlılık:** Maske, yüz noktaları yerine ortadaki bir elips; gerçek yüz değiştirmenin sınırı yüz hatlarını izler. Asıl yöntemle birebir aynı değil.

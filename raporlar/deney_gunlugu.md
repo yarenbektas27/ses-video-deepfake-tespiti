@@ -42,3 +42,4 @@
 | 2026-12-19 22:10 | video_clip_yuz_birlesik | mlp (val, video) | 8.64% | 0.9751 | 95.9 |
 | 2026-12-20 01:23 | video_clip_kare_birlesik_bozulmali | mlp (val, video) | 4.74% | 0.9886 | 326.7 |
 | 2026-12-20 01:25 | video_clip_yuz_birlesik_bozulmali | mlp (val, video) | 8.35% | 0.9755 | 113.9 |
+| 2026-12-20 17:06 | video_clip_yuz_birlesik_bozulmali_sbi | mlp (val, video) | 8.93% | 0.9732 | 111.6 |

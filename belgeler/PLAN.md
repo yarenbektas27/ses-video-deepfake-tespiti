@@ -808,9 +808,31 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - Önceki sisteme göre (5.5e, çapraz doğrulama): Celeb-DF'de yanlış alarm %11,8'den %20,8'e çıktı, yakalanan %71,5'ten %79,4'e çıktı; GenVideo aynı. Eşik daha düşük (0,68 ve 1,09), Celeb-DF'de iki hata türü yer değiştirdi
   - `KARARLAR.md` 28
 
-**5.3 SBI** — `veri_isleme/video/sbi.py`
-- [ ] Celeb-DF'deki gerçek yüzlerden Self-Blended Images ile ek sahte örnekler üretilir ve onların da CLIP öznitelikleri çıkarılır
-- Model belirli bir deepfake yazılımının izini değil, "yüzün çevresindeki birleşme sınırını" öğrensin diye
+**5.3 SBI ✓** — `veri_isleme/video/sbi.py`, `clip_oznitelik_cikar.py --sbi`, `clip_baslik_egit.py --sbi`, `araclar/sbi_ornekleri.py`, `video_clip.yaml` (`sbi`)
+- Model belirli bir deepfake yazılımının izini değil, "yüzün çevresindeki birleşme sınırını" öğrensin diye (Shiohara ve Yamasaki, 2022). 5.5e'den sonra Celeb-DF sahtelerinin ~%20'si kaçıyor, yanlış alarm da ~%21
+- [x] Yöntem: Celeb-DF train'indeki gerçek bir videonun yüz kareleri, hafifçe bozulmuş kendi kopyalarıyla yumuşak bir maske içinde harmanlanır; sonuç sahte örnek. Kopyaya uygulananlar: renk kayması (±20), parlaklık ve kontrast (±%10), küçültüp büyütme (0,25–0,5) ya da keskinleştirme, küçük ölçek (±%5) ve kayma (±%3). Harmanlama oranı {0,25; 0,5; 0,75; 1; 1; 1} arasından. Değerler asıl yöntemdekilere yakın; val sonuçlarına bakılarak ayarlanmadı
+- [x] **Uyarlama:** Asıl yöntem 81 yüz noktasından maske çıkarıyor; bizde yalnızca yüz kırpıntıları var. Yüz kutusu kırpıntının ortasında olduğu için maske ortada bir elips (yarı eksenler kırpıntı kenarının 0,24–0,32 ve 0,30–0,38'i, konum ±%3, açı ±10°, kenarı bulanık). Bir videonun 16 karesine aynı parametreler; yüz değiştirme de bütün videoda aynı yapılır. Testli
+- [x] Celeb-DF train'indeki her gerçek video için iki SBI kopyası (567 × 2); ikinci kopya ayrıca bozuluyor (5.2'nin ayarlarıyla), böylece SBI örnekleri de temiz ve bozulmuş yarı yarıya. Etiketleri sahte, alt kümeleri `sbi`. Yalnızca yüz dalına ekleniyor. Sahte veriyle denendi
+- [x] Örnekler gözle kontrol edildi (`sbi_ornekleri.py`, `raporlar/grafikler/sbi_ornekleri.png`, 6 video). Maske gözleri, burnu ve ağzı kapsıyor, kenarı yanak ve çenede; bir örnekte kenarda saça hafifçe değiyor. Kopyanın ölçek ve kayması yüz hatlarında çift kenar bırakıyor (amaçlanan uyumsuzluk); renk kayması bazı örneklerde açıkça görülüyor, oran 0,25'te neredeyse görünmüyor. Uygulama beklendiği gibi çalışıyor
+- [x] Öznitelikler yerelde çıkarıldı (20 Aralık; iki kopya ~2 dk). Yüz başlığı SBI kopyaları da eklenerek yeniden eğitildi (112 sn; train 15.566 video)
+- [x] İki sistem karşılaştırıldı: şimdiki (5.2) ve yüz dalı SBI'lı olan; kare dalı aynı
+- **Sonuçlar (val, %; medyan + öğrenilen birleştirme):**
+
+  | | Şimdiki (5.2) | Yüz dalı SBI'lı |
+  |---|---|---|
+  | **Seçim ölçütü** (temiz + bozuk ortalaması) | **12,46** | 13,27 |
+  | Temiz val, eşikli dengeli hata (çapraz doğrulama) | 11,36 | 12,13 |
+  | Bozulmalı val, dengeli hata | 13,57 | 14,41 |
+  | Celeb-DF EER | 19,37 | 22,02 |
+  | Celeb-DF dengeli hata, temiz / bozuk | 20,72 / 22,41 | 22,23 / 24,55 |
+  | Yüz dalı tek başına, Celeb-DF EER (ortalama) | 21,67 | 24,92 |
+  | GenVideo dengeli hata, temiz / bozuk | 1,99 / 4,72 | 2,02 / 4,28 |
+
+- **SBI seçilmedi**; son sistem 5.2'deki gibi kalıyor (`video_clip.yaml` değişmedi)
+- **Yorum:** SBI, hedeflediği Celeb-DF'de de 2–3 puan kötüleştirdi. Val'deki sahteler eğitimdeki sahtelerle aynı yöntemle yapılmış; gerçek sahteleri zaten gören bir modele yapay sahte eklemek, bu yöntemin kendi izlerine olan odağı dağıtmış olabilir. SBI'ın literatürdeki kazancı görülmemiş yüz değiştirme yöntemlerinde; bunu val ölçemiyor. Maskenin yüz hatlarını izlemeyen bir elips olması da etkili olabilir (asıl yöntem yüz noktalarını kullanıyor). Raporda "denendi, bu düzende işe yaramadı" olarak yazılacak; `KARARLAR.md` 29
+- **Seçim kuralı (önceden):** 5.2'nin kuralı: öğrenilen birleştirme satırında `temiz_bozuk_ortalama` düşük olan; eşitlikte SBI'sız sistem. SBI'ın asıl amacı Celeb-DF'de iyileşme olduğu için Celeb-DF'nin satırları ayrıca raporlanır, ama seçimi değiştirmez
+- **Beklenti ve sınırlılık:** SBI'ın literatürdeki kazancı görülmemiş yüz değiştirme yöntemlerinde. Bizim val'imizdeki (ve Celeb-DF testindeki) sahteler eğitimdekilerle aynı yöntemle yapılmış; kazanç burada görünmeyebilir. Görülmemiş yöntemlerdeki etkiyi ancak gerçek dünya kümesi gösterebilir
+- Seçilmediği için eşik değişmedi (logit 0,68)
 
 **5.4 Başlıklar ✓** — `mimariler/video_baslik.py`, `degerlendirme/birlestirme.py`, `araclar/clip_baslik_egit.py`, `video_clip.yaml` (`basliklar`)
 - [x] Başlıklar: lojistik regresyon ve tek gizli katmanlı MLP (256), ikisi de ölçekleyiciyle. Sınıf dengesizliğine karşı lojistik regresyonda sınıf ağırlıkları, MLP'de örnek ağırlıkları (testli)

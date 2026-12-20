@@ -13,10 +13,15 @@ sonuçları veri setlerine göre de ayrılır.
 "_bozulmali" eklenir (ör. kare_birlesik_bozulmali_mlp). Val'in bozulmalı kopyası varsa başlık
 orada da ölçülür.
 
+--sbi ile (yalnızca yüz dalında) Celeb-DF train gerçeklerinden üretilen SBI kopyaları sahte örnek
+olarak eğitime eklenir (5.3); başlığın adına "_sbi" eklenir (ör. yuz_birlesik_bozulmali_sbi_mlp).
+
 Kullanım (proje kökünden):
     python araclar/clip_baslik_egit.py --model lojistik_regresyon
     python araclar/clip_baslik_egit.py --model mlp --kaynak yuz --veri-seti celebdf_v2
     python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --bozulmali
+    python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --kaynak yuz \
+        --bozulmali --sbi
 """
 
 import argparse
@@ -63,6 +68,9 @@ def secenekleri_oku():
                              help="Yalnızca bu kaynak; verilmezse yaml'daki bütün çiftler.")
     ayristirici.add_argument("--bozulmali", action="store_true",
                              help="Train'in bozulmalı kopyalarını da eğitime ekler (PLAN.md 5.2).")
+    ayristirici.add_argument("--sbi", action="store_true",
+                             help="Celeb-DF'nin SBI kopyalarını yüz dalının eğitimine ekler "
+                                  "(PLAN.md 5.3).")
     ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [BIRLESIK],
                              help="Yalnızca bu veri seti; verilmezse yaml'daki bütün çiftler.")
     return ayristirici.parse_args()
@@ -102,11 +110,27 @@ def bozulmali_valde_olc(baslik, kaynak, veri_seti):
     return sonuc
 
 
+# Celeb-DF'nin SBI kopyalarını (öznitelik, bilgi) çiftleri olarak okur; bilgilere veri seti
+# sütunu eklenir. SBI yalnızca yüz dalı içindir.
+def sbi_parcalarini_oku(kaynak, kopya_sayisi):
+    if kaynak != "yuz":
+        raise ValueError("SBI kopyaları yalnızca yüz dalı için var.")
+    parcalar = []
+    for kopya in range(1, kopya_sayisi + 1):
+        oznitelikler, bilgi = oznitelik_parcasi_oku(CLIP_KLASORU / kaynak, "celebdf_v2",
+                                                    "train_sbi" + str(kopya))
+        parcalar.append((oznitelikler, bilgi.assign(veri_seti="celebdf_v2")))
+    return parcalar
+
+
 # Bir (kaynak, veri seti) çiftinde başlığı eğitir, val'de ölçer; modeli, metrikleri, grup
 # metriklerini, video ve kare skorlarını ve günlük satırını kaydeder.
-def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari, bozulmali=False):
+def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari, bozulmali=False,
+                sbi=False):
     parcalar = [bolum_oku(kaynak, veri_seti, bolum) for bolum in
                 egitim_bolumleri(bozulmali, clip_ayarlari["bozulma"]["kopya_sayisi"])]
+    if sbi:
+        parcalar += sbi_parcalarini_oku(kaynak, clip_ayarlari["sbi"]["kopya_sayisi"])
     X_egitim = np.concatenate([oznitelikler for oznitelikler, _ in parcalar])
     egitim_bilgisi = pd.concat([bilgi for _, bilgi in parcalar], ignore_index=True)
     X_val, val_bilgisi = bolum_oku(kaynak, veri_seti, "val")
@@ -126,7 +150,8 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari, bozul
     metrikler = metrikleri_hesapla(y_val, video_skorlari)
     kare_metrikleri = metrikleri_hesapla(np.repeat(y_val, X_val.shape[1]), kare_skorlari.ravel())
 
-    on_ad = "video_clip_" + kaynak + "_" + veri_seti + ("_bozulmali" if bozulmali else "")
+    on_ad = ("video_clip_" + kaynak + "_" + veri_seti + ("_bozulmali" if bozulmali else "")
+             + ("_sbi" if sbi else ""))
     deney_adi = on_ad + "_" + model_adi
     bozuk = bozulmali_valde_olc(baslik, kaynak, veri_seti)
     MODEL_KLASORU.mkdir(parents=True, exist_ok=True)
@@ -156,6 +181,7 @@ def ciftte_egit(kaynak, veri_seti, model_adi, parametreler, clip_ayarlari, bozul
         "dev_metrikleri": metrikler,
         "kare_metrikleri": kare_metrikleri,
         "bozulmali_egitim": bozulmali,
+        "sbi_egitim": sbi,
         "bozulmali_val_metrikleri": bozuk,
     })
     dev_skorlarini_kaydet(deney_adi, y_val, video_skorlari)
@@ -187,7 +213,7 @@ def main():
         if secenekler.veri_seti and cift["veri_seti"] != secenekler.veri_seti:
             continue
         ciftte_egit(cift["kaynak"], cift["veri_seti"], secenekler.model, parametreler,
-                    clip_ayarlari, secenekler.bozulmali)
+                    clip_ayarlari, secenekler.bozulmali, secenekler.sbi)
 
 
 if __name__ == "__main__":

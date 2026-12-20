@@ -8,7 +8,9 @@ import numpy as np
 import pytest
 from torch.utils.data import DataLoader
 
+from deepfake_tespit.ayar import ayar_yukle
 from deepfake_tespit.veri_isleme.video.kareler import seridi_kaydet
+from deepfake_tespit.veri_isleme.video.sbi import sbi_parametreleri, sbi_ureteci
 from deepfake_tespit.veri_isleme.video.veri_kumesi import SeritVeriKumesi
 
 BOYUT = 32
@@ -55,3 +57,12 @@ def test_bozulma_maskeden_once_uygulanir_ve_kose_siyah_kalir(tmp_path):
     assert (serit[:, -8:, -8:, :] == 0).all()
     with pytest.raises(ValueError):
         SeritVeriKumesi([yol], BOYUT, bozulmalar=[])
+
+
+def test_sbi_bozulmadan_once_uygulanir(tmp_path):
+    yol = serit_yaz(tmp_path, "a", 200)
+    sbi = sbi_parametreleri(sbi_ureteci("a", 1), ayar_yukle("video_clip.yaml")["sbi"])
+    serit = SeritVeriKumesi([yol], BOYUT, sbi=[sbi])[0]
+    assert tuple(serit.shape) == (KARE_SAYISI, BOYUT, BOYUT, 3)
+    with pytest.raises(ValueError):
+        SeritVeriKumesi([yol], BOYUT, sbi=[sbi, sbi])

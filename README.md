@@ -36,7 +36,7 @@ Datasets are not included in the repository because of their licenses. Each is d
 - Data pipeline: videos are read with PyAV. 16 frames are taken from a random 2–4 second window chosen independently of the label, resized and center-cropped to 224×224 and saved with the same JPEG quality. Faces are detected at the same 16 time points with OpenCV YuNet and cropped with a 1.3× margin.
 - Splits: Celeb-DF is split by identity (a fake video involves two people; videos whose two people fall on different sides are excluded), GenVideo randomly by video; official test sets are kept as they are.
 - Models: a frequency-spectrum baseline + classical ML; the main system with two branches on a frozen CLIP backbone. Both branches are small MLPs trained on Celeb-DF and GenVideo together: one on face crops, one on full frames. The training set also includes a degraded copy of every training video (downscaling and upscaling, Gaussian blur, JPEG compression), to imitate videos re-uploaded to social media. Scores are kept as logits (log-odds), because the MLP probabilities round to exactly 1.0 in float32. A video score is the median of its 16 frame logits; a small logistic regression fitted on the validation split combines the two branches (the frame branch alone is used when no face is found). The decision threshold is chosen on the validation split so that the balanced error of the two datasets is lowest on average.
-- Planned: Self-Blended Images (SBI) for the face branch.
+- Tried and not kept: Self-Blended Images (SBI) for the face branch (fake training examples made by blending a real face with a slightly altered copy of itself). It made the validation results worse, also on Celeb-DF (EER 19.4% → 22.0%).
 
 **Metrics:** Because the datasets are imbalanced, **EER** (equal error rate) and **AUC** are used instead of accuracy.
 
@@ -182,7 +182,7 @@ python araclar/video_esik_sec.py                # chooses the decision threshold
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | In progress: frequency baseline, CLIP heads, branch combination, threshold and degradations done; SBI open |
+| 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept. Optional: partial fine-tuning, EfficientNet comparison |
 | 6 | Analysis | — |
 | 7 | Demo and report | — |
 

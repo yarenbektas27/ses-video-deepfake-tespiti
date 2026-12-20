@@ -16,12 +16,17 @@ kopyası (val_bozulmali1) çıkarılır (PLAN.md 5.2). Şeritler CLIP'ten önce 
 (veri_isleme/video/bozulmalar.py), ayarlar video_clip.yaml'da (bozulma). Her videonun bozulma
 parametreleri bilgi tablosuna yazılır.
 
+--sbi ile Celeb-DF train'indeki gerçek videoların yüz şeritlerinden Self-Blended Images
+kopyaları (train_sbi1, ...) çıkarılır (PLAN.md 5.3, veri_isleme/video/sbi.py); etiketleri sahte,
+alt kümeleri "sbi". Ayarlar video_clip.yaml'da (sbi); listedeki kopyalar ayrıca bozulur.
+
 Kullanım (proje kökünden):
     python araclar/clip_oznitelik_cikar.py                    (kare ve yüz, train ve val)
     python araclar/clip_oznitelik_cikar.py --kaynak yuz       (yalnızca yüz şeritleri)
     python araclar/clip_oznitelik_cikar.py --sinir 64         (süre ölçmek için kısa deneme)
     python araclar/clip_oznitelik_cikar.py --test-kumeleri    (yalnızca son ölçümde)
     python araclar/clip_oznitelik_cikar.py --bozulmali        (bozulmalı kopyalar)
+    python araclar/clip_oznitelik_cikar.py --sbi              (SBI kopyaları)
 """
 
 import argparse
@@ -33,13 +38,21 @@ import torch
 import yaml
 from torch.utils.data import DataLoader
 
-from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, ISLENMIS_VERI_KLASORU, ayar_yukle
+from deepfake_tespit.ayar import (
+    ARA_VERI_KLASORU,
+    BOLUM_KLASORU,
+    ETIKET_GERCEK,
+    ETIKET_SAHTE,
+    ISLENMIS_VERI_KLASORU,
+    ayar_yukle,
+)
 from deepfake_tespit.oznitelikler.clip_oznitelik import clip_oznitelikleri, clip_yukle
 from deepfake_tespit.veri_isleme.video.bozulmalar import (
     BOZULMA_ADLARI,
     bozulma_parametreleri,
     bozulma_ureteci,
 )
+from deepfake_tespit.veri_isleme.video.sbi import sbi_parametreleri, sbi_ureteci
 from deepfake_tespit.veri_isleme.video.veri_kumesi import SeritVeriKumesi
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
@@ -67,6 +80,8 @@ def secenekleri_oku():
                                   "Çıktı clip_deneme klasörüne yazılır.")
     ayristirici.add_argument("--test-kumeleri", action="store_true",
                              help="Train ve val yerine test bölümlerini çıkarır (son ölçüm).")
+    ayristirici.add_argument("--sbi", action="store_true",
+                             help="Celeb-DF train gerçeklerinin yüzlerinden SBI kopyaları çıkarır.")
     ayristirici.add_argument("--bozulmali", action="store_true",
                              help="Train'in bozulmalı kopyalarını ve val'in bozulmalı kopyasını "
                                   "çıkarır.")
@@ -114,9 +129,9 @@ def cikarilacak_bolumler(secenekler, kopya_sayisi):
 
 
 # Bir parçanın şeritlerini okuyup CLIP'ten geçirir; (video, kare, öznitelik) float16 dizi döner.
-# bozulmalar verilirse şeritler önce bozulur.
-def parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske, bozulmalar=None):
-    veri_kumesi = SeritVeriKumesi(yollar, ayarlar["boyut"], maske, bozulmalar)
+# sbi ve bozulmalar verilirse şeritler önce harmanlanır, sonra bozulur.
+def parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske, bozulmalar=None, sbi=None):
+    veri_kumesi = SeritVeriKumesi(yollar, ayarlar["boyut"], maske, bozulmalar, sbi)
     yukleyici = DataLoader(veri_kumesi, batch_size=ayarlar["video_batch"],
                            num_workers=ayarlar["is_sayisi"],
                            pin_memory=torch.cuda.is_available())
@@ -139,6 +154,52 @@ def parca_isle(yollar, kodlayici, ortalama, sapma, ayarlar, maske, bozulmalar=No
     return sonuc
 
 
+# Celeb-DF train'indeki gerçek videoların yüz şeritlerinden SBI kopyalarının özniteliklerini
+# çıkarır (train_sbi1, ...). Etiketler sahte, alt küme ve üretici "sbi"; harmanlama ve (varsa)
+# bozulma parametreleri bilgi tablosuna yazılır.
+def sbi_kopyalarini_cikar(secenekler, clip_ayarlari, ayarlar, modeller):
+    sbi_ayarlari = clip_ayarlari["sbi"]
+    cikti_klasoru = (ISLENMIS_VERI_KLASORU / "video" / ("clip" + ("_deneme" if secenekler.sinir
+                                                                  else "")) / "yuz")
+    cikti_klasoru.mkdir(parents=True, exist_ok=True)
+    ayarlari_denetle(cikti_klasoru, {"model": clip_ayarlari["model"], "maske": 0,
+                                     "boyut": ayarlar["boyut"]})
+    ayarlari_denetle(cikti_klasoru, {"sbi": sbi_ayarlari, "bozulma": clip_ayarlari["bozulma"]},
+                     "sbi_ayarlari.yaml")
+    videolar = videolari_oku("yuz")
+    parca = videolar[(videolar["veri_seti"] == "celebdf_v2") & (videolar["bolum"] == "train")
+                     & (videolar["etiket"] == ETIKET_GERCEK)].reset_index(drop=True)
+    if secenekler.sinir:
+        parca = parca.head(secenekler.sinir)
+    yollar = [SERIT_KLASORLERI["yuz"] / "celebdf_v2" / (dosya_id + ".jpg")
+              for dosya_id in parca["dosya_id"]]
+    for kopya in range(1, sbi_ayarlari["kopya_sayisi"] + 1):
+        on_ek = "celebdf_v2_train_sbi" + str(kopya)
+        if (cikti_klasoru / (on_ek + "_X.npy")).exists():
+            print("yuz", on_ek, "zaten var, atlanıyor")
+            continue
+        print("yuz", on_ek, "|", len(parca), "video")
+        sbi = [sbi_parametreleri(sbi_ureteci(dosya_id, kopya), sbi_ayarlari)
+               for dosya_id in parca["dosya_id"]]
+        bilgi = parca[BILGI_SUTUNLARI].assign(etiket=ETIKET_SAHTE, alt_kume="sbi", uretici="sbi")
+        for ad in ["frekans", "oran"]:
+            bilgi["sbi_" + ad] = [parametreler[ad] for parametreler in sbi]
+        bozulmalar = None
+        if kopya in sbi_ayarlari["bozulmali_kopyalar"]:
+            bozulmalar = [bozulma_parametreleri(bozulma_ureteci(dosya_id, kopya),
+                                                clip_ayarlari["bozulma"])
+                          for dosya_id in parca["dosya_id"]]
+            for ad in BOZULMA_ADLARI:
+                bilgi[ad] = [bozulma[ad] for bozulma in bozulmalar]
+        baslangic = time.time()
+        oznitelikler = parca_isle(yollar, *modeller, ayarlar, 0, bozulmalar, sbi)
+        sure = time.time() - baslangic
+        np.save(cikti_klasoru / (on_ek + "_X.npy"), oznitelikler)
+        bilgi.to_csv(cikti_klasoru / (on_ek + "_bilgi.csv"), index=False)
+        print("   ", oznitelikler.shape, "| süre (sn):", round(sure, 1), "| kare başına (ms):",
+              round(1000 * sure / max(1, oznitelikler.shape[0] * oznitelikler.shape[1]), 2))
+
+
 # Ayarları okur; seçilen her kaynak, veri seti ve bölüm için öznitelikleri çıkarıp kaydeder.
 def main():
     secenekler = secenekleri_oku()
@@ -147,8 +208,8 @@ def main():
     ayarlar = {"boyut": kare_ayarlari["boyut"], "kare_sayisi": kare_ayarlari["kare_sayisi"],
                **clip_ayarlari["cikarma"]}
     kaynaklar = [secenekler.kaynak] if secenekler.kaynak else list(SERIT_KLASORLERI)
-    if secenekler.test_kumeleri and secenekler.bozulmali:
-        raise ValueError("--test-kumeleri ve --bozulmali birlikte kullanılamaz.")
+    if sum([secenekler.test_kumeleri, secenekler.bozulmali, secenekler.sbi]) > 1:
+        raise ValueError("--test-kumeleri, --bozulmali ve --sbi birlikte kullanılamaz.")
     bozulma_ayarlari = clip_ayarlari["bozulma"]
     bolumler = cikarilacak_bolumler(secenekler, bozulma_ayarlari["kopya_sayisi"])
     cihaz = "cuda" if torch.cuda.is_available() else "cpu"
@@ -158,6 +219,12 @@ def main():
     kodlayici, ortalama, sapma = clip_yukle(clip_ayarlari["model"]["ad"],
                                             clip_ayarlari["model"]["agirliklar"], cihaz)
     klasor_adi = "clip" + ("_deneme" if secenekler.sinir else "")
+    if secenekler.sbi:
+        print("Model:", clip_ayarlari["model"]["ad"], clip_ayarlari["model"]["agirliklar"],
+              "| cihaz:", cihaz, "| SBI kopyaları")
+        sbi_kopyalarini_cikar(secenekler, clip_ayarlari, ayarlar, (kodlayici, ortalama, sapma))
+        print("Öznitelikler kaydedildi:", ISLENMIS_VERI_KLASORU / "video" / klasor_adi)
+        return
     print("Model:", clip_ayarlari["model"]["ad"], clip_ayarlari["model"]["agirliklar"],
           "| cihaz:", cihaz, "| bölümler:", [bolum for bolum, _, _ in bolumler])
 
