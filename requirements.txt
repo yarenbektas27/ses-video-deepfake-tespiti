@@ -23,6 +23,9 @@ soundfile==0.14.0
 opencv-python==5.1.0.95
 av==18.1.1
 
+# Gerçek dünya test kümesinin videolarını indirmek için:
+yt-dlp==2026.12.12
+
 # Makine öğrenmesi için gerekli kütüphaneler:
 scikit-learn==1.9.1
 xgboost==3.2.0

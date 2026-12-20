@@ -648,7 +648,7 @@ Başvurudan önce:
 
 Başvuru ve sonrası:
 - [x] Form gönderildi (2026-12-13)
-- [ ] Onay e-postası bekleniyor; arada başka işlere devam ediliyor
+- [ ] Onay e-postası bekleniyor; arada başka işlere devam ediliyor. 20 Aralık'ta kontrol edildi (Hugging Face → Settings → Gated repositories): **pending**
 - [ ] Onay gelince dosya listesine bakılır: video ve ses dosyalarının boyutu, etiket dosyasının biçimi
 - [ ] Video ve ses kısmı OneDrive dışına indirilir, `veri/ham/deepfake_eval_2024/` altına taşınır; etiket dosyası tabloya çevrilir (4.2)
 - [ ] Ses kısmı Faz 6'da In-the-Wild'ın yanında ikinci gerçek dünya testi olarak kullanılır
@@ -656,6 +656,10 @@ Başvuru ve sonrası:
 
 *Diğer:*
 - [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
+  - [x] İndirme aracı: yt-dlp (`requirements.txt`). Üreticilerin sayfalarındaki videolar tarayıcıdan "Videoyu farklı kaydet" ile
+  - [x] Kontrol script'i: `araclar/gercek_dunya_kontrol.py` (`veri_isleme/video/gercek_dunya.py`, testli). Tabloyu (sütunlar, etiketler, içerik türleri, adresler, tarihler; virgül ya da noktalı virgül), dosyaları (eksik, fazla, sayfa kaydedilmiş, uzantı biçime uymuyor, video açılmıyor) ve dengeyi (sınıflara göre içerik, platform, filigran, kodek) denetler; yönergenin kapatma listesini değerlendirir. Biçim bilgilerini `veri/ara/video/gercek_dunya_bilgileri.csv`'ye yazar. Modeli çalıştırmaz
+  - [x] Yönerge güncellendi: `insan` içerik türü, platform ve kodek dengesi (kodek sınıfla örtüşmesin diye), indirme adımları, WebM uzantısı, Reddit kuralı, resmi kaynaklardan en fazla 5 video ve en az üç üretici, "model çalıştırılmadan önce kapatılır"
+  - 20–21 Aralık: 5 video (resmi sayfalardan; Veo 2, Hailuo 2, Kling 1)
 - [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi ve Deepfake-Eval eklendiğinde onlar da eklenecek
 
 **4.2 Tablolar ✓** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`

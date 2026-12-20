@@ -11,14 +11,16 @@ Bu küme, video modellerinin internette dolaşan videolarda nasıl çalıştığ
   - **Tamamen üretilmiş:** metinden ya da fotoğraftan yapay zekâyla üretilmiş videolar (Sora, Veo, Kling, Runway, Pika, Hailuo vb.).
   - **Yüz manipülasyonu:** yüz değiştirme ya da dudak senkronu (ör. bir siyasetçiye ya da ünlüye söylemediği bir şeyi söyletmek).
 - **Gerçeklerin seçimi:** Sahtelerle **aynı tür içerikten** seçilir. Sahtelerde konuşan bir insan varsa gerçeklerde de konuşan insanlar olsun; sahtelerde doğa ya da hayvan varsa gerçeklerde de. Böylece model içerikten (ör. "çizgi film = sahte") değil sahtelikten ölçülür (`04_video_kesif.ipynb`). Gerçekler de sahteler gibi sosyal medyadan alınır; ikisi de aynı platform sıkıştırmasından geçmiş olur.
+- **Platform ve kodek dengesi:** İki sınıf da birden fazla platformdan toplanır. Platformlar videoları farklı kodeklerle veriyor (TikTok çoğunlukla H.265, YouTube çoğunlukla H.264, üreticilerin sayfaları çoğunlukla WebM/VP9). Sahteler bir platformdan, gerçekler başka bir platformdan gelirse kodek sınıfla örtüşür ve model sahteliği değil kodeği ölçebilir; GenVideo'daki biçim tuzağının aynısı (`KARARLAR.md` 17). `araclar/gercek_dunya_kontrol.py` platform ve kodek dağılımını sınıflara göre gösterir.
 - **Süre:** 3 saniye ile birkaç dakika arası. Model videodan 2–4 saniyelik bir pencere alıyor; çok uzun videolar sorun değil, ama sahte kısmı videonun yalnızca bir anıysa o kısım ayrıca kesilip kaydedilir.
 
 ## 2. Nereden bulunur
 
 **Sahte videolar:**
-- **Üreticilerin tanıtım sayfaları ve resmi hesapları:** OpenAI Sora, Google Veo, Kling, Runway, Pika, Hailuo (MiniMax). Etiketi kesin olan en kolay kaynak; ama bunlar en iyi örneklerden seçilmiş "vitrin" videoları. Sahtelerin en fazla üçte biri buradan alınır.
+- **Üreticilerin tanıtım sayfaları ve resmi hesapları:** Google Veo, Kling, Runway, Hailuo (MiniMax), Luma; OpenAI'ın Sora tanıtım sayfası (Sora 26 Nisan 2026'da kapatıldı, sayfadaki videolar duruyor). Etiketi kesin olan en kolay kaynak; ama bunlar en iyi örneklerden seçilmiş "vitrin" videoları. **En fazla 5 video** buradan alınır ve en az üç farklı üreticiden olur. Pika alınmaz ya da en fazla bir tane alınır: pika eğitim verisinde (GenVideo) var, bu küme ise görülmemiş üreticileri ölçmeli. Hazır şablonlarla (bir fotoğraf yükleyip video üreten) yapılmış örnekler ve çoğu hareketsiz fotoğraflardan oluşan videolar az tutulur.
 - **Doğrulama siteleri:** Teyit.org ve Doğruluk Payı ("yapay zekâ", "deepfake" aramaları), AFP Doğrulama (Türkçe bölümü var), Reuters Fact Check, Snopes. Yazıda sahte videonun kendisi ya da paylaşıldığı adres oluyor. Yüz değiştirme ve dudak senkronu örnekleri için en iyi kaynak.
 - **YouTube, TikTok, Instagram:** Platformun "yapay zekâ ile üretildi / değiştirildi" etiketi olan ya da yapımcısının açıklamada yapay zekâyla yaptığını yazdığı videolar. Gerçek dünyadaki sıkıştırmayı en iyi bunlar temsil ediyor.
+- **Reddit:** Yalnızca paylaşanın videoyu kendisinin yaptığını ve kullandığı aracı yazdığı gönderiler (ör. r/aivideo). Başkasının videosunu yeniden paylaşan gönderiler alınmaz; yalnızca "AI" konulu bir topluluğa konmuş olmak kanıt sayılmaz. Gerçek videolar Reddit'ten alınmaz (kaynağı ve tarihi doğrulamak zor).
 
 **Gerçek videolar:**
 - **Haber ajanslarının ve kurumların resmi kanalları:** AA, TRT Haber, BBC, Reuters, bakanlıkların ve belediyelerin hesapları. Konuşan insan videoları için.
@@ -46,12 +48,30 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 - **Videolar repoya girmez.** Dosyalar yalnızca bilgisayarda, `veri/ham/gercek_dunya/` altında durur (`.gitignore` bunu zaten dışarıda bırakıyor). Repoya yalnızca tablo girer; tabloda video değil, adresi var.
 - **Orijinal dosya tercih edilir.** Ekran kaydı videoyu bir kez daha sıkıştırır ve kenarlara arayüz öğeleri ekler. Mümkünse videonun kendisi indirilir (platformun indirme düğmesi ya da yt-dlp gibi bir araç; platformun kullanım koşullarına dikkat).
 - **Filigranlar not edilir, kesilmez.** Gerçek dünyada sahte videoların bir kısmında üretici logosu (Sora, Veo vb.) var; bu da gerçek dünyanın bir parçası. Tabloya filigranın olup olmadığı ve nerede olduğu yazılır; Faz 6'da filigranlı ve filigransız videolar ayrı raporlanır.
-- **Kümeye modelin sonucuna bakarak video eklenmez ya da çıkarılmaz.** Küme Faz 5 bitmeden kapatılır ve sonra değiştirilmez. Model "kolay" videolarda iyi, "zor"larda kötü diye seçim yapılırsa ölçüm anlamını yitirir.
+- **Kümeye modelin sonucuna bakarak video eklenmez ya da çıkarılmaz.** Küme, model bu videolarda çalıştırılmadan önce kapatılır (Faz 6) ve sonra değiştirilmez. Model "kolay" videolarda iyi, "zor"larda kötü diye seçim yapılırsa ölçüm anlamını yitirir.
 
 ## 5. Kayıt
 
-1. Video `veri/ham/gercek_dunya/` klasörüne `gd_001.mp4`, `gd_002.mp4`, ... adıyla kaydedilir (numara sırayla; uzantı neyse o kalır).
-2. `veri/bolumler/gercek_dunya.csv` tablosuna bir satır eklenir. Tablo Excel'de açılıp doldurulabilir; kaydederken biçim olarak **CSV UTF-8** seçilir. Türkçe ayarlı Excel sütunları noktalı virgülle ayırabilir; sorun değil, tabloyu okuyacak script ikisini de tanıyacak. Excel açılışta bütün başlıkları tek sütunda gösterirse: Veri → Metni Sütunlara Dönüştür → ayırıcı olarak virgül.
+### İndirme
+
+1. Video `veri/ham/gercek_dunya/` klasörüne `gd_001`, `gd_002`, ... adıyla kaydedilir. Numara üç basamaklı, başta sıfırlarla; sahte ve gerçek aynı sırayı paylaşır; numara atlanmaz (silinen videonun numarası bir sonrakine verilir).
+2. **YouTube, TikTok, Instagram, X, Reddit:** yt-dlp ile (sanal ortamda kurulu; `requirements.txt`). Numarayı ve adresi değiştirerek, adres tırnak içinde:
+   ```
+   yt-dlp -f "b[ext=mp4]/b" -o "veri/ham/gercek_dunya/gd_001.%(ext)s" "ADRES"
+   ```
+   Reddit'te görüntü ve ses ayrı tutulduğu için `-f "b/bv"` kullanılır; video sessiz inerse `not` sütununa "ses yok" yazılır. "Sign in" ya da "login required" hatasında `--cookies-from-browser chrome` eklenebilir; çalışmazsa o video atlanır. Bir site birden hata vermeye başlarsa `pip install -U yt-dlp`.
+3. **Üreticilerin sayfaları:** videonun tam üstüne sağ tıklanıp **"Videoyu farklı kaydet"** seçilir. "Farklı kaydet" ya da Ctrl + S sayfanın kendisini kaydeder (HTML dosyası ve bir `_files` klasörü); bu durumda ikisi de silinir. Seçenek çıkmıyorsa video üreticinin YouTube ya da TikTok hesabından yt-dlp ile alınır.
+4. **Uzantı dosyanın gerçek biçimine uymalı.** Üreticilerin sayfaları videoları çoğunlukla WebM olarak veriyor; kaydetme penceresindeki "Kayıt türü"ne bakılır. Emin olunamazsa `araclar/gercek_dunya_kontrol.py` dosyanın ilk baytlarına bakıp yanlış uzantıyı ya da kaydedilmiş sayfayı bildirir. Uzantı `Rename-Item` ile düzeltilir.
+5. Video yalnızca bir anında sahteyse bütün video indirilir; sahte kısmın saniyeleri `not` sütununa yazılır (ör. `0:12–0:20 arası sahte`), kesme sonra bir script'le yapılır.
+
+### Tablo
+
+1. `veri/bolumler/gercek_dunya.csv` tablosuna her video için bir satır eklenir. En kolayı VS Code'da düz metin olarak düzenlemek: değerler başlıktaki sırayla, aralarında virgülle; boş sütun da yer tutar (`,,`), yani her satırda tam 12 virgül olur. Bir değer virgül içeriyorsa çift tırnağa alınır. Excel de kullanılabilir; kaydederken biçim olarak **CSV UTF-8** seçilir. Türkçe ayarlı Excel sütunları noktalı virgülle ayırabilir; kontrol script'i ikisini de tanıyor. Excel açılışta bütün başlıkları tek sütunda gösterirse: Veri → Metni Sütunlara Dönüştür → ayırıcı olarak virgül.
+2. Her oturumun sonunda kontrol script'i çalıştırılır:
+   ```
+   python araclar/gercek_dunya_kontrol.py
+   ```
+   Tablodaki ve dosyalardaki hataları, sınıflara göre içerik, platform, filigran ve kodek dağılımını ve kapatma listesinin durumunu gösterir. Modeli çalıştırmaz.
 
 | Sütun | Ne yazılır | Örnek |
 |---|---|---|
@@ -59,7 +79,7 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 | `etiket` | 0 = gerçek, 1 = sahte | `1` |
 | `sahte_turu` | `gercek`, `uretilmis` ya da `yuz` | `uretilmis` |
 | `uretici` | Biliniyorsa üretici (Sora, Veo, Kling...), yoksa `bilinmiyor`; gerçeklerde boş | `Veo` |
-| `icerik` | Kısa içerik türü: `konusan_kisi`, `sokak`, `doga`, `hayvan`, `cizgi`, `diger` | `konusan_kisi` |
+| `icerik` | Kısa içerik türü: `konusan_kisi` (konuşan biri), `insan` (insan var ama konuşmuyor: yürüyen, müzik çalan, dans eden), `sokak`, `doga`, `hayvan`, `cizgi`, `diger` | `konusan_kisi` |
 | `platform` | Alındığı yer | `YouTube` |
 | `kaynak_adresi` | Videonun adresi | `https://...` |
 | `yayin_tarihi` | Yayın tarihi (YYYY-AA-GG; bilinmiyorsa boş) | `2026-03-14` |
@@ -70,6 +90,8 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 | `eklenme_tarihi` | Satırın eklendiği gün | `2026-12-19` |
 
 ## 6. Kontrol listesi (küme kapatılmadan önce)
+
+Maddelerin çoğunu `araclar/gercek_dunya_kontrol.py` kendisi değerlendiriyor ("Kapatma listesi").
 
 - [ ] En az 40 video; gerçek ve sahte sayıları birbirine yakın
 - [ ] Sahtelerde iki tür de var (üretilmiş ve yüz)
