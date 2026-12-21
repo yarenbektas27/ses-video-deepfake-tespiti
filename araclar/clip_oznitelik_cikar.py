@@ -9,7 +9,8 @@ Her (kaynak, veri seti, bölüm) ayrı dosyaya yazılır:
 veri/islenmis/video/clip/<kare|yuz>/<veri seti>_<bölüm>_X.npy (video, kare, 512) float16 ve aynı
 sıradaki video bilgileri <veri seti>_<bölüm>_bilgi.csv. Dosyası olan parça atlanır; kopan bir
 çalıştırma kaldığı yerden devam eder. Test bölümleri yalnızca --test-kumeleri ile, son ölçümde
-(Faz 6) çıkarılır.
+(Faz 6) çıkarılır. Gerçek dünya kümesi yalnızca --veri-seti gercek_dunya --test-kumeleri ile ve
+küme kapatıldıktan sonra çıkarılır (gercek_dunya_kontrol.py --kapat).
 
 --bozulmali ile train'in bozulmalı kopyaları (train_bozulmali1, ...) ve val'in bir bozulmalı
 kopyası (val_bozulmali1) çıkarılır (PLAN.md 5.2). Şeritler CLIP'ten önce bozulur
@@ -25,6 +26,7 @@ Kullanım (proje kökünden):
     python araclar/clip_oznitelik_cikar.py --kaynak yuz       (yalnızca yüz şeritleri)
     python araclar/clip_oznitelik_cikar.py --sinir 64         (süre ölçmek için kısa deneme)
     python araclar/clip_oznitelik_cikar.py --test-kumeleri    (yalnızca son ölçümde)
+    python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri
     python araclar/clip_oznitelik_cikar.py --bozulmali        (bozulmalı kopyalar)
     python araclar/clip_oznitelik_cikar.py --sbi              (SBI kopyaları)
 """
@@ -52,14 +54,17 @@ from deepfake_tespit.veri_isleme.video.bozulmalar import (
     bozulma_parametreleri,
     bozulma_ureteci,
 )
+from deepfake_tespit.veri_isleme.video.gercek_dunya import VERI_SETI, kapanisi_sart_kos
+from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi
 from deepfake_tespit.veri_isleme.video.sbi import sbi_parametreleri, sbi_ureteci
 from deepfake_tespit.veri_isleme.video.veri_kumesi import SeritVeriKumesi
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 SERIT_KLASORLERI = {"kare": ISLENMIS_VERI_KLASORU / "video" / "kareler",
                     "yuz": ISLENMIS_VERI_KLASORU / "video" / "yuzler"}
-# Her kaynağın durum tablosu: kare_bilgileri.csv ve yuz_bilgileri.csv
-DURUM_TABLOLARI = {"kare": "kare_bilgileri.csv", "yuz": "yuz_bilgileri.csv"}
+# Her kaynağın durum tablosunun adı: kare_bilgileri.csv ve yuz_bilgileri.csv; ayrı işlenen veri
+# setinde kare_bilgileri_<veri seti>.csv (kareler.durum_tablosu_adi).
+DURUM_TABLOLARI = {"kare": "kare_bilgileri", "yuz": "yuz_bilgileri"}
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 EGITIM_BOLUMLERI = ["train", "val"]
 TEST_BOLUMLERI = ["test"]
@@ -85,18 +90,30 @@ def secenekleri_oku():
     ayristirici.add_argument("--bozulmali", action="store_true",
                              help="Train'in bozulmalı kopyalarını ve val'in bozulmalı kopyasını "
                                   "çıkarır.")
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [VERI_SETI],
+                             help="Yalnızca bu veri seti. gercek_dunya yalnızca --test-kumeleri "
+                                  "ile ve küme kapatıldıktan sonra.")
     return ayristirici.parse_args()
 
 
 # Video tablolarını, bölme listesini ve kaynağın durum tablosunu birleştirir; yalnızca şeridi
-# olan videoları döndürür.
-def videolari_oku(kaynak):
+# olan videoları döndürür. Gerçek dünya kümesinin bölme listesi yok, bütün videoları test.
+def videolari_oku(kaynak, veri_seti=None):
+    if veri_seti == VERI_SETI:
+        videolar = pd.read_csv(TABLO_KLASORU / (VERI_SETI + "_tablo.csv"))
+        durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak], VERI_SETI)
+        durumlar = pd.read_csv(TABLO_KLASORU / durum_adi)[ANAHTAR + ["durum"]]
+        videolar = videolar.merge(durumlar, on=ANAHTAR)
+        videolar["cozunurluk"] = (videolar["genislik"].astype(str) + "x"
+                                  + videolar["yukseklik"].astype(str))
+        return videolar[videolar["durum"] == "tamam"]
     tablolar = pd.concat([pd.read_csv(TABLO_KLASORU / "celebdf_v2_tablo.csv"),
                           pd.read_csv(TABLO_KLASORU / "genvideo_tablo.csv")], ignore_index=True)
     # Tablodaki "bolum" resmi bölüm (train havuzu ya da test); asıl bölüm bölme listesinde.
     tablolar = tablolar.drop(columns="bolum")
     bolumler = pd.read_csv(BOLUM_KLASORU / "video_bolumleri.csv")[ANAHTAR + ["bolum"]]
-    durumlar = pd.read_csv(TABLO_KLASORU / DURUM_TABLOLARI[kaynak])[ANAHTAR + ["durum"]]
+    durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak])
+    durumlar = pd.read_csv(TABLO_KLASORU / durum_adi)[ANAHTAR + ["durum"]]
     videolar = tablolar.merge(bolumler, on=ANAHTAR).merge(durumlar, on=ANAHTAR)
     videolar["cozunurluk"] = (videolar["genislik"].astype(str) + "x"
                               + videolar["yukseklik"].astype(str))
@@ -210,6 +227,11 @@ def main():
     kaynaklar = [secenekler.kaynak] if secenekler.kaynak else list(SERIT_KLASORLERI)
     if sum([secenekler.test_kumeleri, secenekler.bozulmali, secenekler.sbi]) > 1:
         raise ValueError("--test-kumeleri, --bozulmali ve --sbi birlikte kullanılamaz.")
+    if secenekler.veri_seti == VERI_SETI:
+        if not secenekler.test_kumeleri:
+            raise ValueError("Gerçek dünya kümesi yalnızca test bölümü: --test-kumeleri gerekli.")
+        kapanisi_sart_kos()
+    veri_setleri = [secenekler.veri_seti] if secenekler.veri_seti else VERI_SETLERI
     bozulma_ayarlari = clip_ayarlari["bozulma"]
     bolumler = cikarilacak_bolumler(secenekler, bozulma_ayarlari["kopya_sayisi"])
     cihaz = "cuda" if torch.cuda.is_available() else "cpu"
@@ -237,8 +259,8 @@ def main():
                                          "boyut": ayarlar["boyut"]})
         if secenekler.bozulmali:
             ayarlari_denetle(cikti_klasoru, bozulma_ayarlari, "bozulma_ayarlari.yaml")
-        videolar = videolari_oku(kaynak)
-        for veri_seti in VERI_SETLERI:
+        videolar = videolari_oku(kaynak, secenekler.veri_seti)
+        for veri_seti in veri_setleri:
             for bolum, kaynak_bolum, kopya in bolumler:
                 on_ek = veri_seti + "_" + bolum
                 if (cikti_klasoru / (on_ek + "_X.npy")).exists():

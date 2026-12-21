@@ -111,14 +111,16 @@ def yuz_kirp(kare, kutu, kenar_payi, boyut):
 
 
 # Tek bir videonun yüz şeridini çıkarır. Paralel işlemlerde çağrılmak üzere tek sözlük alır ve
-# döndürür: girdide dosya_id, yol, cikti, sure_sn, kare_ayarlari, yuz_ayarlari ve model_yolu;
-# çıktıda dosya_id, durum (tamam, yuz_yok, okunamadi), yüzlü kare sayısı, ortalama güven ve yüzün
-# karenin kısa kenarına oranı. bulucu verilmezse işlemin kendi bulucusu kullanılır (testler için).
+# döndürür: girdide dosya_id, yol, cikti, sure_sn, kare_ayarlari, yuz_ayarlari, model_yolu ve
+# isteğe bağlı aralik (kare şeridiyle aynı pencere için); çıktıda dosya_id, durum (tamam, yuz_yok,
+# okunamadi), yüzlü kare sayısı, ortalama güven ve yüzün karenin kısa kenarına oranı. bulucu
+# verilmezse işlemin kendi bulucusu kullanılır (testler için).
 def videonun_yuzlerini_isle(gorev, bulucu=None):
     kare_ayarlari = gorev["kare_ayarlari"]
     yuz_ayarlari = gorev["yuz_ayarlari"]
     sonuc = {"dosya_id": gorev["dosya_id"]}
-    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["sure_sn"], kare_ayarlari)
+    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["sure_sn"], kare_ayarlari,
+                                          gorev.get("aralik"))
     try:
         kareler = kareleri_oku(gorev["yol"], hedef_zamanlar(baslangic, bitis,
                                                             kare_ayarlari["kare_sayisi"]))

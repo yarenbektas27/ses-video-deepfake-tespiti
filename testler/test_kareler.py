@@ -11,14 +11,17 @@ import pytest
 from video_yardimci import kare_numarasi, zamanli_video
 
 from deepfake_tespit.veri_isleme.video.kareler import (
+    durum_tablosu_adi,
     hedef_zamanlar,
     kare_hazirla,
     kareleri_oku,
     kose_maskele,
     pencere_sec,
+    satir_araligi,
     seridi_kaydet,
     seridi_oku,
     video_ureteci,
+    videonun_penceresi,
     videoyu_isle,
 )
 
@@ -60,6 +63,31 @@ def test_pencere_tekrarlanabilir_ve_video_icinde():
 
 def test_kisa_videoda_pencere_videonun_tamami():
     assert pencere_sec(1.5, video_ureteci("SVD_1"), [2.0, 4.0]) == (0.0, 1.5)
+
+
+def test_araliksiz_pencere_degismedi():
+    assert videonun_penceresi("gd_001", 10.0, AYARLAR) == pencere_sec(
+        10.0, video_ureteci("gd_001"), AYARLAR["pencere_suresi_araligi"])
+
+
+def test_aralikli_pencere_araligin_icinden_secilir():
+    baslangic, bitis = videonun_penceresi("gd_001", 30.0, AYARLAR, (12.0, 20.0))
+    beklenen = pencere_sec(8.0, video_ureteci("gd_001"), AYARLAR["pencere_suresi_araligi"])
+    assert (baslangic, bitis) == pytest.approx((12.0 + beklenen[0], 12.0 + beklenen[1]))
+    assert 12.0 <= baslangic < bitis <= 20.0
+    assert videonun_penceresi("gd_001", 30.0, AYARLAR, (29.5, 40.0)) == (29.5, 30.0)
+    with pytest.raises(ValueError):
+        videonun_penceresi("gd_001", 30.0, AYARLAR, (31.0, 40.0))
+
+
+def test_satir_araligi_ve_durum_tablosu_adi():
+    assert satir_araligi({"dosya_id": "a"}) is None
+    assert satir_araligi({"aralik_baslangic_sn": np.nan, "aralik_bitis_sn": np.nan}) is None
+    assert satir_araligi({"aralik_baslangic_sn": 2, "aralik_bitis_sn": 5.5}) == (2.0, 5.5)
+    assert durum_tablosu_adi("kare_bilgileri") == "kare_bilgileri.csv"
+    assert durum_tablosu_adi("yuz_bilgileri", deneme=True) == "yuz_bilgileri_deneme.csv"
+    assert (durum_tablosu_adi("kare_bilgileri", "gercek_dunya")
+            == "kare_bilgileri_gercek_dunya.csv")
 
 
 def test_hedef_zamanlar_pencereyi_esit_parcalarin_ortasindan_alir():

@@ -28,12 +28,15 @@ from deepfake_tespit.ayar import (
     VERI_KOKU,
     ayar_yukle,
 )
+from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi, satir_araligi
 from deepfake_tespit.veri_isleme.video.yuzler import videonun_yuzlerini_isle, yuz_modelini_hazirla
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 YUZ_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "yuzler"
 MODEL_YOLU = MODEL_KLASORU / "yuz" / "face_detection_yunet_2023mar.onnx"
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
+# Gerçek dünya kümesi yalnızca --veri-seti ile ayrı işlenir (tablosu gercek_dunya_kontrol.py'den).
+GERCEK_DUNYA = "gercek_dunya"
 ILERLEME_ARALIGI = 2000
 PAKET_BUYUKLUGU = 16
 
@@ -43,6 +46,9 @@ def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Videolardan yüz şeritleri çıkarır.")
     ayristirici.add_argument("--sinir", type=int,
                              help="Her veri setinden rastgele en fazla N video (deneme için).")
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [GERCEK_DUNYA],
+                             help="Yalnızca bu veri seti; kare ve yüz durum tabloları veri setinin "
+                                  "adıyla ayrı (ör. yuz_bilgileri_gercek_dunya.csv).")
     ayristirici.add_argument("--is-sayisi", type=int,
                              help="Paralel işlem sayısı; verilmezse video_veri.yaml'daki değer.")
     return ayristirici.parse_args()
@@ -64,7 +70,7 @@ def gorevleri_hazirla(tablo, kare_durumlari, kare_ayarlari, yuz_ayarlari):
             gorevler.append({"dosya_id": satir["dosya_id"], "yol": VERI_KOKU / satir["yol"],
                              "cikti": cikti, "sure_sn": satir["sure_sn"],
                              "kare_ayarlari": kare_ayarlari, "yuz_ayarlari": yuz_ayarlari,
-                             "model_yolu": MODEL_YOLU})
+                             "model_yolu": MODEL_YOLU, "aralik": satir_araligi(satir)})
     return gorevler, hazir_sonuclar
 
 
@@ -106,10 +112,11 @@ def main():
     yuz_ayarlari = ayarlar["yuzler"]
     is_sayisi = secenekler.is_sayisi or yuz_ayarlari["is_sayisi"]
     yuz_modelini_hazirla(MODEL_YOLU, yuz_ayarlari["model_adresi"], yuz_ayarlari["model_sha256"])
-    kare_durumlari = pd.read_csv(TABLO_KLASORU / "kare_bilgileri.csv")
+    kare_durumu_adi = durum_tablosu_adi("kare_bilgileri", secenekler.veri_seti)
+    kare_durumlari = pd.read_csv(TABLO_KLASORU / kare_durumu_adi)
 
     durumlar = []
-    for veri_seti in VERI_SETLERI:
+    for veri_seti in [secenekler.veri_seti] if secenekler.veri_seti else VERI_SETLERI:
         tablo = pd.read_csv(TABLO_KLASORU / (veri_seti + "_tablo.csv"))
         if secenekler.sinir and secenekler.sinir < len(tablo):
             tablo = tablo.sample(n=secenekler.sinir, random_state=TOHUM)
@@ -126,8 +133,8 @@ def main():
         durumlar.append(sonuclar)
 
     # Denemede asıl durum tablosunun üzerine yazılmaz.
-    durum_yolu = TABLO_KLASORU / ("yuz_bilgileri" + ("_deneme" if secenekler.sinir else "")
-                                  + ".csv")
+    durum_yolu = TABLO_KLASORU / durum_tablosu_adi("yuz_bilgileri", secenekler.veri_seti,
+                                                   bool(secenekler.sinir))
     pd.concat(durumlar).to_csv(durum_yolu, index=False)
     print("Yüz şeritleri:", YUZ_KLASORU)
     print("Durumlar:", durum_yolu)

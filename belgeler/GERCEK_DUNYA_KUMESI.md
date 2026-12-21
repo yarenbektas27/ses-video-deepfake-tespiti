@@ -66,12 +66,13 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 
 ### Tablo
 
-1. `veri/bolumler/gercek_dunya.csv` tablosuna her video için bir satır eklenir. En kolayı VS Code'da düz metin olarak düzenlemek: değerler başlıktaki sırayla, aralarında virgülle; boş sütun da yer tutar (`,,`), yani her satırda tam 12 virgül olur. Bir değer virgül içeriyorsa çift tırnağa alınır. Excel de kullanılabilir; kaydederken biçim olarak **CSV UTF-8** seçilir. Türkçe ayarlı Excel sütunları noktalı virgülle ayırabilir; kontrol script'i ikisini de tanıyor. Excel açılışta bütün başlıkları tek sütunda gösterirse: Veri → Metni Sütunlara Dönüştür → ayırıcı olarak virgül.
+1. `veri/bolumler/gercek_dunya.csv` tablosuna her video için bir satır eklenir. En kolayı VS Code'da düz metin olarak düzenlemek: değerler başlıktaki sırayla, aralarında virgülle; boş sütun da yer tutar (`,,`), yani her satırda tam 12 virgül olur (`aralik` sütunu eklendiyse 13; aşağıya bakın). Bir değer virgül içeriyorsa çift tırnağa alınır. Excel de kullanılabilir; kaydederken biçim olarak **CSV UTF-8** seçilir. Türkçe ayarlı Excel sütunları noktalı virgülle ayırabilir; kontrol script'i ikisini de tanıyor. Excel açılışta bütün başlıkları tek sütunda gösterirse: Veri → Metni Sütunlara Dönüştür → ayırıcı olarak virgül.
 2. Her oturumun sonunda kontrol script'i çalıştırılır:
    ```
    python araclar/gercek_dunya_kontrol.py
    ```
-   Tablodaki ve dosyalardaki hataları, sınıflara göre içerik, platform, filigran ve kodek dağılımını ve kapatma listesinin durumunu gösterir. Modeli çalıştırmaz.
+   Tablodaki ve dosyalardaki hataları, sınıflara göre içerik, platform, filigran ve kodek dağılımını ve kapatma listesinin durumunu gösterir. Hata yoksa ön işleme tablosunu da yazar (`veri/ara/video/gercek_dunya_tablo.csv`). Modeli çalıştırmaz.
+3. **Videonun yalnızca bir kısmı sahteyse** (ör. gerçek bir haberin içine eklenmiş birkaç saniyelik sahte görüntü) bu kısım isteğe bağlı `aralik` sütununa yazılır. Sütun yoksa başlık satırının sonuna `,aralik` eklenir; eski satırlara dokunmak gerekmez, boş sayılırlar. Aralık saniye (`12-20`) ya da dakika:saniye (`0:12-0:20`) olarak yazılır. Boşsa videonun tamamı kullanılır. Model, karelerini yalnızca bu aralığın içinden alır. Kontrol script'i biçimi ve aralığın videonun içinde başladığını denetler.
 
 | Sütun | Ne yazılır | Örnek |
 |---|---|---|
@@ -86,8 +87,9 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
 | `etiket_gerekcesi` | Etiketin neye dayandığı, tek cümle | `Yapımcı açıklamada Veo ile üretildiğini yazmış` |
 | `kanit_adresi` | Gerekçeyi gösteren sayfa (doğrulama yazısı, açıklama vb.) | `https://...` |
 | `filigran` | `yok`, ya da varsa yeri ve ne olduğu | `sag_alt: Veo` |
-| `not` | İsteğe bağlı (ör. "videonun 0:12–0:20 arası kesildi") | |
+| `not` | İsteğe bağlı açıklama | |
 | `eklenme_tarihi` | Satırın eklendiği gün | `2026-12-19` |
+| `aralik` | İsteğe bağlı: videonun kullanılacak kısmı; boşsa tamamı | `0:12-0:20` |
 
 ## 6. Kontrol listesi (küme kapatılmadan önce)
 
@@ -98,4 +100,21 @@ Maddelerin çoğunu `araclar/gercek_dunya_kontrol.py` kendisi değerlendiriyor (
 - [ ] Gerçekler ve sahteler içerik türü bakımından dengeli (`icerik` sütunu)
 - [ ] Her satırda etiket gerekçesi ve kanıt adresi dolu
 - [ ] `veri/ham/gercek_dunya/`'daki dosya sayısı tablodaki satır sayısına eşit
-- [ ] Tablo commit'lendi; bundan sonra değiştirilmiyor
+- [ ] Küme kapatıldı ve tablo commit'lendi; bundan sonra değiştirilmiyor
+
+Bütün maddeler sağlandığında küme kapatılır:
+```
+python araclar/gercek_dunya_kontrol.py --kapat
+```
+Script maddelerden biri sağlanmıyorsa kapatmaz. Kapatınca tarih, satır sayısı ve tablonun özeti (SHA-256) `veri/bolumler/gercek_dunya_kapanis.yaml`'a yazılır; bu dosya tabloyla birlikte commit'lenir. Kapanıştan sonra tablo değişirse kontrol script'i uyarır, öznitelik çıkarma ve test değerlendirmesi çalışmaz.
+
+## 7. Kapattıktan sonra: ön işleme ve ölçüm
+
+Kare ve yüz şeritleri öteki veri setlerinden ayrı çıkarılır; durumlar `kare_bilgileri_gercek_dunya.csv` ve `yuz_bilgileri_gercek_dunya.csv`'ye yazılır, Celeb-DF ve GenVideo'nun durum tablolarına dokunulmaz:
+```
+python araclar/kare_cikar.py --veri-seti gercek_dunya
+python araclar/yuz_cikar.py --veri-seti gercek_dunya
+python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri
+python araclar/video_test_degerlendir.py --veri-setleri gercek_dunya
+```
+Şerit çıkarma modeli çalıştırmaz; istenirse kapanıştan önce de yapılabilir (ör. hangi videolarda yüz bulunduğunu görmek için). CLIP öznitelikleri ve ölçüm yalnızca kapanıştan sonra çalışır. `kare_cikar.py` ve `yuz_cikar.py` `--veri-seti` olmadan çalıştırılmaz: o zaman Celeb-DF ve GenVideo'nun bütün videoları baştan taranır.

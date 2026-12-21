@@ -26,11 +26,18 @@ from deepfake_tespit.ayar import (
     VERI_KOKU,
     ayar_yukle,
 )
-from deepfake_tespit.veri_isleme.video.kareler import pencere_satiri, videoyu_isle
+from deepfake_tespit.veri_isleme.video.kareler import (
+    durum_tablosu_adi,
+    pencere_satiri,
+    satir_araligi,
+    videoyu_isle,
+)
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 KARE_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "kareler"
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
+# Gerçek dünya kümesi yalnızca --veri-seti ile ayrı işlenir (tablosu gercek_dunya_kontrol.py'den).
+GERCEK_DUNYA = "gercek_dunya"
 ILERLEME_ARALIGI = 2000
 # Paralel işlemlere görevler bu büyüklükte paketler hâlinde verilir.
 PAKET_BUYUKLUGU = 16
@@ -41,6 +48,9 @@ def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Videolardan kare şeritleri çıkarır.")
     ayristirici.add_argument("--sinir", type=int,
                              help="Her veri setinden rastgele en fazla N video (deneme için).")
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [GERCEK_DUNYA],
+                             help="Yalnızca bu veri seti; durum tablosu veri setinin adıyla ayrı "
+                                  "yazılır (ör. kare_bilgileri_gercek_dunya.csv).")
     ayristirici.add_argument("--is-sayisi", type=int,
                              help="Paralel işlem sayısı; verilmezse video_veri.yaml'daki değer.")
     return ayristirici.parse_args()
@@ -67,11 +77,13 @@ def gorevleri_hazirla(tablo, ayarlar):
         if neden:
             hazir_sonuclar.append({"dosya_id": satir["dosya_id"], "durum": neden})
         elif cikti.exists():
-            hazir_sonuclar.append({**pencere_satiri(satir["dosya_id"], satir["sure_sn"], ayarlar),
+            hazir_sonuclar.append({**pencere_satiri(satir["dosya_id"], satir["sure_sn"], ayarlar,
+                                                    satir_araligi(satir)),
                                    "durum": "tamam"})
         else:
             gorevler.append({"dosya_id": satir["dosya_id"], "yol": VERI_KOKU / satir["yol"],
-                             "cikti": cikti, "sure_sn": satir["sure_sn"], "ayarlar": ayarlar})
+                             "cikti": cikti, "sure_sn": satir["sure_sn"], "ayarlar": ayarlar,
+                             "aralik": satir_araligi(satir)})
     return gorevler, hazir_sonuclar
 
 
@@ -99,7 +111,7 @@ def main():
     ayarlar = ayar_yukle("video_veri.yaml")["kareler"]
     is_sayisi = secenekler.is_sayisi or ayarlar["is_sayisi"]
     durumlar = []
-    for veri_seti in VERI_SETLERI:
+    for veri_seti in [secenekler.veri_seti] if secenekler.veri_seti else VERI_SETLERI:
         tablo = pd.read_csv(TABLO_KLASORU / (veri_seti + "_tablo.csv"))
         if secenekler.sinir and secenekler.sinir < len(tablo):
             tablo = tablo.sample(n=secenekler.sinir, random_state=TOHUM)
@@ -112,8 +124,8 @@ def main():
         durumlar.append(sonuclar)
 
     # Denemede asıl durum tablosunun üzerine yazılmaz.
-    durum_yolu = TABLO_KLASORU / ("kare_bilgileri" + ("_deneme" if secenekler.sinir else "")
-                                  + ".csv")
+    durum_yolu = TABLO_KLASORU / durum_tablosu_adi("kare_bilgileri", secenekler.veri_seti,
+                                                   bool(secenekler.sinir))
     pd.concat(durumlar).to_csv(durum_yolu, index=False)
     print("Kare şeritleri:", KARE_KLASORU)
     print("Durumlar:", durum_yolu)

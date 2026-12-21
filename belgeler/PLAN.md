@@ -660,6 +660,12 @@ Başvuru ve sonrası:
   - [x] Kontrol script'i: `araclar/gercek_dunya_kontrol.py` (`veri_isleme/video/gercek_dunya.py`, testli). Tabloyu (sütunlar, etiketler, içerik türleri, adresler, tarihler; virgül ya da noktalı virgül), dosyaları (eksik, fazla, sayfa kaydedilmiş, uzantı biçime uymuyor, video açılmıyor) ve dengeyi (sınıflara göre içerik, platform, filigran, kodek) denetler; yönergenin kapatma listesini değerlendirir. Biçim bilgilerini `veri/ara/video/gercek_dunya_bilgileri.csv`'ye yazar. Modeli çalıştırmaz
   - [x] Yönerge güncellendi: `insan` içerik türü, platform ve kodek dengesi (kodek sınıfla örtüşmesin diye), indirme adımları, WebM uzantısı, Reddit kuralı, resmi kaynaklardan en fazla 5 video ve en az üç üretici, "model çalıştırılmadan önce kapatılır"
   - 20–21 Aralık: 5 video (resmi sayfalardan; Veo 2, Hailuo 2, Kling 1)
+  - [x] Ön işleme hattı ve kapanış (21 Aralık, testli; gerçek videolarda henüz çalıştırılmadı):
+    - Tabloya isteğe bağlı `aralik` sütunu (`12-20` ya da `0:12-0:20`): videonun yalnızca bir kısmı sahteyse kareler bu aralıktan alınır. Pencere aynı kuralla seçilir, aralığın içine sığdırılır; aralık yoksa sonuç eskisiyle aynı (`kareler.videonun_penceresi`)
+    - Kontrol script'i hata yoksa ön işleme tablosunu yazar (`veri/ara/video/gercek_dunya_tablo.csv`; öteki veri setlerinin sütunları, bölüm `test`). `--kapat` bütün koşullar sağlanıyorsa kümeyi kapatır: tarih, satır sayısı ve tablonun SHA-256 özeti `veri/bolumler/gercek_dunya_kapanis.yaml`'a yazılır. Özet, tablonun dosyadan okunmuş hâlinden hesaplanır; ayırıcı (virgül, noktalı virgül) ve BOM özeti değiştirmez
+    - `kare_cikar.py` ve `yuz_cikar.py`'ye `--veri-seti`: gerçek dünya ayrı işlenir, durumlar `kare_bilgileri_gercek_dunya.csv` ve `yuz_bilgileri_gercek_dunya.csv`'ye yazılır; Celeb-DF ve GenVideo'nun durum tablolarına dokunulmaz (sahte veriyle denendi, iki tablo bayt bayt aynı kaldı)
+    - `clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri`: yalnızca küme kapatıldıysa ve tablo kapanıştaki hâliyle aynıysa çalışır
+    - Adımlar yönergenin 6. ve 7. bölümünde
 - [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi ve Deepfake-Eval eklendiğinde onlar da eklenecek
 
 **4.2 Tablolar ✓** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
@@ -1043,6 +1049,21 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 **Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
 
 ### Faz 6 — Analiz
+
+**6.1 Video test değerlendirmesi** — `araclar/video_test_degerlendir.py`, `degerlendirme/video_sistemi.py` (hazır, testli; test kümelerinde çalıştırılmadı)
+- [x] Dal skorlarının hesabı ortak modüle taşındı (`video_sistemi.py`): val'de karşılaştırma (`video_birlestir.py`) ve testteki ölçüm aynı fonksiyonları kullanıyor. Yeni sürüm sahte veride eski dal skoru tablosunu birebir aynı üretti
+- **Testte hiçbir şey seçilmez.** Sistem (iki başlık, kare yöntemi, dal yöntemi, birleştirici) ve eşik val'de seçildi, `video_esik.yaml`'dan okunur. `video_clip.yaml`'daki sistem yaml'dakinden farklıysa script durur
+- Ölçülenler (önceden belirlendi):
+  - Veri seti başına (Celeb-DF test, GenVideo testi: SEINE, ZeroScope ve ayrılan gerçekler; gerçek dünya): EER ve AUC; val'de seçilen eşikte yanlış alarm, yakalanan ve dengeli hata
+  - Ablasyon: yalnız kare dalı (bütün videolar), yalnız yüz dalı (yüzü olan videolar). Dalların val'de seçilmiş eşiği yok; yalnızca EER ve AUC
+  - Alt gruplar: Celeb-DF alt kümeleri, GenVideo üreticileri; gerçek dünyada sahte türü, üretici, içerik, platform, filigran; her veri setinde yüz var/yok. Gerçek ve sahte sayısı, eşikte "sahte" denilen pay, EER ve AUC (tek sınıflı grup aynı veri setinin öteki sınıfıyla karşılaştırılır)
+  - Eşikte en emin yanlışlar: en yüksek skorlu yanlış alarmlar ve en düşük skorlu kaçırılan sahteler, veri seti başına 10'ar (tek tek incelenecek)
+- Tek kullanım: her veri setinin skorları ilk ölçümde `video_test_skorlari_<veri seti>.csv`'ye yazılır. Script yeniden çalışırsa model çalışmaz, raporlar bu skorlardan üretilir; skorlar başka bir sistemden ya da eşikten geldiyse durur. Yeniden hesaplamak için `--yeniden` gerekir ve raporda belirtilir
+- Gerçek dünya kümesi kapanış kaydı olmadan ya da tablo kapanıştan sonra değiştiyse ölçülmez (kayıtlı skorlar okunurken de denetlenir)
+- `--deneme`: aynı hesap val'de; çıktılar `_deneme` ekli. Öğrenilen birleştirici val'in tamamıyla eğitildiği için denemedeki son sistem sonuçları iyimser; yalnızca script'in çalıştığını göstermek için. Sahte veriyle uçtan uca denendi (şerit çıkarma, kapanış, öznitelikler, ölçüm, tekrar çalıştırma, kapanıştan sonra tabloyu değiştirme)
+- [ ] Gerçek dünya kümesi kapatılınca son ölçüm yapılır, sonuçlar README'ye ve buraya yazılır
+
+**6.2 Analizler**
 - Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri (SEINE, ZeroScope), kendi gerçek dünya kümemiz, (varsa) Deepfake-Eval-2024; ses için ASVspoof eval ve In-the-Wild
 - Saldırı / üretici bazında EER; aynı dağılımdan gerçek dünyaya geçişte ne kadar düşüş olduğu
 - En emin yanlış tahminlerin tek tek incelenmesi: model neye bakıp yanıldı?

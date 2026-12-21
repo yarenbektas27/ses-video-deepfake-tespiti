@@ -110,25 +110,50 @@ def kose_maskele(kareler, kenar):
 
 
 # Videonun penceresini (başlangıç, bitiş) saniye olarak döndürür. Yalnızca dosya kimliğine ve
-# videonun süresine bağlı; her çalıştırmada aynı pencere çıkar.
-def videonun_penceresi(dosya_id, sure, ayarlar):
-    return pencere_sec(sure, video_ureteci(dosya_id), ayarlar["pencere_suresi_araligi"])
+# videonun süresine bağlı; her çalıştırmada aynı pencere çıkar. aralik (başlangıç, bitiş) verilirse
+# pencere yalnızca bu aralığın içinden seçilir: gerçek dünya kümesinde videonun yalnızca bir kısmı
+# sahteyse (GERCEK_DUNYA_KUMESI.md). Aralık yoksa sonuç eskisiyle aynı.
+def videonun_penceresi(dosya_id, sure, ayarlar, aralik=None):
+    alt, ust = (0.0, sure) if aralik is None else (max(0.0, aralik[0]), min(sure, aralik[1]))
+    if ust <= alt:
+        raise ValueError("Aralık videonun içinde değil: " + str(aralik))
+    baslangic, bitis = pencere_sec(ust - alt, video_ureteci(dosya_id),
+                                   ayarlar["pencere_suresi_araligi"])
+    return alt + baslangic, alt + bitis
+
+
+# Tablo satırındaki aralığı (aralik_baslangic_sn, aralik_bitis_sn) döndürür; sütunlar yoksa ya da
+# boşsa None (bütün video).
+def satir_araligi(satir):
+    baslangic = satir.get("aralik_baslangic_sn")
+    bitis = satir.get("aralik_bitis_sn")
+    if baslangic is None or bitis is None or np.isnan(float(baslangic)) or np.isnan(float(bitis)):
+        return None
+    return float(baslangic), float(bitis)
+
+
+# Kare ya da yüz durum tablosunun dosya adını döndürür (ör. kare_bilgileri.csv). Tek bir veri seti
+# ayrı işlendiyse adı eklenir (kare_bilgileri_gercek_dunya.csv); denemede "_deneme" eklenir.
+def durum_tablosu_adi(on_ek, veri_seti=None, deneme=False):
+    return (on_ek + ("_" + veri_seti if veri_seti else "") + ("_deneme" if deneme else "")
+            + ".csv")
 
 
 # Videonun penceresini, durum tablosuna yazılacak sözlük olarak döndürür.
-def pencere_satiri(dosya_id, sure, ayarlar):
-    baslangic, bitis = videonun_penceresi(dosya_id, sure, ayarlar)
+def pencere_satiri(dosya_id, sure, ayarlar, aralik=None):
+    baslangic, bitis = videonun_penceresi(dosya_id, sure, ayarlar, aralik)
     return {"dosya_id": dosya_id, "pencere_baslangic_sn": round(baslangic, 3),
             "pencere_suresi_sn": round(bitis - baslangic, 3)}
 
 
 # Tek bir videonun karelerini çıkarıp şeridini kaydeder. Paralel işlemlerde çağrılmak üzere tek
-# sözlük alır ve döndürür: girdide dosya_id, yol, cikti, sure_sn ve ayarlar; çıktıda dosya_id,
-# pencere bilgisi ve durum (tamam, okunamadi).
+# sözlük alır ve döndürür: girdide dosya_id, yol, cikti, sure_sn, ayarlar ve isteğe bağlı aralik;
+# çıktıda dosya_id, pencere bilgisi ve durum (tamam, okunamadi).
 def videoyu_isle(gorev):
     ayarlar = gorev["ayarlar"]
-    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["sure_sn"], ayarlar)
-    sonuc = pencere_satiri(gorev["dosya_id"], gorev["sure_sn"], ayarlar)
+    aralik = gorev.get("aralik")
+    baslangic, bitis = videonun_penceresi(gorev["dosya_id"], gorev["sure_sn"], ayarlar, aralik)
+    sonuc = pencere_satiri(gorev["dosya_id"], gorev["sure_sn"], ayarlar, aralik)
     try:
         kareler = kareleri_oku(gorev["yol"], hedef_zamanlar(baslangic, bitis,
                                                             ayarlar["kare_sayisi"]))

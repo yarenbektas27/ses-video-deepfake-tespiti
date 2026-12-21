@@ -171,6 +171,18 @@ python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --bozulmali 
 python araclar/clip_uretici_disarida.py --model mlp  # leaves one GenVideo generator out
 python araclar/video_birlestir.py               # compares frame and branch combinations
 python araclar/video_esik_sec.py                # chooses the decision threshold
+python araclar/video_test_degerlendir.py --deneme   # dry run of the final measurement on val
+```
+
+Real-world test set (collection guide: [`belgeler/GERCEK_DUNYA_KUMESI.md`](belgeler/GERCEK_DUNYA_KUMESI.md)):
+
+```
+python araclar/gercek_dunya_kontrol.py          # checks the table, files and balance
+python araclar/gercek_dunya_kontrol.py --kapat  # closes the set (date, row count, SHA-256 of the table)
+python araclar/kare_cikar.py --veri-seti gercek_dunya      # frame strips, separate status table
+python araclar/yuz_cikar.py --veri-seti gercek_dunya       # face strips, separate status table
+python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri  # only after closing
+python araclar/video_test_degerlendir.py        # final measurement on the test sets, once
 ```
 
 ## Status
@@ -183,7 +195,7 @@ python araclar/video_esik_sec.py                # chooses the decision threshold
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
 | 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept. Optional: partial fine-tuning, EfficientNet comparison |
-| 6 | Analysis | — |
+| 6 | Analysis | Video test evaluation script ready and tested on fake data; not run on the test sets yet |
 | 7 | Demo and report | — |
 
 ## Documents (in Turkish)
