@@ -1076,6 +1076,50 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Sonuç: EfficientNet son sisteme eklenmedi, karşılaştırma olarak raporlanıyor (`KARARLAR.md` 30). Üçüncü dal olarak eklenmesi "zaman kalırsa" listesinde 1. sıraya çıktı
 - 5.6 (CLIP'in LayerNorm parametrelerinin eğitilmesi) bundan sonra; bu sonuçtan sonra daha da anlamlı (dondurulmuş temsilin sınırı görüldü)
 
+**5.8 GenVideo: görülmemiş üreticilere genelleme (analiz ve deney planı, 24 Aralık)** — `KARARLAR.md` 31
+- Soru: GenVideo tarafındaki sonuçlar nasıl yükseltilir? Önce sorunun nerede olduğunu ayırdım, sonra deneyleri ve seçim kurallarını ölçümden önce yazdım
+- **Sorun nerede değil:** 5.7 tablosundaki %46–50 yalnızca Celeb-DF ile eğitilen yüz modellerine ait; başka bir sahte türünü hiç görmeyen modelin şans düzeyinde kalması beklenen bir sonuç. Son sistem GenVideo val'de iyi: yüz dalı EER %0,64; sistem çapraz doğrulamada yanlış alarm %0,9, yakalanan %96,9
+- **Sorun nerede:** Val'deki üreticiler eğitimdekilerle aynı. Görülmemiş bir üreticide durum çok farklı (5.4b):
+  - EER ortalama ~%9 (görülmüşlerde ~%1,4); Latte'de %19
+  - AUC yüksek kalıyor (0,89–0,998), ama 0,5 eşiğinde görülmemiş Latte videolarının yalnızca %23–30'u, OpenSora'nın %71–75'i yakalanıyor. Son sistemin eşiği 0,5'ten yüksek (olasılık 0,66); görülmemiş üreticilerde yakalanan pay büyük ihtimalle daha da düşük
+  - Gerçek dünyadaki videoların hemen hepsi görülmemiş üreticilerden (Veo, Sora, Kling gibi). Asıl iyileştirilmesi gereken sayı bu
+- **Teşhis (kök nedenler):**
+  1. **Az üretici:** Eğitimde 4 üretici var. Model "bu dört üreticinin görüntüsü"nü öğreniyor, "üretilmiş video"yu değil. SVD dışarıda bırakılınca neredeyse hiç fark etmemesi (%1,2–1,5), Latte'nin ise %19'a çıkması bunu gösteriyor: Latte ötekilere benzemiyor (bulanık, yüksek frekansı düşük; `KARARLAR.md` 24). GenVideo'yu tanıtan çalışmada (Chen vd., 2024) eğitimde 10 üretici var; bizde 4
+  2. **Yalnızca son katman, yalnızca anlam:** Dondurulmuş CLIP'in son katmanı daha çok içeriği ve anlamı kodluyor. Kareler 224'e küçültülüp JPEG'lendiği için ince üretim izlerinin bir kısmı zaten siliniyor (`KARARLAR.md` 24). Model, görülmemiş üreticide işe yaramayan ipuçlarına (stil, çizgi film görüntüsü, renk) dayanıyor olabilir. Ses tarafında aynı sorun XLS-R'ın orta katmanlarıyla çözülmüştü (`KARARLAR.md` 20); görüntüde de ara katmanların düşük düzeyli bilgi taşıdığı ve görülmemiş üreticilere daha iyi genellediği gösterilmiş (Koutlis ve Papadopoulos, 2024)
+  3. **Zaman bilgisi yok:** Her kare ayrı skorlanıyor, kareler arasındaki ilişkiye hiç bakılmıyor. Üretilmiş videoların hareketi gerçekten daha düzgün (Zheng vd., 2025: kareler arası farkların farkı). Chen vd.'nin (2024) görülmemiş üretici deneyinde en iyi sonuç zamanı modelleyen bir yöntemden geliyor; ama ince ayarlı CLIP de güçlü bir rakip, yani kazanç garanti değil. Ama bizde bu bilgi CLIP özniteliklerinde zaten var ve kullanılmıyor
+  4. **Eşik görülmüş üreticilere göre seçiliyor:** Eşik, sahtelerin hepsi görülmüş üreticilerden olan val'de seçildi. Görülmemiş üreticinin skorları daha düşük; sıralama korunsa da eşiğin altında kalıyorlar
+  5. **5.4b eski kurgudaydı:** Görülmemiş üretici ölçümü yalnızca GenVideo ile eğitilen, bozulmasız kare başlığıyla yapıldı. Son sistem (iki veri seti, bozulmalı MLP, iki dal, öğrenilen birleştirici, eşik) bu protokolle hiç ölçülmedi. Yani şu an elimizde iyileştirmeleri karşılaştıracağımız doğru bir başlangıç sayısı yok
+- **Ölçüt ve seçim kuralı (ölçümden önce):**
+  - Birincil ölçüt: son sistemin bütün parçalarıyla (iki dal, birleştirici) yapılan "üretici dışarıda" ölçümünde (5.8a) dört üreticinin ortalama görülmemiş EER'ı
+  - Bir değişiklik ancak bu ortalamayı en az 1 puan düşürürse alınır. Dört katlı bir ölçümde daha küçük farklar gürültü sayılır. Eşitlikte daha basit olan
+  - Koruma: Celeb-DF val dengeli hatası (çapraz doğrulama) 2 puandan, GenVideo görülmüş val dengeli hatası 1 puandan fazla kötüleşirse değişiklik alınmaz
+  - Her değişiklik önce tek başına bugünkü sisteme karşı ölçülür; kazandıranlar sonunda bir kez birlikte ölçülür
+  - Raporda ikincil olarak seçilen eşikte görülmemiş üreticilerden yakalanan pay ve AUC verilir
+  - SEINE ve ZeroScope (GenVideo testi) Faz 6'ya kadar açılmaz. Val'de yapılan seçim sayısı artıyor; raporda yazılır
+- **Adımlar (sıra maliyete ve beklenen kazanca göre; kazançlar tahmin, ölçüm değil):**
+  - [ ] **5.8a Başlangıç ölçümü: son sistemle üretici dışarıda.** Her katta bir üretici (SVD, OpenSora, Latte, pika) dışarıda bırakılır. Yüz ve kare dalları train'in geri kalanıyla (Celeb-DF dahil, bozulmalı kopyalarla) eğitilir; birleştirici val'in geri kalanıyla eğitilir. Dışarıdaki üreticinin bütün train ve val videoları skorlanır (yüzü olanlar iki dalla, olmayanlar kare dalıyla, son sistemdeki gibi). Görülmemiş ve görülmüş EER, AUC ve iki eşikte (0,5 ve son sistemin eşiği) yakalanan pay. Kat başına iki MLP eğitimi; tahmini çalışma ~40–60 dk. Bu sayı sonraki bütün adımların karşılaştırma noktası. Kazancı yok, ama olmadan hiçbir iyileştirme seçilemez
+  - [ ] **5.8b Eşik ve kalibrasyon.** 5.8a'nın skorlarıyla yapılır, yeniden eğitim yok:
+    - Dalların logit'leri birleştirilmeden önce ayrı ayrı aynı ölçeğe getirilir (her dal için Platt ölçeklemesi; "zaman kalırsa" listesindeki 2. madde buraya alındı). Kare dalının logit aralığı yüz dalınınkinden çok geniş (7.2'deki pika videosu)
+    - Eşik kuralı aynı kalır (iki veri setinin dengeli hatasının ortalaması), ama GenVideo sahtelerinin skorları görülmüş val yerine 5.8a'nın görülmemiş skorlarından alınır. Yani eşik "görülmemiş bir üreticiyle karşılaşınca" durumuna göre seçilir
+    - EER'ı değiştirmez; eşikte yakalanan payı değiştirir. Bedeli büyük ihtimalle Celeb-DF'te biraz daha fazla yanlış alarm; ikisi de raporlanır. Süre 1–2 saat
+  - [ ] **5.8c CLIP ara katmanları.** Aynı ViT-B/16'nın birkaç ara bloğunun (ör. 4, 6, 8, 10 ve son blok) CLS çıktıları birlikte alınır; başlık bunların üstünde eğitilir (Koutlis ve Papadopoulos, 2024). Öznitelikler yeniden çıkarılır (temiz ve bozulmalı; önceki çıkarma ~36 dk sürmüştü). float16 ile 5 blok × 768 boyut × 16 kare × ~20.500 video ~2 GB. Ses tarafındaki orta katman bulgusuyla aynı fikir. Süre 3–4 saat. Beklenen: görülmemiş üretici ortalaması ~%9 → %5–7. Bence ilk denenecek model değişikliği bu
+  - [ ] **5.8d Zamansal başlık (eldeki özniteliklerle).** Videonun 16 kare özniteliğinden zaman bilgisi: ardışık karelerin farkları (birinci ve ikinci dereceden, Zheng vd., 2025) ya da 16 kare üstünde küçük bir dizi modeli (1B evrişim). Öznitelikler yeniden çıkarılmıyor. Süre ~3 saat. Beklenen: 0–3 puan, belirsiz. **Önce iki kontrol (biçim tuzağı):**
+    - GenVideo sahtelerinin çoğu 7–8 kare/sn ve 2–3,6 sn. 16 kare bu videoların tamamından alınıyor; kaynak kare sayısı 16'dan azsa aynı kare iki kez seçiliyor (`kareleri_oku` "ekrandaki kare"yi alıyor). Gerçekler ~29 kare/sn olduğu için onlarda bu olmaz. Aynı iki ardışık kare (fark sıfır) yalnızca sahtelerde olursa model "fark sıfırsa sahte" diye öğrenir; bu gerçek dünyada işe yaramaz. Şeritlerdeki tekrar eden kare sayısı sınıfa ve üreticiye göre sayılır; tekrarlar varsa fark hesaplanırken çıkarılır
+    - Karıştırma kontrolü: kareler rastgele sıraya sokulunca zamansal başlığın sonucu düşmüyorsa başlık zamanı kullanmıyor demektir
+  - [ ] **5.8e Daha fazla üretici.** GenVideo-100K'nın indirilmeyen üreticileri: VideoCrafter (15,4 GB), DynamiCrafter (16,6 GB), SD (16,1 GB); en sonda, gerekirse I2VGen-XL (3 parça, 64,8 GB). Her birinden 2.000 video, ötekilerle aynı kurallarla (`genvideo_ayikla.py`, aynı bölme oranları). Arşivler ayıklandıktan sonra silinebilir. Eğitim üreticisi 4'ten 7'ye çıkar
+    - Karşılaştırma adil olsun diye eski dört kat aynen kullanılır: yeni üreticiler her katta eğitimde, dışarıdaki üretici yine SVD, OpenSora, Latte ya da pika. Sistemin yeni hâli bu dört katta eskisiyle karşılaştırılır
+    - Dikkat: test üreticileriyle aynı temel modelden türeyen bir üretici eğitime girerse test "görülmemiş" olmaktan çıkar. ZeroScope, ModelScope'un metinden video modelinin ince ayarlı sürümü; I2VGen-XL de aynı ekipten (Alibaba). Bu yüzden I2VGen-XL en sona bırakıldı; eklenirse raporda yazılır. Öteki üreticilerin de aileleri eklemeden önce kontrol edilir
+    - En pahalısı (indirme ~48 GB, sonra kare çıkarma, CLIP, eğitim; 4–6 saat iş) ama gerçek dünya için en etkili olanı. İndirme uzun sürdüğü için 5.8a–5.8d yapılırken paralel başlatılır. Beklenen: ~%9 → %4–6
+  - [ ] **5.8f ViT-L/14** ("zaman kalırsa" listesinin 3. maddesi buraya alındı). 5.8c'nin ara katmanlarıyla birlikte denenebilir. 4 GB kartta yarım hassasiyetle, ~2–3 kat yavaş. Süre 3–5 saat
+  - [ ] Seçilen değişikliklerle son sistem yeniden kurulur: başlıklar, birleştirici, eşik (5.5c–5.5e'nin kurallarıyla), `tahmin_kontrol.py` ve demo
+- **Yapılmayacaklar ve nedenleri:**
+  - Kareleri küçültmeden, kendi çözünürlüğünde kırpmak: ince izleri korur, ama GenVideo'da gerçek ve sahte videoların çözünürlükleri hiç örtüşmüyor (`KARARLAR.md` 17, 24). Model çözünürlüğe özgü izleri öğrenir; val'de çok iyi, gerçek dünyada kötü görünür
+  - FFT özniteliklerini sisteme eklemek: GenVideo'daki %25'lik başarısının önemli bir kısmı çözünürlük farkından geliyor (`KARARLAR.md` 24); görülmemiş üreticiye katkısı beklenmiyor
+  - Daha fazla gerçek video (`Real_part_ab`, `Real_part_ac`): başka kaynaklardan gelen gerçeklerde yanlış alarmı etkiler, görülmemiş sahteleri yakalamayı değil. 10.000 gerçek video yeterli
+  - Kendi gerçek dünya kümemizi eğitimde kullanmak: test kümesi; eğitimde kullanılmıyor (`GERCEK_DUNYA_KUMESI.md`)
+- **Hepsi birlikte (iyimser tahmin):** görülmemiş üretici ortalaması ~%9 → %3–5; eşikte yakalanan pay belirgin biçimde yükselir. Bu sayı yine de yalnızca 2023–2024 üreticileri arasında; bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir (Faz 6)
+- **Zaman:** 5.8a–5.8d yaklaşık 1,5 gün; 5.8e indirmeyle 1–2 gün (indirme paralel). Gerçek dünya kümesinin toplanması bununla paralel sürer
+
 **Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
 
 ### Faz 6 — Analiz
@@ -1146,7 +1190,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 
 ### Zaman kalırsa: metrikleri yükseltmek için fikirler
 
-Zorunlu işler (gerçek dünya kümesi, Faz 6, rapor) bittikten sonra, zaman kalırsa. Sıra beklenen kazanca ve maliyete göre. Tahminler ölçüm değil; literatüre ve kendi deneylerimize dayanıyor, gerçek kazanç daha az çıkabilir ve iyileştirmelerin etkileri üst üste toplanmaz.
+Zorunlu işler (gerçek dünya kümesi, Faz 6, rapor) bittikten sonra, zaman kalırsa. GenVideo'yla ilgili maddeler (2, 3, 6) artık zaman kalırsa değil; 5.8'de, Faz 6'dan önce yapılacak. Sıra beklenen kazanca ve maliyete göre. Tahminler ölçüm değil; literatüre ve kendi deneylerimize dayanıyor, gerçek kazanç daha az çıkabilir ve iyileştirmelerin etkileri üst üste toplanmaz.
 
 **Kurallar:**
 - Video test kümeleri henüz kullanılmadı. Video tarafındaki her iyileştirme val'de seçilir ve testte bir kez ölçülür. Son ölçümden önce yapılırsa sonuç temiz kalır; sonra yapılırsa raporda "test sonuçları görüldükten sonra" diye belirtilir.
@@ -1158,11 +1202,11 @@ Zorunlu işler (gerçek dünya kümesi, Faz 6, rapor) bittikten sonra, zaman kal
 | Sıra | Ne | Neden | Süre | Beklenen kazanç (tahmin) |
 |---|---|---|---|---|
 | 1 | EfficientNet-B0'ın son sisteme üçüncü dal olarak eklenmesi (yüzü olan videolarda; birleştirici üç dalla val'de yeniden eğitilir, eşik yeniden seçilir) | 5.7'de Celeb-DF val EER'ı %2,25 (CLIP yüz dalı ~%22). Çekince: Celeb-DF test kümesi aynı veri setinden, orada da çok iyi görünecek; asıl soru gerçek dünyadaki yüz manipülasyonları. Yalnızca Celeb-DF ile eğitildiği için GenVideo'da şans düzeyinde; birleştiricinin bunu öğrenmesi gerekir | 3–4 saat (val ve test videolarının skorları, birleştirici, eşik, tahminci ve demo) | Celeb-DF val'de büyük (ör. %21 → %5–10); gerçek dünyada belirsiz |
-| 2 | Birleştirici kalibrasyonu: dalların logit'leri birleştirilmeden önce val'de ayrı ayrı aynı ölçeğe getirilir (ör. her dal için Platt ölçeklemesi), sonra eşik yeniden seçilir | Kare dalının logit'leri yüz dalınınkinden çok daha geniş aralıkta (±177'ye karşı ±70); kaçırılan Pika videosunda yüz dalı doğruyken kare dalı kararı ezdi (7.2) | 1–2 saat | Celeb-DF'te 1–2 puan; ucuz ve yöntem olarak doğru |
-| 3 | Daha büyük CLIP: ViT-L/14 (Ojha vd., 2023'ün kullandığı model); öznitelikler yeniden çıkarılır, başlıklar, birleştirici ve eşik yeniden seçilir | Büyük modelin temsili veri setleri arasında daha iyi genelleşiyor; 4 GB kartta yarım hassasiyetle çalışır (~2–3 kat yavaş) | 3–5 saat | Celeb-DF %15–18, görülmemiş üretici %5–7, gerçek dünya +0,03–0,05 AUC. En umut verici olanı |
+| 2 | **5.8b'ye alındı.** Birleştirici kalibrasyonu: dalların logit'leri birleştirilmeden önce val'de ayrı ayrı aynı ölçeğe getirilir (ör. her dal için Platt ölçeklemesi), sonra eşik yeniden seçilir | Kare dalının logit'leri yüz dalınınkinden çok daha geniş aralıkta (±177'ye karşı ±70); kaçırılan Pika videosunda yüz dalı doğruyken kare dalı kararı ezdi (7.2) | 1–2 saat | Celeb-DF'te 1–2 puan; ucuz ve yöntem olarak doğru |
+| 3 | **5.8f'ye alındı.** Daha büyük CLIP: ViT-L/14 (Ojha vd., 2023'ün kullandığı model); öznitelikler yeniden çıkarılır, başlıklar, birleştirici ve eşik yeniden seçilir | Büyük modelin temsili veri setleri arasında daha iyi genelleşiyor; 4 GB kartta yarım hassasiyetle çalışır (~2–3 kat yavaş) | 3–5 saat | Celeb-DF %15–18, görülmemiş üretici %5–7, gerçek dünya +0,03–0,05 AUC. En umut verici olanı |
 | 4 | 5.6: CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD; Yermakov vd., 2025) | Yüz değiştirmenin ince izleri dondurulmuş temsilde zayıf kalıyor; GenD veri setleri arasında büyük kazanç bildiriyor | yarım gün – 1 gün, büyük ihtimalle Colab | Celeb-DF %12–16 |
 | 5 | Videodan birden fazla pencere (ör. üç pencere, skorların ortalaması ya da en yükseği) | Karar şu an tek bir 2–4 saniyelik pencereye bağlı; uzun ve kısmen sahte videolarda önemli | 4–6 saat (şeritler yeniden çıkarılır) | 1–3 puan |
-| 6 | Daha fazla ve daha yeni üreticiyle eğitim (GenVideo'nun öteki üreticileri ya da daha yeni veri setleri) | Eğitim verisi 2023–2024 üreticilerinden; bugünkü Veo, Sora, Kling videoları çok daha gerçekçi. Hiçbir model görmediği üretici türünü güvenilir biçimde yakalayamaz | 1–2 gün (indirmeler çok büyük) | Görülmemiş üretici %3–5, gerçek dünya +0,05–0,10 AUC. Gerçek dünya için en etkili olanı, en pahalısı |
+| 6 | **5.8e'ye alındı.** Daha fazla ve daha yeni üreticiyle eğitim (GenVideo'nun öteki üreticileri ya da daha yeni veri setleri) | Eğitim verisi 2023–2024 üreticilerinden; bugünkü Veo, Sora, Kling videoları çok daha gerçekçi. Hiçbir model görmediği üretici türünü güvenilir biçimde yakalayamaz | 1–2 gün (indirmeler çok büyük) | Görülmemiş üretici %3–5, gerçek dünya +0,05–0,10 AUC. Gerçek dünya için en etkili olanı, en pahalısı |
 
 Hepsi birlikte (iyimser): Celeb-DF ~%10–14, görülmemiş üretici ~%3–5, gerçek dünya AUC ~0,80–0,85. Celeb-DF'i asıl model iyileştirmeleri (1, 3, 4), gerçek dünyayı asıl veri (6) iyileştirir.
 
@@ -1214,5 +1258,6 @@ Ses tarafı zaten literatüre yakın; kalan kazanç birkaç puan ve temiz ölç�
 - Tan ve Le, *EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks*, ICML 2019.
 - Kundu vd., *Towards a Universal Synthetic Video Detector: From Face or Background Manipulations to Fully AI-Generated Content* (UNITE), CVPR 2025.
 - Chen vd., *DeMamba: AI-Generated Video Detection on Million-Scale GenVideo Benchmark*, 2024.
+- Koutlis ve Papadopoulos, *Leveraging Representations from Intermediate Encoder-Blocks for Synthetic Image Detection* (RINE), ECCV 2024.
+- Zheng vd., *D3: Training-Free AI-Generated Video Detection Using Second-Order Features*, ICCV 2025.
 - Chandra vd., *Deepfake-Eval-2024: A Multi-Modal In-the-Wild Benchmark of Deepfakes Circulated in 2024*, 2025.
-- Tan ve Le, *EfficientNet: Rethinking Model Scaling for CNNs*, ICML 2019.

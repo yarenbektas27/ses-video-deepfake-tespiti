@@ -330,3 +330,26 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Eklemek birleştiriciyi ve eşiği yeniden seçmeyi, tahminciyi ve demoyu değiştirmeyi gerektiriyor (3–4 saat); zorunlu işlerden (gerçek dünya kümesi, Faz 6) sonra.
 - **Sınırlılık:** Seçim Celeb-DF val'de yapıldı (%2,25 biraz iyimser); Celeb-DF val küçük (144 gerçek). Aynı türdeki veri setleri arası genelleme ölçülmedi.
 
+
+## 31. GenVideo'da hedef: görülmemiş üreticiler
+
+- **Karar:** GenVideo tarafındaki iyileştirmeler val'deki (görülmüş üreticili) sonuçla değil, son sistemin bütün parçalarıyla yapılan "üretici dışarıda" ölçümüyle seçiliyor (PLAN.md 5.8). Sıra: başlangıç ölçümü, eşik ve kalibrasyon, CLIP ara katmanları, zamansal başlık, daha fazla üretici, ViT-L/14. Bu işler Faz 6'dan önce yapılıyor; artık "zaman kalırsa" değil.
+- **Bulgu (sorunun yeri):**
+  - Son sistem GenVideo val'de iyi (yüz dalı EER %0,64; sistemde yanlış alarm %0,9, yakalanan %96,9). 5.7'deki %46–50 yalnızca Celeb-DF ile eğitilen yüz modellerine ait.
+  - Ama val'deki üreticiler eğitimdekilerle aynı. Bir üretici dışarıda bırakılınca EER ortalama ~%9, Latte'de %19 (PLAN.md 5.4b). AUC yüksek kalıyor (0,89–0,998), eşikte yakalanan pay düşüyor (görülmemiş Latte'de 0,5'te %23–30).
+  - Gerçek dünyadaki üretilmiş videolar görülmemiş üreticilerden geliyor. Asıl iyileştirilmesi gereken sayı bu.
+- **Kök nedenler (tahmin, deneylerle sınanacak):** eğitimde yalnızca 4 üretici; dondurulmuş CLIP'in yalnızca son katmanı (anlamı kodluyor, düşük düzeyli izleri değil); kareler arası ilişkinin hiç kullanılmaması; eşiğin görülmüş üreticilere göre seçilmesi.
+- **Kurallar (ölçümden önce):**
+  - Birincil ölçüt: dört katın ortalama görülmemiş EER'ı. Değişiklik ancak bunu en az 1 puan düşürürse alınır.
+  - Koruma: Celeb-DF val dengeli hatası (çapraz doğrulama) 2 puandan, GenVideo görülmüş val dengeli hatası 1 puandan fazla kötüleşirse değişiklik alınmaz.
+  - Yeni üreticiler eklenince karşılaştırma eski dört katta yapılır (yeni üreticiler her katta eğitimde).
+  - SEINE ve ZeroScope Faz 6'ya kadar açılmaz.
+- **Gerekçe:**
+  - %1–2'lik val sonucu ezberin de payını taşıyor; onu iyileştirmeye çalışmak gerçek dünyaya bir şey katmaz.
+  - 5.4b eski kurguyla (yalnızca GenVideo, bozulmasız kare başlığı) yapıldı. Son sistemin görülmemiş üreticideki başarısı bilinmiyor; önce o ölçülmeli.
+- **Yapılmayanlar:** Kareleri kendi çözünürlüğünde kırpmak (çözünürlük sınıfla örtüşüyor, karar 17 ve 24), FFT özniteliklerini eklemek (GenVideo'daki başarısı büyük ölçüde çözünürlükten), daha fazla gerçek video (görülmemiş sahteleri yakalamayı değil, yanlış alarmı etkiler).
+- **Dikkat:**
+  - Zamansal başlıkta biçim tuzağı var: GenVideo sahtelerinin çoğu 7–8 kare/sn; kaynak kare 16'dan azsa şeritte aynı kare tekrar ediyor, gerçeklerde etmiyor. Tekrarlar sayılmadan zamansal başlık eğitilmez.
+  - Test üreticileriyle aynı temel modelden türeyen bir üretici eğitime girerse test görülmemiş olmaktan çıkar (ZeroScope ve I2VGen-XL aynı ekipten). Bu yüzden I2VGen-XL en sonda; eklenirse raporda yazılır.
+  - Val'de yapılan seçim sayısı artıyor; raporda belirtilecek.
+- **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir.
