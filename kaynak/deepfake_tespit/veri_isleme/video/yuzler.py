@@ -14,6 +14,7 @@ import av
 import cv2
 import numpy as np
 
+from deepfake_tespit.ayar import MODEL_KLASORU
 from deepfake_tespit.veri_isleme.video.kareler import (
     hedef_zamanlar,
     kareleri_oku,
@@ -21,6 +22,8 @@ from deepfake_tespit.veri_isleme.video.kareler import (
     videonun_penceresi,
 )
 
+# YuNet modelinin yerel yolu; yoksa video_veri.yaml'daki adresten indirilir (yuz_modelini_hazirla).
+YUZ_MODEL_YOLU = MODEL_KLASORU / "yuz" / "face_detection_yunet_2023mar.onnx"
 # YuNet'in yüz kutularının birbirinin içine geçtiği durumda eleme eşiği ve en fazla aday sayısı;
 # OpenCV örneklerindeki değerler.
 NMS_ESIGI = 0.3

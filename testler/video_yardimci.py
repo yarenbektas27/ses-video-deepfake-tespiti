@@ -34,3 +34,28 @@ def zamanli_video(yol, zamanlar_ms, genislik=64, yukseklik=48):
 # Karenin ortalama parlaklığından numarasını tahmin eder.
 def kare_numarasi(kare):
     return int(round(kare.mean() / PARLAKLIK_ADIMI))
+
+
+# YuNet'in arayüzünü taklit eden bulucu: setInputSize ile verilen boyuta göre, kendisine verilen
+# kutuları (tam boyutlu karede) ölçekleyip YuNet biçiminde (x, y, g, y, 10 nokta, güven) döndürür.
+class SahteBulucu:
+
+    # kutular: tam boyutlu karede (x, y, genişlik, yükseklik, güven) listesi; tam_genislik: karenin
+    # genişliği.
+    def __init__(self, kutular, tam_genislik):
+        self.kutular = kutular
+        self.tam_genislik = tam_genislik
+        self.girdi_genisligi = None
+
+    # Aranacak karenin boyutunu kaydeder.
+    def setInputSize(self, boyut):
+        self.girdi_genisligi = boyut[0]
+
+    # Kutuları aranan karenin ölçeğine çevirip döndürür; kutu yoksa (1, None).
+    def detect(self, kare):
+        if not self.kutular:
+            return 1, None
+        oran = self.girdi_genisligi / self.tam_genislik
+        satirlar = [[sol * oran, ust * oran, genislik * oran, yukseklik * oran] + [0.0] * 10
+                    + [guven] for sol, ust, genislik, yukseklik, guven in self.kutular]
+        return 1, np.array(satirlar, dtype=np.float32)

@@ -113,7 +113,7 @@ proje1_deepfake/
 │       │   ├── birlestirme.py    # kare skorları → video skoru, iki dal → son skor
 │       │   └── grafikler.py
 │       ├── tahmin/
-│       │   └── tahminci.py
+│       │   └── video_tahminci.py # tek bir videoyu son sistemle değerlendirir (demo)
 │       └── yardimci/
 │           ├── tohum.py          # seed sabitleme
 │           └── gunluk.py         # log
@@ -1073,7 +1073,14 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Ablasyonlar: yüz dalı / kare dalı / ikisi birlikte, SBI var/yok, bozulmalı veri var/yok, kare sayısı; ses için öznitelik tipi ve sessizlik
 
 ### Faz 7 — Demo ve rapor
-- Gradio arayüzü (`tahmin/tahminci.py` üzerinden): video yüklenir → son karar ve `P(sahte)`, iki dalın ayrı skorları, en şüpheli 3 kare ve ısı haritaları. Ses için aynı arayüzde ikinci sekme.
+- Gradio arayüzü: video yüklenir → son karar ve `P(sahte)`, iki dalın ayrı skorları, en şüpheli 3 kare ve ısı haritaları. Ses için aynı arayüzde ikinci sekme.
+
+**7.1 Video tahmincisi** — `tahmin/video_tahminci.py`, `araclar/tahmin_kontrol.py`
+- [x] Demo, test edilen sistemin aynısını çalıştırır; ön işleme yeniden yazılmadı. Şeritler eğitimdeki fonksiyonlarla çıkarılıp JPEG olarak kaydedilir ve geri okunur, tam karelerde köşe maskesi, CLIP, iki dalın başlıkları, medyan, birleştirici ve val'de seçilen eşik. Sistem ve eşik `video_esik.yaml`'dan okunur (`video_sistemi.sistem_oku`; son ölçüm script'i de aynı fonksiyonu kullanıyor)
+- [x] Videodan tek pencere (16 kare) alınır. Dosya kimliği verilmezse dosyanın içeriğinin özetinden türetilir; aynı video, adı ne olursa olsun, aynı pencereyi ve sonucu verir. İsteğe bağlı aralık. Kare çıkarmadaki kurallar (kısa kenar en az 128 piksel, en az 8 kare) aynen uygulanır
+- [x] Sonuç: kare başına iki dalın skorları, iki dalın video skorları, son skor, `P(sahte)`, eşik ve karar; modelin gördüğü kareler ve yüzler (en şüpheli kareler için)
+- [x] Testler: sahte kodlayıcı, oyuncak başlıklar ve sahte yüz bulucuyla (`test_video_tahminci.py`). Sahte veride (rastgele ağırlıklı küçük CLIP, aynı tohum) tahmincinin skorları kayıtlı skorlarla birebir aynı çıktı (8 video, aralıklı ikisi dahil)
+- [ ] `tahmin_kontrol.py`: val'den 100 video (her veri setinden sınıf başına 25) ham dosyalarından baştan değerlendirilip kayıtlı val skorlarıyla karşılaştırılır. Kabul: dal ve son skorlarda en büyük fark 0,05 logit'ten küçük, yüz bulunma ve karar uyuşmazlığı 0
 - Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
 
 ---

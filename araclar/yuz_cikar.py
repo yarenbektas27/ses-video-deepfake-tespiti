@@ -23,17 +23,19 @@ import pandas as pd
 from deepfake_tespit.ayar import (
     ARA_VERI_KLASORU,
     ISLENMIS_VERI_KLASORU,
-    MODEL_KLASORU,
     TOHUM,
     VERI_KOKU,
     ayar_yukle,
 )
 from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi, satir_araligi
-from deepfake_tespit.veri_isleme.video.yuzler import videonun_yuzlerini_isle, yuz_modelini_hazirla
+from deepfake_tespit.veri_isleme.video.yuzler import (
+    YUZ_MODEL_YOLU,
+    videonun_yuzlerini_isle,
+    yuz_modelini_hazirla,
+)
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 YUZ_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "yuzler"
-MODEL_YOLU = MODEL_KLASORU / "yuz" / "face_detection_yunet_2023mar.onnx"
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 # Gerçek dünya kümesi yalnızca --veri-seti ile ayrı işlenir (tablosu gercek_dunya_kontrol.py'den).
 GERCEK_DUNYA = "gercek_dunya"
@@ -70,7 +72,7 @@ def gorevleri_hazirla(tablo, kare_durumlari, kare_ayarlari, yuz_ayarlari):
             gorevler.append({"dosya_id": satir["dosya_id"], "yol": VERI_KOKU / satir["yol"],
                              "cikti": cikti, "sure_sn": satir["sure_sn"],
                              "kare_ayarlari": kare_ayarlari, "yuz_ayarlari": yuz_ayarlari,
-                             "model_yolu": MODEL_YOLU, "aralik": satir_araligi(satir)})
+                             "model_yolu": YUZ_MODEL_YOLU, "aralik": satir_araligi(satir)})
     return gorevler, hazir_sonuclar
 
 
@@ -111,7 +113,7 @@ def main():
     ayarlar = ayar_yukle("video_veri.yaml")
     yuz_ayarlari = ayarlar["yuzler"]
     is_sayisi = secenekler.is_sayisi or yuz_ayarlari["is_sayisi"]
-    yuz_modelini_hazirla(MODEL_YOLU, yuz_ayarlari["model_adresi"], yuz_ayarlari["model_sha256"])
+    yuz_modelini_hazirla(YUZ_MODEL_YOLU, yuz_ayarlari["model_adresi"], yuz_ayarlari["model_sha256"])
     kare_durumu_adi = durum_tablosu_adi("kare_bilgileri", secenekler.veri_seti)
     kare_durumlari = pd.read_csv(TABLO_KLASORU / kare_durumu_adi)
 

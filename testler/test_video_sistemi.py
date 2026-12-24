@@ -7,6 +7,7 @@ Kullanım (proje kökünden):
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -20,6 +21,7 @@ from deepfake_tespit.degerlendirme.birlestirme import (
 from deepfake_tespit.degerlendirme.video_sistemi import (
     birlestirici_skorlari,
     dal_skorlari,
+    sistem_oku,
     son_skorlar,
 )
 
@@ -96,3 +98,23 @@ def test_dal_skorlari_yuzu_olmayan_videoya_nan_verir(tmp_path):
     assert list(tablo["veri_seti"]) == ["vs"] * 3
     assert np.isnan(tablo.loc[1, "yuz"])
     np.testing.assert_allclose(tablo.loc[[0, 2], "yuz"], tablo.loc[[0, 2], "kare"])
+
+
+def test_sistem_kaydi_okunur_ayarla_uyusmazsa_durur(tmp_path):
+    birlestirme = {"yuz_basligi": "y", "kare_basligi": "k", "kare_yontemi": "medyan",
+                   "dal_yontemi": OGRENILEN, "en_yuksek_sayisi": 4}
+    yol = tmp_path / "video_esik.yaml"
+    with pytest.raises(FileNotFoundError):
+        sistem_oku(yol, birlestirme)
+    kayit = {"yuz_basligi": "y", "kare_basligi": "k", "kare_yontemi": "medyan",
+             "dal_yontemi": OGRENILEN, "esik": 0.684912, "skor_olcegi": "logit"}
+    yol.write_text(yaml.safe_dump(kayit), encoding="utf-8")
+    sistem = sistem_oku(yol, birlestirme)
+    assert sistem["en_yuksek_sayisi"] == 4
+    assert sistem["tanim"] == "y + k + medyan + " + OGRENILEN
+    assert sistem["ad"].endswith("eşik 0.684912")
+    with pytest.raises(ValueError, match="kare_basligi"):
+        sistem_oku(yol, {**birlestirme, "kare_basligi": "baska"})
+    yol.write_text(yaml.safe_dump({**kayit, "skor_olcegi": "olasilik"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="logit"):
+        sistem_oku(yol, birlestirme)

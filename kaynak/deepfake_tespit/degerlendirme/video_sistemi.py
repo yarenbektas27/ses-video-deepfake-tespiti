@@ -3,24 +3,65 @@ skorlarını tabloya koyar ve son skoru üretir (PLAN.md 5.5, 6).
 
 Bütün skorlar logit (PLAN.md 5.5e). Val'de birleştirme yöntemleri karşılaştırılırken
 (video_birlestir.py) ve test kümelerinde son ölçümde (video_test_degerlendir.py) aynı
-fonksiyonlar kullanılır; böylece iki yerde aynı sistem ölçülür.
+fonksiyonlar kullanılır; böylece iki yerde aynı sistem ölçülür. Val'de seçilen sistem ve eşik
+video_esik.yaml'dan okunur (sistem_oku); son ölçüm ve demo aynı kaydı kullanır.
 """
 
 import joblib
 import numpy as np
 import pandas as pd
+import yaml
 
-from deepfake_tespit.ayar import ETIKET_SAHTE, ISLENMIS_VERI_KLASORU, MODEL_KLASORU
+from deepfake_tespit.ayar import ETIKET_SAHTE, ISLENMIS_VERI_KLASORU, MODEL_KLASORU, ayar_yukle
 from deepfake_tespit.degerlendirme.birlestirme import (
     OGRENILEN,
     dallari_birlestir,
     ogrenilen_oznitelikler,
     video_skoru,
 )
+from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla, karelere_ac
 from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
 
 CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
+ESIK_YOLU = METRIK_KLASORU / "video_esik.yaml"
+SKOR_OLCEGI = "logit"
+# Sistemi tanımlayan ayarlar: video_esik.yaml ve video_clip.yaml'da aynı olmalı.
+SISTEM_ANAHTARLARI = ["yuz_basligi", "kare_basligi", "kare_yontemi", "dal_yontemi"]
+
+
+# Val'de seçilmiş sistemi ve eşiği okur (video_esik_sec.py'nin kaydı). Ayar dosyasındaki sistem
+# eşiğin seçildiği sistemden farklıysa durur: eşik o sistem için seçilmemiştir. birlestirme
+# verilmezse video_clip.yaml'ın birlestirme bölümü okunur. Sözlüğe en_yuksek_sayisi, tanim
+# (sistemin adı) ve ad (adı ve eşiği; kayıtlı skorların hangi sistemden geldiğini tanımak için)
+# eklenir.
+def sistem_oku(yol=ESIK_YOLU, birlestirme=None):
+    if not yol.exists():
+        raise FileNotFoundError(str(yol) + " yok; önce araclar/video_esik_sec.py çalıştırılmalı.")
+    with open(yol, encoding="utf-8") as dosya:
+        sistem = yaml.safe_load(dosya)
+    if sistem.get("skor_olcegi") != SKOR_OLCEGI:
+        raise ValueError(str(yol) + " logit eşiğiyle yazılmamış; video_esik_sec.py yeniden "
+                         "çalıştırılmalı.")
+    if birlestirme is None:
+        birlestirme = ayar_yukle("video_clip.yaml")["birlestirme"]
+    farkli = [anahtar for anahtar in SISTEM_ANAHTARLARI
+              if birlestirme[anahtar] != sistem[anahtar]]
+    if farkli:
+        raise ValueError("video_clip.yaml'daki sistem eşiğin seçildiği sistemden farklı ("
+                         + ", ".join(farkli) + "); önce video_birlestir.py ve "
+                         "video_esik_sec.py yeniden çalıştırılmalı.")
+    sistem["en_yuksek_sayisi"] = birlestirme["en_yuksek_sayisi"]
+    sistem["tanim"] = " + ".join(str(sistem[anahtar]) for anahtar in SISTEM_ANAHTARLARI)
+    sistem["ad"] = sistem["tanim"] + " | eşik " + str(round(sistem["esik"], 6))
+    return sistem
+
+
+# Sistemin birleştirici modelini yükler; öğrenilen birleştirme yoksa None.
+def birlestirici_yukle(sistem):
+    if not sistem.get("birlestirici"):
+        return None
+    return joblib.load(MODEL_KLASORU / sistem["birlestirici"])
 
 
 # Kaydedilmiş bir CLIP başlığını adıyla yükler (modeller/video_clip_<ad>.joblib).

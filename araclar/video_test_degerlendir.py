@@ -36,10 +36,8 @@ Kullanım (proje kökünden):
 
 import argparse
 
-import joblib
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.metrics import roc_auc_score
 
 from deepfake_tespit.ayar import (
@@ -47,8 +45,6 @@ from deepfake_tespit.ayar import (
     BOLUM_KLASORU,
     ETIKET_GERCEK,
     ETIKET_SAHTE,
-    MODEL_KLASORU,
-    ayar_yukle,
 )
 from deepfake_tespit.degerlendirme.esik import hata_oranlari
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
@@ -56,7 +52,9 @@ from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, grup_metrikleri
 from deepfake_tespit.degerlendirme.video_sistemi import (
     CLIP_KLASORU,
     baslik_yukle,
+    birlestirici_yukle,
     dal_skorlari,
+    sistem_oku,
     son_skorlar,
 )
 from deepfake_tespit.veri_isleme.video.gercek_dunya import (
@@ -68,9 +66,6 @@ from deepfake_tespit.veri_isleme.video.gercek_dunya import (
 
 VERI_SETLERI = ["celebdf_v2", "genvideo", VERI_SETI]
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
-SKOR_OLCEGI = "logit"
-# Sistemi tanımlayan ayarlar: video_esik.yaml ve video_clip.yaml'da aynı olmalı.
-SISTEM_ANAHTARLARI = ["yuz_basligi", "kare_basligi", "kare_yontemi", "dal_yontemi"]
 # Her veri setinde ayrı ayrı bakılan alt gruplar.
 GRUP_OZELLIKLERI = {
     "celebdf_v2": ["alt_kume", "yuz_var"],
@@ -97,31 +92,6 @@ def secenekleri_oku():
     return ayristirici.parse_args()
 
 
-# Val'de seçilmiş sistemi ve eşiği okur. Ayar dosyasındaki sistem eşiğin seçildiği sistemden
-# farklıysa durur: eşik o sistem için seçilmemiştir.
-def sistemi_oku():
-    yol = METRIK_KLASORU / "video_esik.yaml"
-    if not yol.exists():
-        raise FileNotFoundError(str(yol) + " yok; önce araclar/video_esik_sec.py çalıştırılmalı.")
-    with open(yol, encoding="utf-8") as dosya:
-        sistem = yaml.safe_load(dosya)
-    if sistem.get("skor_olcegi") != SKOR_OLCEGI:
-        raise ValueError(str(yol) + " logit eşiğiyle yazılmamış; video_esik_sec.py yeniden "
-                         "çalıştırılmalı.")
-    birlestirme = ayar_yukle("video_clip.yaml")["birlestirme"]
-    farkli = [anahtar for anahtar in SISTEM_ANAHTARLARI
-              if birlestirme[anahtar] != sistem[anahtar]]
-    if farkli:
-        raise ValueError("video_clip.yaml'daki sistem eşiğin seçildiği sistemden farklı ("
-                         + ", ".join(farkli) + "); önce video_birlestir.py ve "
-                         "video_esik_sec.py yeniden çalıştırılmalı.")
-    sistem["en_yuksek_sayisi"] = birlestirme["en_yuksek_sayisi"]
-    # Kayıtlı skorların hangi sistemden ve hangi eşikle geldiğini tanımak için.
-    sistem["tanim"] = " + ".join(str(sistem[anahtar]) for anahtar in SISTEM_ANAHTARLARI)
-    sistem["ad"] = sistem["tanim"] + " | eşik " + str(round(sistem["esik"], 6))
-    return sistem
-
-
 # Veri setinin bölümündeki video sayısını döndürür (şeridi çıkarılamayan videolar dahil).
 def tablodaki_video_sayisi(veri_seti, bolum):
     if veri_seti == VERI_SETI:
@@ -132,9 +102,7 @@ def tablodaki_video_sayisi(veri_seti, bolum):
 
 # Bir veri setinin videolarını sistemden geçirir: iki dalın skoru ve son skor (logit).
 def skorlari_hesapla(sistem, veri_seti, bolum):
-    birlestirici = None
-    if sistem["birlestirici"]:
-        birlestirici = joblib.load(MODEL_KLASORU / sistem["birlestirici"])
+    birlestirici = birlestirici_yukle(sistem)
     tablo = dal_skorlari(baslik_yukle(sistem["yuz_basligi"]), baslik_yukle(sistem["kare_basligi"]),
                          [veri_seti], bolum, sistem["kare_yontemi"], sistem["en_yuksek_sayisi"])
     tablo["skor"] = son_skorlar(tablo, sistem["dal_yontemi"], birlestirici)
@@ -265,7 +233,7 @@ def yuzde_yazdir(tablo, oranlar):
 # Skorları alır, raporları hesaplayıp kaydeder ve yazdırır.
 def main():
     secenekler = secenekleri_oku()
-    sistem = sistemi_oku()
+    sistem = sistem_oku()
     veri_setleri = list(secenekler.veri_setleri)
     if secenekler.deneme and VERI_SETI in veri_setleri:
         veri_setleri.remove(VERI_SETI)
