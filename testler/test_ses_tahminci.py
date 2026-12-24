@@ -82,3 +82,14 @@ def test_videonun_sesi_cikarilir_sessiz_videoda_none(tmp_path, minik_xlsr_klasor
     model = tahminci(minik_xlsr_klasoru)
     assert model.videoyu_degerlendir(sessiz) is None
     assert model.videoyu_degerlendir(tmp_path / "v.mkv")["pencere_baslangiclari"] == [0.0]
+
+
+def test_dosya_bicimine_gore_okunur(tmp_path, minik_xlsr_klasoru):
+    model = tahminci(minik_xlsr_klasoru)
+    wav = ornek_ses(tmp_path / "s.wav", 2.0)
+    assert model.dosyayi_degerlendir(wav)["olasilik"] == model.tahmin_et(wav)["olasilik"]
+    mkv = sesli_video(tmp_path / "v.mkv", 1.5)
+    assert (model.dosyayi_degerlendir(mkv)["olasilik"]
+            == model.videoyu_degerlendir(mkv)["olasilik"])
+    sessiz = zamanli_video(tmp_path / "s.mp4", list(range(0, 1000, 40)))
+    assert model.dosyayi_degerlendir(sessiz) is None

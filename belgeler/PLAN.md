@@ -54,7 +54,9 @@ proje1_deepfake/
 │   ├── video_oznitelik_cikar.py  # CLIP ve FFT öznitelikleri
 │   ├── egit.py
 │   ├── degerlendir.py
-│   └── tahmin_et.py
+│   ├── demo.py                   # Gradio demosu (video ve ses)
+│   ├── tahmin_kontrol.py         # demo = ölçülen video sistemi mi (val'de)
+│   └── ses_tahmin_kontrol.py     # demo = ölçülen ses sistemi mi (geliştirme yarısında)
 │
 ├── veri/                         # git'e girmez (bolumler/ hariç)
 │   ├── ham/                      # indirilen orijinal veri, dokunulmaz
@@ -115,7 +117,8 @@ proje1_deepfake/
 │       │   └── grafikler.py
 │       ├── tahmin/
 │       │   ├── video_tahminci.py # tek bir videoyu son sistemle değerlendirir (demo)
-│       │   └── ses_tahminci.py   # tek bir ses kaydını (ya da videonun sesini) değerlendirir
+│       │   ├── ses_tahminci.py   # tek bir ses kaydını (ya da videonun sesini) değerlendirir
+│       │   └── sunum.py          # demoda gösterilen metinler, galeriler, tablolar
 │       └── yardimci/
 │           ├── tohum.py          # seed sabitleme
 │           └── gunluk.py         # log
@@ -1103,7 +1106,18 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Videonun sesi PyAV ile 16 kHz tek kanala çevrilip aynı yoldan değerlendirilir (`videonun_sesini_cikar`); ses akışı yoksa sonuç yok
 - [x] Kayıtlı temsillerden skor hesaplama `degerlendir.py`'den ortak modüle taşındı (`ssl_oznitelik.parca_skorlari`); son ölçüm script'i de onu kullanıyor. Pencere başlangıçları `on_isleme.pencere_baslangiclari`'na ayrıldı (`pencerelere_bol` aynı sonucu veriyor)
 - [x] Testler: küçük rastgele XLS-R ve oyuncak sınıflandırıcıyla adımların ölçümdekiyle aynı olduğu, kısa kayıt, videodan ses çıkarma, sessiz video (`test_ses_tahminci.py`)
-- [ ] `ses_tahmin_kontrol.py`: In-the-Wild geliştirme yarısından 40 kayıt (sınıf başına 20) ses dosyalarından baştan değerlendirilip kayıtlı temsillerden hesaplanan olasılıkla karşılaştırılır. Kabul: olasılıkta en büyük fark 0,01'den küçük, karar uyuşmazlığı 0 (geliştirme temsilleri Colab'de L4'te çıkarıldı; küçük yuvarlama farkları beklenir)
+- [x] `ses_tahmin_kontrol.py`: In-the-Wild geliştirme yarısından 40 kayıt (sınıf başına 20) ses dosyalarından baştan değerlendirilip kayıtlı temsillerden hesaplanan olasılıkla karşılaştırılır. Kabul: olasılıkta en büyük fark 0,01'den küçük, karar uyuşmazlığı 0 (geliştirme temsilleri Colab'de L4'te çıkarıldı; küçük yuvarlama farkları beklenir)
+  - Sonuç (24 Aralık, RTX 3050): **uyumlu**. En büyük fark 0,0006, ortanca 0,0001; karar uyuşmazlığı 0; kayıt başına 0,1 sn (ortalama 2,3 pencere). `degerlendir.py --deneme --modeller xlsr_orta_svm` taşınan fonksiyonla aynı sonucu verdi (dev EER %0,37)
+
+**7.4 Gradio arayüzü** — `araclar/demo.py`, `tahmin/sunum.py`, `ayarlar/demo.yaml`
+- [x] Video sekmesi: karar ve sahte olasılığı (eşiğe 10 puandan yakınsa "güvenilmemeli" notu), değerlendirilen pencere, iki dalın skorları ve yüz bulunan kare sayısı, videonun biçimi; en şüpheli 3 tam kare ve 3 yüz ısı haritalarıyla. İsteğe bağlı aralık (gerçek dünya tablosundaki biçim: `12-20` ya da `0:12-0:20`). Videoda ses varsa ses sistemiyle ayrıca değerlendirilir
+- [x] Ses sekmesi: karar ve olasılık, en şüpheli pencere, pencere tablosu
+- [x] Dosyalar oynatıcı yerine dosya kutusuyla yükleniyor. İlk sürümde Gradio'nun video bileşeni Celeb-DF videosunda "video not playable" ve hata verdi: bileşen videoyu tarayıcıda oynatmaya, olmazsa ffmpeg ile dönüştürmeye çalışıyor (VS Code'un tarayıcısı H.264 oynatmıyor, ffmpeg kurulu değil). Sistem videoyu PyAV ile kendisi okuduğu için oynatıcıya gerek yok. Sesler de aynı nedenle dosya kutusuyla: WAV ve FLAC ölçümdeki gibi librosa ile, öteki biçimler (telefonun m4a'sı, mp3) PyAV ile 16 kHz WAV'a çevrilerek okunuyor (yeniden örnekleme farklı kütüphaneyle; sonuç ölçülen hesaptan çok az farklı olabilir)
+- [x] Her sonucun altında sınırlılık notu (analiz aracı, kanıt değil). Arayüz yalnızca bu bilgisayarda açılıyor (127.0.0.1); Gradio'nun kullanım istatistiği kapalı (sahte veride denenirken dışarıya bağlantı denediği görüldü, kapatılınca denemedi)
+- [x] Gösterilen metin ve görseller `sunum.py`'de, arayüzden bağımsız test ediliyor (`test_sunum.py`). Sahte veride uçtan uca denendi: video ve ses işlevleri, hatalı aralık, sunucunun açılması
+- [x] Galeriler: her kare yanında ısı haritasıyla, üç çift tek satırda, görseller kesilmeden; açıklamalar kısa (kare, saniye, skor). Sahte veride tarayıcıda ekran görüntüsüyle kontrol edildi
+- [ ] Yerelde elle deneme: val'den birkaç video, gerçek dünya kümesinden olmayan bir video ve bir ses kaydı. Gerçek dünya kümesinin videoları demoda **açılmaz**: küme kapatılmadan model bu videolara bakmamalı
+  - 24 Aralık: val'den 3 video, üçü de doğru. Celeb-DF sahte (id37_id17_0009) %97,8 sahte; Celeb-DF gerçek (id56_0007) %28,6, gerçek (tam kare dalı +3,4 ile hafifçe sahte yönünde, yüz dalı −2,9 ile gerçek yönünde; birleşik karar gerçek); GenVideo SVD (SVD_9688) %99,1 sahte
 - Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
 
 ---

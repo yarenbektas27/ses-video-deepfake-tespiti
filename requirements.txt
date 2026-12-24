@@ -34,6 +34,9 @@ joblib==1.6.0
 # Görselleştirme için gerekli kütüphaneler:
 matplotlib==3.11.2
 
+# Demo arayüzü için gerekli kütüphaneler:
+gradio==6.34.0
+
 # Testler için gerekli kütüphaneler:
 pytest==9.2.0
 

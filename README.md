@@ -174,6 +174,16 @@ python araclar/video_esik_sec.py                # chooses the decision threshold
 python araclar/video_test_degerlendir.py --deneme   # dry run of the final measurement on val
 ```
 
+Demo (opens in the browser at http://127.0.0.1:7860, only on this computer):
+
+```
+python araclar/demo.py                  # video tab (with heatmaps) and audio tab
+python araclar/demo.py --ses-yok        # video tab only; XLS-R is not loaded
+python araclar/tahmin_kontrol.py        # checks that the demo matches the measured video system
+python araclar/ses_tahmin_kontrol.py    # same for the audio system
+python araclar/isi_haritasi_ornekleri.py  # heatmap examples from val
+```
+
 Real-world test set (collection guide: [`belgeler/GERCEK_DUNYA_KUMESI.md`](belgeler/GERCEK_DUNYA_KUMESI.md)):
 
 ```
@@ -196,7 +206,7 @@ python araclar/video_test_degerlendir.py        # final measurement on the test 
 | 4 | Video data pipeline | Done except our own real-world test set |
 | 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept. Optional: partial fine-tuning, EfficientNet comparison |
 | 6 | Analysis | Video test evaluation script ready and tested on fake data; not run on the test sets yet |
-| 7 | Demo and report | — |
+| 7 | Demo and report | Demo ready (video and audio, heatmaps; checked against the measured systems). Report: — |
 
 ## Documents (in Turkish)
 

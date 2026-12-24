@@ -10,7 +10,11 @@ Pencerelerin tek tek skorları da hesaplanır, ama yalnızca gösterim içindir 
 şüpheli). Pencere başlangıçları sessizlik kırpıldıktan sonraki sinyale göredir.
 
 Videonun sesi PyAV ile çıkarılıp (16 kHz, tek kanal) aynı yoldan değerlendirilebilir
-(videonun_sesini_cikar). Bu bir analiz aracıdır; verdiği sayılar test sonuçlarının yerine geçmez.
+(videonun_sesini_cikar). Ölçümdeki ses dosyaları WAV (In-the-Wild) ve FLAC (ASVspoof) idi ve
+librosa ile okunuyordu; bu biçimler aynı yoldan okunur. Öteki biçimler (telefon kayıtlarının m4a'sı,
+mp3 vb.) önce PyAV ile 16 kHz WAV'a çevrilir; ffmpeg kurulu olmasa da çalışır, yeniden örnekleme
+farklı bir kütüphaneyle yapıldığı için sonuç ölçülen hesaptan çok az farklı olabilir. Bu bir analiz
+aracıdır; verdiği sayılar test sonuçlarının yerine geçmez.
 """
 
 import tempfile
@@ -38,6 +42,8 @@ GRUP = "orta"
 ESIK = 0.5
 KARAR_SAHTE = "sahte"
 KARAR_GERCEK = "gerçek"
+# Ölçümdeki gibi doğrudan librosa ile okunan biçimler
+DOGRUDAN_BICIMLER = (".wav", ".flac")
 
 
 # Videonun ses akışını tek kanallı, ornekleme_hizi'nda bir WAV dosyasına yazar. Videoda ses yoksa
@@ -89,8 +95,8 @@ class SesTahminci:
                    temsil_ayarlari["batch"])
 
     # Bir ses dosyasını değerlendirir. Sonuç sözlüğü: süre (sessizlik kırpıldıktan sonra, sn),
-    # pencere başlangıçları (sn), pencere olasılıkları (yalnızca gösterim için), sahte olasılığı,
-    # eşik ve karar.
+    # pencere süresi ve başlangıçları (sn), pencere olasılıkları (yalnızca gösterim için), sahte
+    # olasılığı, eşik ve karar.
     def tahmin_et(self, yol):
         ayarlar = self.on_isleme_ayarlari
         ornekleme_hizi = ayarlar["ornekleme_hizi"]
@@ -109,12 +115,21 @@ class SesTahminci:
         pencere_olasiliklari = skor_hesapla(self.model, temsiller[:, 0].astype(np.float32))
         baslangiclar = pencere_baslangiclari(len(sinyal), pencere_uzunlugu, adim_uzunlugu)
         return {"sure_sn": len(sinyal) / ornekleme_hizi,
+                "pencere_suresi_sn": ayarlar["kesit_suresi"],
                 "pencere_baslangiclari": [baslangic / ornekleme_hizi for baslangic in baslangiclar],
                 "pencere_olasiliklari": np.asarray(pencere_olasiliklari, dtype=np.float64),
                 "olasilik": olasilik, "esik": self.esik,
                 "karar": KARAR_SAHTE if olasilik > self.esik else KARAR_GERCEK}
 
-    # Videonun sesini çıkarıp değerlendirir; videoda ses yoksa None döndürür.
+    # Bir ses dosyasını biçimine göre değerlendirir: WAV ve FLAC doğrudan, ötekiler PyAV ile WAV'a
+    # çevrilerek. Dosyada ses yoksa None döndürür.
+    def dosyayi_degerlendir(self, yol):
+        if Path(yol).suffix.lower() in DOGRUDAN_BICIMLER:
+            return self.tahmin_et(yol)
+        return self.videoyu_degerlendir(yol)
+
+    # Videonun (ya da başka bir kapsayıcıdaki) sesini çıkarıp değerlendirir; ses yoksa None
+    # döndürür.
     def videoyu_degerlendir(self, video_yolu):
         with tempfile.TemporaryDirectory() as klasor:
             ses_yolu = Path(klasor) / "ses.wav"
