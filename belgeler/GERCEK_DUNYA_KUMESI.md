@@ -11,8 +11,8 @@ Bu küme, video modellerinin internette dolaşan videolarda nasıl çalıştığ
   - **Tamamen üretilmiş:** metinden ya da fotoğraftan yapay zekâyla üretilmiş videolar (Sora, Veo, Kling, Runway, Pika, Hailuo vb.).
   - **Yüz manipülasyonu:** yüz değiştirme ya da dudak senkronu (ör. bir siyasetçiye ya da ünlüye söylemediği bir şeyi söyletmek).
 - **Gerçeklerin seçimi:** Sahtelerle **aynı tür içerikten** seçilir. Sahtelerde konuşan bir insan varsa gerçeklerde de konuşan insanlar olsun; sahtelerde doğa ya da hayvan varsa gerçeklerde de. Böylece model içerikten (ör. "çizgi film = sahte") değil sahtelikten ölçülür (`04_video_kesif.ipynb`). Gerçekler de sahteler gibi sosyal medyadan alınır; ikisi de aynı platform sıkıştırmasından geçmiş olur.
-- **Platform ve kodek dengesi:** İki sınıf da birden fazla platformdan toplanır. Platformlar videoları farklı kodeklerle veriyor (TikTok çoğunlukla H.265, YouTube çoğunlukla H.264, üreticilerin sayfaları çoğunlukla WebM/VP9). Sahteler bir platformdan, gerçekler başka bir platformdan gelirse kodek sınıfla örtüşür ve model sahteliği değil kodeği ölçebilir; GenVideo'daki biçim tuzağının aynısı (`KARARLAR.md` 17). `araclar/gercek_dunya_kontrol.py` platform ve kodek dağılımını sınıflara göre gösterir.
-- **Süre:** 3 saniye ile birkaç dakika arası. Model videodan 2–4 saniyelik bir pencere alıyor; çok uzun videolar sorun değil, ama sahte kısmı videonun yalnızca bir anıysa o kısım ayrıca kesilip kaydedilir.
+- **Platform ve kodek dengesi:** İki sınıf da birden fazla platformdan toplanır. Platformlar videoları farklı kodeklerle ve farklı sıkıştırmayla veriyor (üreticilerin sayfaları çoğunlukla WebM/VP9; TikTok'un indirme düğmesiyle alınan videolar H.264 çıktı; YouTube'un mp4 sürümleri de çoğunlukla H.264). Kodek aynı olsa bile platformun sıkıştırması ve filigranı videoda iz bırakır. Sahteler bir platformdan, gerçekler başka bir platformdan gelirse kodek sınıfla örtüşür ve model sahteliği değil kodeği ölçebilir; GenVideo'daki biçim tuzağının aynısı (`KARARLAR.md` 17). `araclar/gercek_dunya_kontrol.py` platform ve kodek dağılımını sınıflara göre gösterir.
+- **Süre:** 3 saniye ile birkaç dakika arası. Model videodan 2–4 saniyelik bir pencere alıyor; çok uzun videolar sorun değil. Sahte kısım videonun yalnızca bir anıysa video kesilmez; o kısmın saniyeleri `aralik` sütununa yazılır (5. bölüm, Tablo).
 
 ## 2. Nereden bulunur
 
@@ -59,10 +59,16 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
    ```
    yt-dlp -f "b[ext=mp4]/b" -o "veri/ham/gercek_dunya/gd_001.%(ext)s" "ADRES"
    ```
+   **TikTok'ta** videonun üstüne sağ tıklanıp **"Video indir"** de seçilebilir. Dosya İndirilenler'e `Download.mp4` adıyla iner; bir sonraki indirmeden önce taşınır:
+   ```
+   Move-Item "$HOME\Downloads\Download.mp4" "veri\ham\gercek_dunya\gd_006.mp4"
+   ```
+   Bu yolla inen dosyada TikTok logosu ve hesap adı bulunur ve video boyunca yer değiştirir; yt-dlp ise bazen filigransız sürümü indirir. `filigran` sütununa sayfada görülen değil, **indirilen dosyada** görülen yazılır. Telifli müzik kullanılan videolar sessiz inebilir; video sistemi sesi kullanmadığı için sorun değil, `not` sütununa "ses yok" yazılır.
+
    Reddit'te görüntü ve ses ayrı tutulduğu için `-f "b/bv"` kullanılır; video sessiz inerse `not` sütununa "ses yok" yazılır. "Sign in" ya da "login required" hatasında `--cookies-from-browser chrome` eklenebilir; çalışmazsa o video atlanır. Bir site birden hata vermeye başlarsa `pip install -U yt-dlp`.
 3. **Üreticilerin sayfaları:** videonun tam üstüne sağ tıklanıp **"Videoyu farklı kaydet"** seçilir. "Farklı kaydet" ya da Ctrl + S sayfanın kendisini kaydeder (HTML dosyası ve bir `_files` klasörü); bu durumda ikisi de silinir. Seçenek çıkmıyorsa video üreticinin YouTube ya da TikTok hesabından yt-dlp ile alınır.
 4. **Uzantı dosyanın gerçek biçimine uymalı.** Üreticilerin sayfaları videoları çoğunlukla WebM olarak veriyor; kaydetme penceresindeki "Kayıt türü"ne bakılır. Emin olunamazsa `araclar/gercek_dunya_kontrol.py` dosyanın ilk baytlarına bakıp yanlış uzantıyı ya da kaydedilmiş sayfayı bildirir. Uzantı `Rename-Item` ile düzeltilir.
-5. Video yalnızca bir anında sahteyse bütün video indirilir; sahte kısmın saniyeleri `not` sütununa yazılır (ör. `0:12–0:20 arası sahte`), kesme sonra bir script'le yapılır.
+5. Video yalnızca bir anında sahteyse bütün video indirilir; sahte kısmın saniyeleri `aralik` sütununa yazılır (ör. `0:12-0:20`). Video kesilmez; model kareleri yalnızca bu aralıktan alır.
 
 ### Tablo
 
