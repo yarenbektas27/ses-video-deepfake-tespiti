@@ -35,14 +35,11 @@ import argparse
 import time
 
 import numpy as np
-import pandas as pd
 import torch
 import yaml
 from torch.utils.data import DataLoader
 
 from deepfake_tespit.ayar import (
-    ARA_VERI_KLASORU,
-    BOLUM_KLASORU,
     ETIKET_GERCEK,
     ETIKET_SAHTE,
     ISLENMIS_VERI_KLASORU,
@@ -55,20 +52,17 @@ from deepfake_tespit.veri_isleme.video.bozulmalar import (
     bozulma_ureteci,
 )
 from deepfake_tespit.veri_isleme.video.gercek_dunya import VERI_SETI, kapanisi_sart_kos
-from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi
 from deepfake_tespit.veri_isleme.video.sbi import sbi_parametreleri, sbi_ureteci
+from deepfake_tespit.veri_isleme.video.serit_tablosu import (
+    SERIT_KLASORLERI,
+    serit_yollari,
+    seritli_videolar,
+)
 from deepfake_tespit.veri_isleme.video.veri_kumesi import SeritVeriKumesi
 
-TABLO_KLASORU = ARA_VERI_KLASORU / "video"
-SERIT_KLASORLERI = {"kare": ISLENMIS_VERI_KLASORU / "video" / "kareler",
-                    "yuz": ISLENMIS_VERI_KLASORU / "video" / "yuzler"}
-# Her kaynağın durum tablosunun adı: kare_bilgileri.csv ve yuz_bilgileri.csv; ayrı işlenen veri
-# setinde kare_bilgileri_<veri seti>.csv (kareler.durum_tablosu_adi).
-DURUM_TABLOLARI = {"kare": "kare_bilgileri", "yuz": "yuz_bilgileri"}
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 EGITIM_BOLUMLERI = ["train", "val"]
 TEST_BOLUMLERI = ["test"]
-ANAHTAR = ["dosya_id", "veri_seti"]
 BILGI_SUTUNLARI = ["dosya_id", "etiket", "alt_kume", "uretici", "cozunurluk"]
 # İlerlemenin kaç batch'te bir yazılacağı
 ILERLEME_ARALIGI = 200
@@ -94,30 +88,6 @@ def secenekleri_oku():
                              help="Yalnızca bu veri seti. gercek_dunya yalnızca --test-kumeleri "
                                   "ile ve küme kapatıldıktan sonra.")
     return ayristirici.parse_args()
-
-
-# Video tablolarını, bölme listesini ve kaynağın durum tablosunu birleştirir; yalnızca şeridi
-# olan videoları döndürür. Gerçek dünya kümesinin bölme listesi yok, bütün videoları test.
-def videolari_oku(kaynak, veri_seti=None):
-    if veri_seti == VERI_SETI:
-        videolar = pd.read_csv(TABLO_KLASORU / (VERI_SETI + "_tablo.csv"))
-        durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak], VERI_SETI)
-        durumlar = pd.read_csv(TABLO_KLASORU / durum_adi)[ANAHTAR + ["durum"]]
-        videolar = videolar.merge(durumlar, on=ANAHTAR)
-        videolar["cozunurluk"] = (videolar["genislik"].astype(str) + "x"
-                                  + videolar["yukseklik"].astype(str))
-        return videolar[videolar["durum"] == "tamam"]
-    tablolar = pd.concat([pd.read_csv(TABLO_KLASORU / "celebdf_v2_tablo.csv"),
-                          pd.read_csv(TABLO_KLASORU / "genvideo_tablo.csv")], ignore_index=True)
-    # Tablodaki "bolum" resmi bölüm (train havuzu ya da test); asıl bölüm bölme listesinde.
-    tablolar = tablolar.drop(columns="bolum")
-    bolumler = pd.read_csv(BOLUM_KLASORU / "video_bolumleri.csv")[ANAHTAR + ["bolum"]]
-    durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak])
-    durumlar = pd.read_csv(TABLO_KLASORU / durum_adi)[ANAHTAR + ["durum"]]
-    videolar = tablolar.merge(bolumler, on=ANAHTAR).merge(durumlar, on=ANAHTAR)
-    videolar["cozunurluk"] = (videolar["genislik"].astype(str) + "x"
-                              + videolar["yukseklik"].astype(str))
-    return videolar[videolar["durum"] == "tamam"]
 
 
 # Klasördeki öznitelikler başka ayarlarla çıkarılmışsa durur; ilk çalıştırmada ayarları yazar.
@@ -183,7 +153,7 @@ def sbi_kopyalarini_cikar(secenekler, clip_ayarlari, ayarlar, modeller):
                                      "boyut": ayarlar["boyut"]})
     ayarlari_denetle(cikti_klasoru, {"sbi": sbi_ayarlari, "bozulma": clip_ayarlari["bozulma"]},
                      "sbi_ayarlari.yaml")
-    videolar = videolari_oku("yuz")
+    videolar = seritli_videolar("yuz")
     parca = videolar[(videolar["veri_seti"] == "celebdf_v2") & (videolar["bolum"] == "train")
                      & (videolar["etiket"] == ETIKET_GERCEK)].reset_index(drop=True)
     if secenekler.sinir:
@@ -259,7 +229,7 @@ def main():
                                          "boyut": ayarlar["boyut"]})
         if secenekler.bozulmali:
             ayarlari_denetle(cikti_klasoru, bozulma_ayarlari, "bozulma_ayarlari.yaml")
-        videolar = videolari_oku(kaynak, secenekler.veri_seti)
+        videolar = seritli_videolar(kaynak, secenekler.veri_seti)
         for veri_seti in veri_setleri:
             for bolum, kaynak_bolum, kopya in bolumler:
                 on_ek = veri_seti + "_" + bolum
@@ -274,8 +244,7 @@ def main():
                     print(kaynak, on_ek, "| video yok, atlanıyor")
                     continue
                 print(kaynak, on_ek, "|", len(parca), "video")
-                yollar = [SERIT_KLASORLERI[kaynak] / veri_seti / (dosya_id + ".jpg")
-                          for dosya_id in parca["dosya_id"]]
+                yollar = serit_yollari(parca, kaynak)
                 bilgi = parca[BILGI_SUTUNLARI].copy()
                 bozulmalar = None
                 if kopya > 0:

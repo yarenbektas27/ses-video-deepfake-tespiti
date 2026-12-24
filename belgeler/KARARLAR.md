@@ -313,3 +313,20 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Val'deki sahteler eğitimdekilerle aynı yöntemle yapılmış. Gerçek sahteleri gören bir modele yapay sahte eklemek, bu yöntemin kendi izlerine olan odağı dağıtmış olabilir.
   - SBI'ın asıl iddiası görülmemiş yüz değiştirme yöntemlerinde genelleme; val bunu ölçemiyor.
 - **Sınırlılık:** Maske, yüz noktaları yerine ortadaki bir elips; gerçek yüz değiştirmenin sınırı yüz hatlarını izler. Asıl yöntemle birebir aynı değil.
+
+## 30. EfficientNet karşılaştırması: kendi veri setinde çok iyi, son sisteme eklenmedi
+
+- **Karar:** EfficientNet-B0 son sisteme eklenmedi; dondurulmuş CLIP'le karşılaştırma olarak raporlanıyor (PLAN.md 5.7). Üçüncü dal olarak eklenmesi "zaman kalırsa" listesinin başında.
+- **Ne yapıldı:** ImageNet ağırlıklı EfficientNet-B0'ın bütün katmanları Celeb-DF train'in yüz kırpıntılarıyla eğitildi (15 epoch, en iyisi 12. epoch, Celeb-DF val'e göre). Aynı veriyle eğitilen CLIP yüz başlıklarıyla Celeb-DF val ve GenVideo val'de, aynı videolarda karşılaştırıldı.
+- **Kanıt (video EER, val):**
+  - Celeb-DF: EfficientNet %2,25 (AUC 0,996); CLIP + lojistik regresyon %19,1, CLIP + MLP %19,4.
+  - GenVideo (eğitimde görülmedi): EfficientNet %49,7; CLIP başlıkları %46,5 ve %47,3. Hepsi şans düzeyinde.
+- **Yorum:**
+  - Celeb-DF'teki zayıflığın nedeni dondurulmuş temsil. Yüz değiştirmenin ince izlerini baştan sona eğitilen ağ yakalıyor, CLIP yakalamıyor.
+  - Bu deneyde CLIP'in genelleme üstünlüğü görünmedi: başka bir sahte türüne (tamamen üretilmiş videoya) geçince ikisi de şansa düşüyor. Ojha vd.'nin (2023) bulgusu aynı türün farklı üreticileri arasında; buradaki geçiş daha zor.
+  - Son sistemi iki veri setiyle eğitme kararını (26, 27) destekliyor: tek veri setiyle eğitilen her yüz modeli öteki türde çöküyor.
+- **Neden eklenmedi (şimdilik):**
+  - Celeb-DF test kümesi aynı veri setinden; kazanç orada büyük görünür ama veri setine özgü izlerden de gelebilir. Literatürde Celeb-DF ya da FF++ ile eğitilen CNN'ler başka yüz değiştirme veri setlerinde sert düşüyor.
+  - Eklemek birleştiriciyi ve eşiği yeniden seçmeyi, tahminciyi ve demoyu değiştirmeyi gerektiriyor (3–4 saat); zorunlu işlerden (gerçek dünya kümesi, Faz 6) sonra.
+- **Sınırlılık:** Seçim Celeb-DF val'de yapıldı (%2,25 biraz iyimser); Celeb-DF val küçük (144 gerçek). Aynı türdeki veri setleri arası genelleme ölçülmedi.
+

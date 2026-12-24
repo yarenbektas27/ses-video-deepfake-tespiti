@@ -169,6 +169,7 @@ python araclar/clip_oznitelik_cikar.py --bozulmali  # degraded copies of train a
 python araclar/clip_baslik_egit.py --model mlp  # trains a head on CLIP features
 python araclar/clip_baslik_egit.py --model mlp --veri-seti birlesik --bozulmali  # with degraded copies
 python araclar/clip_uretici_disarida.py --model mlp  # leaves one GenVideo generator out
+python araclar/efficientnet_egit.py     # EfficientNet-B0 on Celeb-DF faces vs CLIP face heads (GPU)
 python araclar/video_birlestir.py               # compares frame and branch combinations
 python araclar/video_esik_sec.py                # chooses the decision threshold
 python araclar/video_test_degerlendir.py --deneme   # dry run of the final measurement on val
@@ -204,7 +205,7 @@ python araclar/video_test_degerlendir.py        # final measurement on the test 
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
 | 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept. Optional: partial fine-tuning, EfficientNet comparison |
+| 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept; EfficientNet-B0 comparison (much better in-dataset on Celeb-DF, chance on GenVideo like CLIP). Optional: partial fine-tuning |
 | 6 | Analysis | Video test evaluation script ready and tested on fake data; not run on the test sets yet |
 | 7 | Demo and report | Demo ready (video and audio, heatmaps; checked against the measured systems). Report: — |
 

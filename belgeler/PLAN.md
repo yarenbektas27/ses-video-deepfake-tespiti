@@ -33,7 +33,7 @@ proje1_deepfake/
 │   ├── video_veri.yaml           # GenVideo alt kümesi, kare ve yüz ayarları
 │   ├── video_klasik.yaml         # FFT + klasik ML
 │   ├── video_clip.yaml           # CLIP öznitelikleri + başlıklar
-│   └── video_cnn.yaml            # EfficientNet karşılaştırması (zaman kalırsa)
+│   └── video_cnn.yaml            # EfficientNet karşılaştırması (5.7)
 │
 ├── araclar/                      # terminalden çalıştırılan script'ler
 │   ├── pytorch_gpu_kontrol.py
@@ -106,7 +106,7 @@ proje1_deepfake/
 │       │   ├── ses_cnn.py
 │       │   ├── ses_xlsr.py       # XLS-R + katman ağırlıklı havuzlama + sınıflandırıcı
 │       │   ├── video_baslik.py   # CLIP üzerindeki küçük sınıflandırıcı başlıklar
-│       │   └── video_cnn.py      # EfficientNet-B0 (zaman kalırsa)
+│       │   └── video_cnn.py      # EfficientNet-B0 karşılaştırması (5.7)
 │       ├── egitim/
 │       │   ├── egitici.py
 │       │   └── erken_durdurma.py
@@ -1050,8 +1050,31 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 **5.6 İnce ayar (Colab, zaman kalırsa)**
 - [ ] CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD yaklaşımı); dondurulmuş sonuçla karşılaştırılır
 
-**5.7 EfficientNet karşılaştırması (zaman kalırsa)**
-- [ ] Yüz kırpıntılarında EfficientNet-B0; "standart yöntem kendi veri setinde iyi, başka veride düşüyor" farkını göstermek için
+**5.7 EfficientNet karşılaştırması** — `mimariler/video_cnn.py`, `araclar/efficientnet_egit.py`, `ayarlar/video_cnn.yaml`
+- Soru: deepfake tespitindeki standart yöntem (ImageNet ağırlıklı evrişimli bir ağın bütün katmanlarını eğitmek) kendi veri setinde iyi ama başka veride düşüyor mu, dondurulmuş CLIP temsiliyle karşılaştırınca?
+- Kurgu (ölçümden önce yazıldı):
+  - EfficientNet-B0 (timm, ImageNet ağırlıkları), bütün katmanlar Celeb-DF train'in yüz kırpıntılarıyla eğitilir. Her epoch'ta video başına ortalama 4 kare (rastgele, tekrarsız; şeritteki 16 kare birbirine çok benzediği için), yatay çevirme, AdamW (öğrenme oranı 1e-4), karışık hassasiyet, en fazla 15 epoch. Erken durdurma Celeb-DF val'de kare EER'ıyla (sabır 4); ses CNN'inin eğitim döngüsü (`egitim/egitici.py`)
+  - Karşılaştırma: Celeb-DF val (kendi veri seti) ve GenVideo val (yüzü olan videolar; eğitimde görülmedi). Video skoru 16 kare logit'inin medyanı. CLIP tarafında aynı veriyle eğitilen başlıklar (`yuz_celebdf_v2_lojistik_regresyon`, `yuz_celebdf_v2_mlp`) ve referans olarak son sistemin yüz dalı (`yuz_birlesik_bozulmali_mlp`; GenVideo'yla da eğitildi, GenVideo onun için görülmemiş değil). Bütün modeller aynı videolarda ölçülür
+  - Bozulmalı eğitim ve SBI yok: standart yöntemin en yalın hâli. Seçim Celeb-DF val'de yapıldığı için oradaki sonuç biraz iyimser; GenVideo val'e eğitimde ve seçimde hiç bakılmıyor
+  - Beklenti: Celeb-DF val'de CLIP başlıklarına yakın ya da daha iyi; GenVideo val'de belirgin biçimde kötü
+- [x] Kod: `KareSiniflandirici` (timm omurgası, tek logit), `KareVeriKumesi` (şeritlerin karelerini tek tek veriyor), `egitici.logitleri_hesapla` (olasılık yerine logit, float64), şeridi olan videoların tablosu ortak modüle taşındı (`veri_isleme/video/serit_tablosu.py`; `clip_oznitelik_cikar.py` de onu kullanıyor, sahte veride eski fonksiyonla aynı tablo). Testli (`test_video_cnn.py`); sahte veride rastgele ağırlıklarla uçtan uca denendi
+- [x] Yerelde eğitim ve karşılaştırma (`efficientnet_egit.py`, 24 Aralık, RTX 3050): 15 epoch, epoch başına 2,1–3,6 dk (toplam ~42 dk). En iyi epoch 12 (Celeb-DF val kare EER %3,54). Model `modeller/video_efficientnet_b0_celebdf_v2.pt`, epoch günlüğü `video_efficientnet_epochlari.csv`
+- **Sonuçlar (video EER %, AUC parantez içinde; aynı videolar: Celeb-DF val 309 video / 165 sahte, GenVideo val yüzlü 698 / 239):**
+
+  | Model | Eğitim verisi | Celeb-DF val | GenVideo val |
+  |---|---|---|---|
+  | **EfficientNet-B0 (bütün katmanlar)** | Celeb-DF yüzleri | **2,25** (0,996) | 49,73 (0,493) |
+  | CLIP + lojistik regresyon | Celeb-DF yüzleri | 19,12 (0,881) | 46,53 (0,564) |
+  | CLIP + MLP | Celeb-DF yüzleri | 19,42 (0,877) | 47,28 (0,554) |
+  | *Son sistemin yüz dalı (CLIP + MLP)* | *Celeb-DF ve GenVideo, bozulmalı* | *21,98 (0,864)* | *0,64 (0,999)* |
+
+- **Bulgular:**
+  - Kendi veri setinde EfficientNet açık ara önde (%19'a karşı %2,25). Beklentim "CLIP'e yakın" idi; fark çok büyük. Celeb-DF'teki zayıflığın nedeni dondurulmuş temsil: yüz değiştirmenin ince izlerini baştan sona eğitilen ağ yakalıyor, CLIP yakalamıyor. Seçim Celeb-DF val'de yapıldığı için %2,25 biraz iyimser; ama 17 puanlık fark bununla açıklanamaz
+  - GenVideo'da yalnızca Celeb-DF ile eğitilen bütün yüz modelleri şans düzeyinde (%46–50). "EfficientNet CLIP'ten belirgin biçimde kötü olur" beklentisi de tutmadı; bu deneyde CLIP'in genelleme üstünlüğü görünmedi. Buradaki geçiş başka bir sahte türüne (yüz değiştirmeden tamamen üretilmiş videoya); Ojha vd.'nin bulgusu aynı türün farklı üreticileri arasında. Yüz değiştirmeyi öğrenen hiçbir model görmediği üretilmiş yüzleri tanımıyor
+  - Son sistemi iki veri setiyle eğitme kararı (KARARLAR.md 26, 27) bu sonuçla destekleniyor
+  - Sınırlılık: aynı türdeki veri setleri arası genelleme (Celeb-DF'ten başka bir yüz değiştirme veri setine) ölçülmedi; literatürde Celeb-DF ya da FF++ ile eğitilen CNN'ler burada sert düşüyor. Bunu ancak gerçek dünya kümesindeki yüz manipülasyonları gösterebilir
+- Sonuç: EfficientNet son sisteme eklenmedi, karşılaştırma olarak raporlanıyor (`KARARLAR.md` 30). Üçüncü dal olarak eklenmesi "zaman kalırsa" listesinde 1. sıraya çıktı
+- 5.6 (CLIP'in LayerNorm parametrelerinin eğitilmesi) bundan sonra; bu sonuçtan sonra daha da anlamlı (dondurulmuş temsilin sınırı görüldü)
 
 **Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
 
@@ -1092,6 +1115,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Kapatma yöntemi (Zeiler ve Fergus, 2014): karenin 32x32 piksellik bir parçası CLIP'in normalizasyon ortalamasıyla (normalize girdide sıfır) kapatılır, skordaki (logit) düşüşe bakılır; parça 16 piksel adımla kaydırılır (kare başına 169 kopya). Bir pikselin değeri onu kapatan parçaların ortalama düşüşü: pozitif (kırmızı) sahte yönüne, negatif (mavi) gerçek yönüne itiyor. Gradyan gerekmiyor, model değişmiyor
 - [x] Tam karelerde kapatma köşe maskesinden önce yapılır; maskelenen köşe haritada sıfır (model o bölgeyi görmüyor)
 - Sınırlılık: model kararını bütün kareye yayılmış bir dokudan (ör. sıkıştırma izleri) veriyorsa hiçbir parça tek başına skoru belirgin değiştirmez, harita zayıf çıkar. Haritanın gücü ("en büyük etki") bu yüzden haritayla birlikte gösterilir
+- Sınırlılık: mavi her zaman "bu bölge gerçek görünüyor" demek değil. Düz gri parçanın kendisi modele yapay görünüp skoru artırabilir; demoda Celeb-DF sahtesinde (id37_id17_0009, yüz skoru +44–47) yüzün çoğu maviydi, yalnızca burun ve yanak kırmızıydı. Haritalar raporda bu çekinceyle yorumlanacak
 - [x] Testler: yalnızca belli bir bölgeye bakan oyuncak modelde harita o bölgeyi gösteriyor, bölgeden uzakta tam sıfır (`test_isi_haritasi.py`); tahmincide maskeli köşe sıfır
 - [x] `isi_haritasi_ornekleri.py`: val'den her veri setinde en emin doğru sahte, en emin yanlış alarm ve en emin kaçırılan sahte; en şüpheli kare ve yüz haritalarıyla (`raporlar/grafikler/isi_haritasi_ornekleri_val.png`). Video başına 1,7 sn (iki harita dahil). Tahminci değişikliğinden sonra `tahmin_kontrol.py` yeniden uyumlu çıktı
 - **Gözlemler (6 örnek; kanıt değil, gözlem):**
@@ -1119,6 +1143,38 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [ ] Yerelde elle deneme: val'den birkaç video, gerçek dünya kümesinden olmayan bir video ve bir ses kaydı. Gerçek dünya kümesinin videoları demoda **açılmaz**: küme kapatılmadan model bu videolara bakmamalı
   - 24 Aralık: val'den 3 video, üçü de doğru. Celeb-DF sahte (id37_id17_0009) %97,8 sahte; Celeb-DF gerçek (id56_0007) %28,6, gerçek (tam kare dalı +3,4 ile hafifçe sahte yönünde, yüz dalı −2,9 ile gerçek yönünde; birleşik karar gerçek); GenVideo SVD (SVD_9688) %99,1 sahte
 - Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
+
+### Zaman kalırsa: metrikleri yükseltmek için fikirler
+
+Zorunlu işler (gerçek dünya kümesi, Faz 6, rapor) bittikten sonra, zaman kalırsa. Sıra beklenen kazanca ve maliyete göre. Tahminler ölçüm değil; literatüre ve kendi deneylerimize dayanıyor, gerçek kazanç daha az çıkabilir ve iyileştirmelerin etkileri üst üste toplanmaz.
+
+**Kurallar:**
+- Video test kümeleri henüz kullanılmadı. Video tarafındaki her iyileştirme val'de seçilir ve testte bir kez ölçülür. Son ölçümden önce yapılırsa sonuç temiz kalır; sonra yapılırsa raporda "test sonuçları görüldükten sonra" diye belirtilir.
+- Ses test kümeleri (ASVspoof eval, In-the-Wild test yarısı) bir kez kullanıldı. Ses sistemindeki bir değişiklik aynı kümelerde yeniden ölçülürse raporda böyle belirtilir. Temiz bir ses ölçümü ancak Deepfake-Eval'in ses kısmıyla mümkün (onaya bağlı). Seçim In-the-Wild geliştirme yarısında yapılır.
+- Zaman önceliği: gerçek dünya kümesini tamamlamak bu listenin hepsinden önce gelir. Küme olmadan hangi iyileştirmenin gerçek dünyada işe yaradığı bilinemez.
+
+**Video (şu an: Celeb-DF val EER ~%21; GenVideo'da görülmemiş üretici ~%9 (5.4b); gerçek dünya için beklenti AUC 0,65–0,80):**
+
+| Sıra | Ne | Neden | Süre | Beklenen kazanç (tahmin) |
+|---|---|---|---|---|
+| 1 | EfficientNet-B0'ın son sisteme üçüncü dal olarak eklenmesi (yüzü olan videolarda; birleştirici üç dalla val'de yeniden eğitilir, eşik yeniden seçilir) | 5.7'de Celeb-DF val EER'ı %2,25 (CLIP yüz dalı ~%22). Çekince: Celeb-DF test kümesi aynı veri setinden, orada da çok iyi görünecek; asıl soru gerçek dünyadaki yüz manipülasyonları. Yalnızca Celeb-DF ile eğitildiği için GenVideo'da şans düzeyinde; birleştiricinin bunu öğrenmesi gerekir | 3–4 saat (val ve test videolarının skorları, birleştirici, eşik, tahminci ve demo) | Celeb-DF val'de büyük (ör. %21 → %5–10); gerçek dünyada belirsiz |
+| 2 | Birleştirici kalibrasyonu: dalların logit'leri birleştirilmeden önce val'de ayrı ayrı aynı ölçeğe getirilir (ör. her dal için Platt ölçeklemesi), sonra eşik yeniden seçilir | Kare dalının logit'leri yüz dalınınkinden çok daha geniş aralıkta (±177'ye karşı ±70); kaçırılan Pika videosunda yüz dalı doğruyken kare dalı kararı ezdi (7.2) | 1–2 saat | Celeb-DF'te 1–2 puan; ucuz ve yöntem olarak doğru |
+| 3 | Daha büyük CLIP: ViT-L/14 (Ojha vd., 2023'ün kullandığı model); öznitelikler yeniden çıkarılır, başlıklar, birleştirici ve eşik yeniden seçilir | Büyük modelin temsili veri setleri arasında daha iyi genelleşiyor; 4 GB kartta yarım hassasiyetle çalışır (~2–3 kat yavaş) | 3–5 saat | Celeb-DF %15–18, görülmemiş üretici %5–7, gerçek dünya +0,03–0,05 AUC. En umut verici olanı |
+| 4 | 5.6: CLIP'in yalnızca LayerNorm parametrelerinin eğitilmesi (GenD; Yermakov vd., 2025) | Yüz değiştirmenin ince izleri dondurulmuş temsilde zayıf kalıyor; GenD veri setleri arasında büyük kazanç bildiriyor | yarım gün – 1 gün, büyük ihtimalle Colab | Celeb-DF %12–16 |
+| 5 | Videodan birden fazla pencere (ör. üç pencere, skorların ortalaması ya da en yükseği) | Karar şu an tek bir 2–4 saniyelik pencereye bağlı; uzun ve kısmen sahte videolarda önemli | 4–6 saat (şeritler yeniden çıkarılır) | 1–3 puan |
+| 6 | Daha fazla ve daha yeni üreticiyle eğitim (GenVideo'nun öteki üreticileri ya da daha yeni veri setleri) | Eğitim verisi 2023–2024 üreticilerinden; bugünkü Veo, Sora, Kling videoları çok daha gerçekçi. Hiçbir model görmediği üretici türünü güvenilir biçimde yakalayamaz | 1–2 gün (indirmeler çok büyük) | Görülmemiş üretici %3–5, gerçek dünya +0,05–0,10 AUC. Gerçek dünya için en etkili olanı, en pahalısı |
+
+Hepsi birlikte (iyimser): Celeb-DF ~%10–14, görülmemiş üretici ~%3–5, gerçek dünya AUC ~0,80–0,85. Celeb-DF'i asıl model iyileştirmeleri (1, 3, 4), gerçek dünyayı asıl veri (6) iyileştirir.
+
+**Ses (şu an In-the-Wild test yarısı EER %12,6; literatür %7–11):**
+
+| Sıra | Ne | Neden | Süre | Beklenen kazanç (tahmin) |
+|---|---|---|---|---|
+| 1 | XLS-R + SVM ile ince ayarlı modelin skorlarının birleştirilmesi | İkisi In-the-Wild'da neredeyse aynı (%12,6 ve %12,8) ama ASVspoof saldırılarında çok farklı yanılıyorlar (A10, A11); farklı hatalar birleşince azalabilir | 1–2 saat | %10–11 |
+| 2 | Daha çeşitli bozulmalarla eğitim (telefon kodekleri, oda yankısı, gürültü türleri) | In-the-Wild'daki gerçeklerin ~%17'sine 0,5'te yanlış alarm; gerçek kayıtlarda skor gürültü tabanıyla artıyor (KARARLAR.md 21) | yarım gün (temsiller yeniden çıkarılır) | %9–10 |
+| 3 | XLS-R üstünde AASIST başlığı (W2V2-AASIST referansıyla birlikte) | Literatürün en iyi sistemleri bu yapıda | 1 gün, Colab | %7–9 |
+
+Ses tarafı zaten literatüre yakın; kalan kazanç birkaç puan ve temiz ölçülmesi Deepfake-Eval'e bağlı. Bu yüzden önce video.
 
 ---
 
@@ -1155,6 +1211,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Wang vd., *CNN-generated images are surprisingly easy to spot... for now*, CVPR 2020.
 - Yermakov vd., *Deepfake Detection that Generalizes Across Benchmarks* (GenD), 2025.
 - Zeiler ve Fergus, *Visualizing and Understanding Convolutional Networks*, ECCV 2014.
+- Tan ve Le, *EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks*, ICML 2019.
 - Kundu vd., *Towards a Universal Synthetic Video Detector: From Face or Background Manipulations to Fully AI-Generated Content* (UNITE), CVPR 2025.
 - Chen vd., *DeMamba: AI-Generated Video Detection on Million-Scale GenVideo Benchmark*, 2024.
 - Chandra vd., *Deepfake-Eval-2024: A Multi-Modal In-the-Wild Benchmark of Deepfakes Circulated in 2024*, 2025.

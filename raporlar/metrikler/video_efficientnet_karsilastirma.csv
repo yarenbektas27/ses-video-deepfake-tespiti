@@ -1,0 +1,9 @@
+model,veri_seti,video,sahte,eer,auc
+efficientnet_b0,celebdf_v2,309,165,2.25,0.9955
+clip_yuz_celebdf_v2_lojistik_regresyon,celebdf_v2,309,165,19.12,0.8814
+clip_yuz_celebdf_v2_mlp,celebdf_v2,309,165,19.42,0.8766
+clip_yuz_birlesik_bozulmali_mlp,celebdf_v2,309,165,21.98,0.8638
+efficientnet_b0,genvideo,698,239,49.73,0.4927
+clip_yuz_celebdf_v2_lojistik_regresyon,genvideo,698,239,46.53,0.5636
+clip_yuz_celebdf_v2_mlp,genvideo,698,239,47.28,0.5535
+clip_yuz_birlesik_bozulmali_mlp,genvideo,698,239,0.64,0.9992

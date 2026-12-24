@@ -82,6 +82,21 @@ def skorlari_hesapla(model, yukleyici, cihaz, amp, amp_veri_tipi=torch.float16):
     return np.concatenate(tum_etiketler).astype(int), np.concatenate(tum_skorlar)
 
 
+# Modelin bir veri kümesindeki bütün örnekler için logit'lerini (float64) ve etiketleri döndürür.
+# Olasılık yerine logit: olasılıklar float32'de 1'e yapışıp sıralamayı bozabiliyor (PLAN.md 5.5e).
+@torch.no_grad()
+def logitleri_hesapla(model, yukleyici, cihaz, amp, amp_veri_tipi=torch.float16):
+    model.eval()
+    tum_logitler = []
+    tum_etiketler = []
+    for girdiler, etiketler in yukleyici:
+        with torch.autocast(device_type=cihaz.type, dtype=amp_veri_tipi, enabled=amp):
+            logitler = model(girdiler.to(cihaz, non_blocking=True))
+        tum_logitler.append(logitler.float().cpu().numpy().astype(np.float64))
+        tum_etiketler.append(etiketler.numpy())
+    return np.concatenate(tum_etiketler).astype(int), np.concatenate(tum_logitler)
+
+
 # Pencereli değerlendirme: her kaydın bütün pencereleri için P(sahte) hesaplanır, kaydın skoru
 # pencere skorlarının ortalaması olur (Faz 3'teki gibi). Yükleyici TemsilVeriKumesi ile
 # pencereleri_birlestir'den gelir: (pencereler, pencere sayıları). Pencereler modele batch

@@ -1,0 +1,26 @@
+# EfficientNet-B0 karşılaştırması (mimariler/video_cnn.py, araclar/efficientnet_egit.py; PLAN.md 5.7).
+# Standart yöntem: ImageNet ağırlıklı ağın bütün katmanları Celeb-DF train'in yüz kırpıntılarıyla
+# eğitilir; aynı veriyle eğitilen CLIP yüz başlıklarıyla Celeb-DF val ve GenVideo val'de
+# karşılaştırılır.
+
+model:
+  ad: efficientnet_b0      # timm adı; ağırlıklar ImageNet (ra_in1k)
+
+egitim:
+  batch: 32                # kare; 4 GB VRAM'de karışık hassasiyetle
+  kare_sayisi: 4           # her epoch'ta video başına ortalama bu kadar kare (rastgele, tekrarsız)
+  epoch_sayisi: 15
+  ogrenme_orani: 0.0001    # bütün katmanlar eğitildiği için küçük
+  agirlik_azalmasi: 0.01
+  sabir: 4                 # Celeb-DF val'de kare EER'ı bu kadar epoch iyileşmezse durur
+  amp: true
+  is_sayisi: 4             # şeritleri okuyan DataLoader işçisi
+  cevir: true              # eğitimde yatay çevirme (%50)
+
+# Karşılaştırmada CLIP tarafı: aynı veriyle (yalnızca Celeb-DF train yüzleri) eğitilen başlıklar
+# ve (referans olarak) son sistemin yüz dalı.
+karsilastirma:
+  clip_basliklari:
+    - yuz_celebdf_v2_lojistik_regresyon
+    - yuz_celebdf_v2_mlp
+  son_sistemin_yuz_dali: yuz_birlesik_bozulmali_mlp
