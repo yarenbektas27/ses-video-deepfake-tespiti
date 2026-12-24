@@ -43,7 +43,7 @@ from deepfake_tespit.mimariler.klasik import skor_hesapla
 from deepfake_tespit.mimariler.ses_cnn import model_olustur
 from deepfake_tespit.mimariler.ses_xlsr import model_olustur as xlsr_model_olustur
 from deepfake_tespit.oznitelikler.ses_oznitelik import oznitelik_vektoru
-from deepfake_tespit.oznitelikler.ssl_oznitelik import grup_adlari
+from deepfake_tespit.oznitelikler.ssl_oznitelik import parca_skorlari
 from deepfake_tespit.veri_isleme.bolme import itw_yarisi_sec
 from deepfake_tespit.veri_isleme.ses.on_isleme import on_isle_pencereli, pencere_ortalamasi
 from deepfake_tespit.veri_isleme.ses.veri_kumesi import (
@@ -200,21 +200,11 @@ def temsil_parcasi(veri_seti, bolum, pencereli, itw_yarisi, deneme):
     return None
 
 
-# XLS-R temsili + klasik modelin skorları. Tablodaki kayıtlar, parçanın kimlik listesiyle
-# eşleştirilir (satır sırasına güvenilmez); temsilin yalnızca modelin katman grubu okunur.
+# XLS-R temsili + klasik modelin skorları (ssl_oznitelik.parca_skorlari): tablodaki kayıtlar
+# parçanın kimlik listesiyle eşleştirilir; temsilin yalnızca modelin katman grubu okunur.
 def xlsr_klasik_skorlar(bilgi, parca, tablo):
     model = joblib.load(MODEL_KLASORU / bilgi["dosya"])
-    grup_sirasi = grup_adlari(XLSR_TEMSIL_KLASORU).index(bilgi["grup"])
-    temsiller = np.load(XLSR_TEMSIL_KLASORU / (parca + "_X.npy"), mmap_mode="r")
-    kimlikler = np.load(XLSR_TEMSIL_KLASORU / (parca + "_dosya_id.npy"))
-    satirlar = pd.Series(np.arange(len(kimlikler)), index=kimlikler)
-    aranan = tablo["dosya_id"].astype(str)
-    eksik = set(aranan) - set(satirlar.index)
-    if eksik:
-        raise KeyError(parca + " temsillerinde " + str(len(eksik)) + " kayıt yok, örneğin: "
-                       + str(sorted(eksik)[:3]))
-    secilen = satirlar.loc[aranan].to_numpy()
-    return skor_hesapla(model, np.asarray(temsiller[secilen, grup_sirasi], dtype=np.float32))
+    return parca_skorlari(model, XLSR_TEMSIL_KLASORU, parca, bilgi["grup"], tablo["dosya_id"])
 
 
 # İnce ayarlı XLS-R'ı kaydındaki ayarlarla kurar ve en iyi epoch'un ağırlıklarını yükler. Önceden

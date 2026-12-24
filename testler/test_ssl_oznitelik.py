@@ -9,10 +9,13 @@ Kullanım (proje kökünden):
 import numpy as np
 import pytest
 import torch
+import yaml
+from sklearn.linear_model import LogisticRegression
 
 from deepfake_tespit.oznitelikler.ssl_oznitelik import (
     grup_adlari,
     katman_gruplarini_ortala,
+    parca_skorlari,
     temsil_cikar,
     xlsr_yukle,
 )
@@ -69,3 +72,19 @@ def test_grup_adlari_dosyadaki_sirayla_okunur(tmp_path):
         "temsil:\n  katman_gruplari:\n    orta: [9, 16]\n    alt: [1, 8]\n    ust: [17, 24]\n",
         encoding="utf-8")
     assert grup_adlari(tmp_path) == ["orta", "alt", "ust"]
+
+
+def test_parca_skorlari_kimliklerle_eslesir_eksikte_durur(tmp_path):
+    uretec = np.random.default_rng(0)
+    temsiller = uretec.normal(size=(4, 2, 3)).astype(np.float16)
+    np.save(tmp_path / "p_X.npy", temsiller)
+    np.save(tmp_path / "p_dosya_id.npy", np.array(["a", "b", "c", "d"]))
+    with open(tmp_path / "ayarlar.yaml", "w", encoding="utf-8") as dosya:
+        yaml.safe_dump({"temsil": {"katman_gruplari": {"alt": [1, 8], "orta": [9, 16]}}}, dosya,
+                       sort_keys=False)
+    model = LogisticRegression().fit(uretec.normal(size=(20, 3)), [0, 1] * 10)
+    skorlar = parca_skorlari(model, tmp_path, "p", "orta", ["c", "a"])
+    beklenen = model.predict_proba(temsiller[[2, 0], 1].astype(np.float32))[:, 1]
+    np.testing.assert_allclose(skorlar, beklenen)
+    with pytest.raises(KeyError):
+        parca_skorlari(model, tmp_path, "p", "orta", ["a", "z"])

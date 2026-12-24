@@ -114,7 +114,8 @@ proje1_deepfake/
 │       │   ├── isi_haritasi.py   # kapatma yöntemiyle kararı etkileyen bölgeler
 │       │   └── grafikler.py
 │       ├── tahmin/
-│       │   └── video_tahminci.py # tek bir videoyu son sistemle değerlendirir (demo)
+│       │   ├── video_tahminci.py # tek bir videoyu son sistemle değerlendirir (demo)
+│       │   └── ses_tahminci.py   # tek bir ses kaydını (ya da videonun sesini) değerlendirir
 │       └── yardimci/
 │           ├── tohum.py          # seed sabitleme
 │           └── gunluk.py         # log
@@ -1089,7 +1090,20 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Tam karelerde kapatma köşe maskesinden önce yapılır; maskelenen köşe haritada sıfır (model o bölgeyi görmüyor)
 - Sınırlılık: model kararını bütün kareye yayılmış bir dokudan (ör. sıkıştırma izleri) veriyorsa hiçbir parça tek başına skoru belirgin değiştirmez, harita zayıf çıkar. Haritanın gücü ("en büyük etki") bu yüzden haritayla birlikte gösterilir
 - [x] Testler: yalnızca belli bir bölgeye bakan oyuncak modelde harita o bölgeyi gösteriyor, bölgeden uzakta tam sıfır (`test_isi_haritasi.py`); tahmincide maskeli köşe sıfır
-- [ ] `isi_haritasi_ornekleri.py`: val'den her veri setinde en emin doğru sahte, en emin yanlış alarm ve en emin kaçırılan sahte; en şüpheli kare ve yüz haritalarıyla (`raporlar/grafikler/isi_haritasi_ornekleri_val.png`). Gözle kontrol edilecek
+- [x] `isi_haritasi_ornekleri.py`: val'den her veri setinde en emin doğru sahte, en emin yanlış alarm ve en emin kaçırılan sahte; en şüpheli kare ve yüz haritalarıyla (`raporlar/grafikler/isi_haritasi_ornekleri_val.png`). Video başına 1,7 sn (iki harita dahil). Tahminci değişikliğinden sonra `tahmin_kontrol.py` yeniden uyumlu çıktı
+- **Gözlemler (6 örnek; kanıt değil, gözlem):**
+  - Celeb-DF'de iki dalın haritası da yüzde. En emin doğru sahtede kırmızı bölge yüzün ortasında (burun, ağız, yanaklar); yüz değiştirmenin harmanlama izlerinin beklendiği yer
+  - En emin yanlış alarmda (gerçek, P 0,986) de kırmızı bölge yüzde (ağız, çene). Model doğru da yanlış da yüze bakıyor: harita *nereye* baktığını gösteriyor, orada *ne gördüğünü* göstermiyor. Raporda sınırlılık olarak yazılacak
+  - En emin kaçırılan sahtede tam karenin çoğu yazı ve grafik, kişi küçük; yüz dalı yüzü güçlü biçimde gerçek yönüne itiyor (göz çevresi mavi)
+  - GenVideo'da SVD şişesinde (P 1,0) kırmızı bölge şişenin dibinde, gölgede ve sağ alttaki masa ile kapı kenarında (logit 177'nin 42'si). Yanlış alarm veren gerçek Coca-Cola şişesinde (P 0,988) kırmızı etiketin ve şişenin üstünde, beyaz fon mavi (gerçek yönüne). Commit `4270aef`'in mesajındaki "GenVideo'da zayıf ve kareye dağılmış" ifadesi küçültülmüş ekran görüntüsüne dayanıyordu; tam çözünürlükte doğru değil
+  - Kaçırılan Pika videosunda (P 0,015) yüz dalı sahte diyor (logit +15,0, kırmızı ağız ve yanaklarda), tam kare dalı kesin biçimde gerçek diyor (−49,1, eski fotoğraf görünümünün her yeri mavi) ve son karar kare dalından yana. Kare dalının logit'leri yüz dalınınkinden çok daha geniş aralıkta (±177'ye karşı ±70); birleştirici büyük değerleri veren dala daha çok uyuyor olabilir. Faz 6'da birleştiricinin ağırlıklarıyla incelenecek; sistem değiştirilmedi (eşik bu sisteme göre seçildi)
+
+**7.3 Ses tahmincisi** — `tahmin/ses_tahminci.py`, `araclar/ses_tahmin_kontrol.py`
+- [x] Son ses sistemi (XLS-R orta katmanlar + SVM) In-the-Wild ölçümündeki gibi çalışır: 16 kHz, sessizlik kırpma, tepe normalizasyonu, 4 sn'lik pencereler 2 sn adımla; pencere temsillerinin ortalaması (float32'de alınıp float16 saklanıyor, temsil dosyalarındaki gibi) SVM'ye verilir. Eşik 0,5 (`KARARLAR.md` 21). Pencerelerin tek tek olasılıkları yalnızca gösterim için; başlangıçları sessizlik kırpıldıktan sonraki sinyale göre
+- [x] Videonun sesi PyAV ile 16 kHz tek kanala çevrilip aynı yoldan değerlendirilir (`videonun_sesini_cikar`); ses akışı yoksa sonuç yok
+- [x] Kayıtlı temsillerden skor hesaplama `degerlendir.py`'den ortak modüle taşındı (`ssl_oznitelik.parca_skorlari`); son ölçüm script'i de onu kullanıyor. Pencere başlangıçları `on_isleme.pencere_baslangiclari`'na ayrıldı (`pencerelere_bol` aynı sonucu veriyor)
+- [x] Testler: küçük rastgele XLS-R ve oyuncak sınıflandırıcıyla adımların ölçümdekiyle aynı olduğu, kısa kayıt, videodan ses çıkarma, sessiz video (`test_ses_tahminci.py`)
+- [ ] `ses_tahmin_kontrol.py`: In-the-Wild geliştirme yarısından 40 kayıt (sınıf başına 20) ses dosyalarından baştan değerlendirilip kayıtlı temsillerden hesaplanan olasılıkla karşılaştırılır. Kabul: olasılıkta en büyük fark 0,01'den küçük, karar uyuşmazlığı 0 (geliştirme temsilleri Colab'de L4'te çıkarıldı; küçük yuvarlama farkları beklenir)
 - Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
 
 ---

@@ -59,3 +59,29 @@ class SahteBulucu:
         satirlar = [[sol * oran, ust * oran, genislik * oran, yukseklik * oran] + [0.0] * 10
                     + [guven] for sol, ust, genislik, yukseklik, guven in self.kutular]
         return 1, np.array(satirlar, dtype=np.float32)
+
+
+# Sesli bir video (mkv) yazar: 25 kare/sn görüntü ve sure_sn saniyelik 440 Hz tek kanallı ses
+# (ornekleme_hizi Hz, 16 bit). Ses çıkarma testleri için.
+def sesli_video(yol, sure_sn=1.0, ornekleme_hizi=22050):
+    with av.open(str(yol), "w") as kap:
+        goruntu = kap.add_stream("mpeg4", rate=25)
+        goruntu.width, goruntu.height, goruntu.pix_fmt = 64, 48, "yuv420p"
+        ses = kap.add_stream("pcm_s16le", rate=ornekleme_hizi)
+        ses.layout = "mono"
+        for numara in range(int(25 * sure_sn)):
+            dizi = np.full((48, 64, 3), numara * PARLAKLIK_ADIMI % 256, dtype=np.uint8)
+            for paket in goruntu.encode(av.VideoFrame.from_ndarray(dizi, format="rgb24")):
+                kap.mux(paket)
+        zaman = np.arange(int(sure_sn * ornekleme_hizi)) / ornekleme_hizi
+        dalga = (0.5 * np.sin(2 * np.pi * 440 * zaman) * 32767).astype(np.int16)
+        for bas in range(0, len(dalga), 1024):
+            kare = av.AudioFrame.from_ndarray(dalga[None, bas:bas + 1024], format="s16",
+                                              layout="mono")
+            kare.sample_rate = ornekleme_hizi
+            for paket in ses.encode(kare):
+                kap.mux(paket)
+        for akis in (ses, goruntu):
+            for paket in akis.encode():
+                kap.mux(paket)
+    return yol

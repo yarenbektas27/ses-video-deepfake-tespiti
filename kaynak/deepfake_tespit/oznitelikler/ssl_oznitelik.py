@@ -6,9 +6,12 @@ ortalaması alınır. Bir pencerenin temsili (grup sayısı, 1024) boyutundadır
 """
 
 import numpy as np
+import pandas as pd
 import torch
 import yaml
 from transformers import AutoFeatureExtractor, Wav2Vec2Model
+
+from deepfake_tespit.mimariler.klasik import skor_hesapla
 
 
 # Temsiller çıkarılırken kullanılan katman gruplarının adlarını, temsil dizisindeki sırasıyla
@@ -60,3 +63,20 @@ def temsil_cikar(model, ozellik_cikarici, pencereler, ornekleme_hizi, gruplar, b
         temsiller = katman_gruplarini_ortala(katman_ciktilari, gruplar)
         parcalar.append(temsiller.cpu().numpy().astype(np.float16))
     return np.concatenate(parcalar)
+
+
+# Bir temsil parçasındaki kayıtların klasik modelle skorlarını, verilen dosya kimliklerinin
+# sırasıyla döndürür. Kayıtlar parçanın kimlik listesiyle eşleştirilir (satır sırasına
+# güvenilmez); temsilin yalnızca grup adlı katman grubu okunur.
+def parca_skorlari(model, temsil_klasoru, parca, grup, dosya_kimlikleri):
+    grup_sirasi = grup_adlari(temsil_klasoru).index(grup)
+    temsiller = np.load(temsil_klasoru / (parca + "_X.npy"), mmap_mode="r")
+    kimlikler = np.load(temsil_klasoru / (parca + "_dosya_id.npy"))
+    satirlar = pd.Series(np.arange(len(kimlikler)), index=kimlikler)
+    aranan = pd.Series(list(dosya_kimlikleri)).astype(str)
+    eksik = set(aranan) - set(satirlar.index)
+    if eksik:
+        raise KeyError(parca + " temsillerinde " + str(len(eksik)) + " kayıt yok, örneğin: "
+                       + str(sorted(eksik)[:3]))
+    secilen = satirlar.loc[aranan].to_numpy()
+    return skor_hesapla(model, np.asarray(temsiller[secilen, grup_sirasi], dtype=np.float32))

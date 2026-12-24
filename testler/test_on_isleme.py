@@ -10,6 +10,7 @@ import soundfile as sf
 
 from deepfake_tespit.veri_isleme.ses.on_isleme import (
     on_isle,
+    pencere_baslangiclari,
     pencere_ortalamasi,
     pencerelere_bol,
     sessizlik_kirp,
@@ -167,3 +168,12 @@ def test_pencere_ortalamasi_float64_skorlari_eski_hesapla_ayni_verir():
     yeni = pencere_ortalamasi(skorlar, pencere_sayilari)
     assert yeni.dtype == np.float64
     assert np.array_equal(yeni, eski)
+
+
+def test_pencere_baslangiclari_pencerelerle_ayni():
+    assert pencere_baslangiclari(10, 4, 3) == [0, 3, 6]
+    assert pencere_baslangiclari(10, 4, 4) == [0, 4, 6]
+    assert pencere_baslangiclari(3, 4, 1) == [0]
+    sinyal = np.arange(10, dtype=np.float32)
+    pencereler = pencerelere_bol(sinyal, 4, 3)
+    assert [int(pencere[0]) for pencere in pencereler] == pencere_baslangiclari(10, 4, 3)

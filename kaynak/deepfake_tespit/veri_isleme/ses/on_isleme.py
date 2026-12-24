@@ -86,17 +86,26 @@ def on_isle(ses_yolu, ayarlar, egitim_mi=False, uretec=None):
     return y.astype(np.float32)
 
 
+# pencerelere_bol'un pencerelerinin başlangıçlarını (örnek) döndürür. Kayıt bir pencereden
+# kısaysa tek pencere (0); son pencere kaydın sonuna hizalanır.
+def pencere_baslangiclari(ornek_sayisi, pencere_uzunlugu, adim_uzunlugu):
+    if ornek_sayisi <= pencere_uzunlugu:
+        return [0]
+    baslangiclar = list(range(0, ornek_sayisi - pencere_uzunlugu + 1, adim_uzunlugu))
+    if baslangiclar[-1] + pencere_uzunlugu < ornek_sayisi:
+        baslangiclar.append(ornek_sayisi - pencere_uzunlugu)
+    return baslangiclar
+
+
 # Kaydı, aralarında adım kadar kayma olan sabit uzunluklu pencerelere böler. Kayıt bir pencereden
 # kısaysa uzatılmış tek pencere döner. Son pencere kaydın sonuna hizalanır, böylece kaydın
 # sonundaki konuşma dışarıda kalmaz.
 def pencerelere_bol(y, pencere_uzunlugu, adim_uzunlugu, uzatma_yontemi="tekrar"):
     if len(y) <= pencere_uzunlugu:
         return uzunluk_sabitle(y, pencere_uzunlugu, uzatma_yontemi)[np.newaxis, :]
-
-    baslangiclar = list(range(0, len(y) - pencere_uzunlugu + 1, adim_uzunlugu))
-    if baslangiclar[-1] + pencere_uzunlugu < len(y):
-        baslangiclar.append(len(y) - pencere_uzunlugu)
-    return np.stack([y[baslangic:baslangic + pencere_uzunlugu] for baslangic in baslangiclar])
+    return np.stack([y[baslangic:baslangic + pencere_uzunlugu]
+                     for baslangic in pencere_baslangiclari(len(y), pencere_uzunlugu,
+                                                            adim_uzunlugu)])
 
 
 # on_isle ile aynı adımlar; ama tek bir kesit yerine kaydın tamamını kapsayan pencereleri
