@@ -18,6 +18,7 @@ bu aralıktan seçilir.
 Bu bir analiz aracıdır; verdiği sayılar val ve test sonuçlarının yerine geçmez.
 """
 
+import functools
 import tempfile
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from scipy.special import expit
 
 from deepfake_tespit.ayar import ayar_yukle
 from deepfake_tespit.degerlendirme.birlestirme import video_skoru
+from deepfake_tespit.degerlendirme.isi_haritasi import kapatma_haritasi
 from deepfake_tespit.degerlendirme.video_sistemi import (
     baslik_yukle,
     birlestirici_yukle,
@@ -38,6 +40,7 @@ from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla
 from deepfake_tespit.oznitelikler.clip_oznitelik import clip_oznitelikleri, clip_yukle
 from deepfake_tespit.veri_isleme.video.kareler import (
     hedef_zamanlar,
+    kose_maskele,
     videonun_penceresi,
     videoyu_isle,
 )
@@ -56,6 +59,11 @@ KAYNAKLAR = ("kare", "yuz")
 OZET_UZUNLUGU = 16
 KARAR_SAHTE = "sahte"
 KARAR_GERCEK = "gerçek"
+
+
+# Kare skorlarına göre en şüpheli (skoru en yüksek) sayi karenin sırasını döndürür.
+def en_supheli_kareler(kare_skorlari, sayi):
+    return [int(sira) for sira in np.argsort(-np.asarray(kare_skorlari), kind="stable")[:sayi]]
 
 
 # Video sisteminin skorunu (logit) sahte olasılığına çevirir.
@@ -116,16 +124,36 @@ class VideoTahminci:
         return cls(sistem, veri_ayarlari["kareler"], yuz_ayarlari, clip, basliklar,
                    birlestirici_yukle(sistem), bulucu)
 
-    # Kaynağın (kare ya da yüz) şeridini okur, modelin gördüğü hâle getirir (kare şeridinde
-    # köşe maskesi) ve kare başına skorları hesaplar. (kareler uint8 (16, boyut, boyut, 3),
-    # kare skorları (16,) float64) döndürür.
+    # Kaynağın köşe maskesinin kenarı (tam karelerde filigran maskesi, yüzlerde 0).
+    def maske(self, kaynak):
+        return self.kare_ayarlari["filigran_maskesi"] if kaynak == "kare" else 0
+
+    # uint8 kareleri (N, boyut, boyut, 3) kaynağın dalından geçirir: köşe maskesi, CLIP ve
+    # başlık. Kare başına skorları (N,) float64 logit döndürür.
+    def kareleri_skorla(self, kareler, kaynak):
+        maskeli = kose_maskele(kareler, self.maske(kaynak))
+        oznitelikler = clip_oznitelikleri(self.kodlayici, maskeli, self.ortalama, self.sapma,
+                                          len(maskeli))
+        return ham_skor_hesapla(self.basliklar[kaynak], oznitelikler)
+
+    # Kaynağın (kare ya da yüz) şeridini eğitimdeki gibi okur ve kare başına skorları hesaplar.
+    # (modelin gördüğü kareler uint8 (16, boyut, boyut, 3), kare skorları (16,)) döndürür.
     def seridi_skorla(self, serit_yolu, kaynak):
-        maske = self.kare_ayarlari["filigran_maskesi"] if kaynak == "kare" else 0
         boyut = self.kare_ayarlari["boyut"] if kaynak == "kare" else self.yuz_ayarlari["boyut"]
-        kareler = SeritVeriKumesi([serit_yolu], boyut, maske)[0]
-        oznitelikler = clip_oznitelikleri(self.kodlayici, kareler, self.ortalama, self.sapma,
-                                          len(kareler))
-        return kareler.numpy(), ham_skor_hesapla(self.basliklar[kaynak], oznitelikler)
+        kareler = SeritVeriKumesi([serit_yolu], boyut, self.maske(kaynak))[0].numpy()
+        return kareler, self.kareleri_skorla(kareler, kaynak)
+
+    # Bir karenin kapatma haritasını hesaplar (isi_haritasi.py). Dolgu, CLIP'in normalizasyon
+    # ortalaması; maskelenen köşe haritada sıfır. (harita, karenin skoru) döndürür.
+    def isi_haritasi(self, kare, kaynak, pencere, adim, batch):
+        dolgu = np.rint(255 * self.ortalama.float().cpu().numpy().ravel()).astype(np.uint8)
+        harita, temel = kapatma_haritasi(
+            functools.partial(self.kareleri_skorla, kaynak=kaynak), kare, pencere, adim, dolgu,
+            batch)
+        kenar = self.maske(kaynak)
+        if kenar > 0:
+            harita[-kenar:, -kenar:] = 0.0
+        return harita, temel
 
     # Kare skorlarından video skorunu (logit) sistemin yöntemiyle hesaplar.
     def video_skorunu_hesapla(self, kare_skorlari):

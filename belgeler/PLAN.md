@@ -111,6 +111,7 @@ proje1_deepfake/
 │       ├── degerlendirme/
 │       │   ├── metrikler.py      # AUC, EER
 │       │   ├── birlestirme.py    # kare skorları → video skoru, iki dal → son skor
+│       │   ├── isi_haritasi.py   # kapatma yöntemiyle kararı etkileyen bölgeler
 │       │   └── grafikler.py
 │       ├── tahmin/
 │       │   └── video_tahminci.py # tek bir videoyu son sistemle değerlendirir (demo)
@@ -1080,7 +1081,15 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [x] Videodan tek pencere (16 kare) alınır. Dosya kimliği verilmezse dosyanın içeriğinin özetinden türetilir; aynı video, adı ne olursa olsun, aynı pencereyi ve sonucu verir. İsteğe bağlı aralık. Kare çıkarmadaki kurallar (kısa kenar en az 128 piksel, en az 8 kare) aynen uygulanır
 - [x] Sonuç: kare başına iki dalın skorları, iki dalın video skorları, son skor, `P(sahte)`, eşik ve karar; modelin gördüğü kareler ve yüzler (en şüpheli kareler için)
 - [x] Testler: sahte kodlayıcı, oyuncak başlıklar ve sahte yüz bulucuyla (`test_video_tahminci.py`). Sahte veride (rastgele ağırlıklı küçük CLIP, aynı tohum) tahmincinin skorları kayıtlı skorlarla birebir aynı çıktı (8 video, aralıklı ikisi dahil)
-- [ ] `tahmin_kontrol.py`: val'den 100 video (her veri setinden sınıf başına 25) ham dosyalarından baştan değerlendirilip kayıtlı val skorlarıyla karşılaştırılır. Kabul: dal ve son skorlarda en büyük fark 0,05 logit'ten küçük, yüz bulunma ve karar uyuşmazlığı 0
+- [x] `tahmin_kontrol.py`: val'den 100 video (her veri setinden sınıf başına 25) ham dosyalarından baştan değerlendirilip kayıtlı val skorlarıyla karşılaştırılır. Kabul: dal ve son skorlarda en büyük fark 0,05 logit'ten küçük, yüz bulunma ve karar uyuşmazlığı 0
+  - Sonuç (24 Aralık, RTX 3050): **uyumlu**. En büyük fark kare dalında 0,0020, yüz dalında 0,0027, son skorda 0,0002 logit (GPU'da yarım hassasiyetin yuvarlaması; öznitelikler 64'lük, demoda 16'lık batch'le hesaplanıyor). Yüz bulunma ve karar uyuşmazlığı 0. Video başına 0,51 sn. Video başına sonuçlar `raporlar/metrikler/tahmin_kontrolu.csv`
+
+**7.2 Isı haritası** — `degerlendirme/isi_haritasi.py`, `VideoTahminci.isi_haritasi`, `araclar/isi_haritasi_ornekleri.py`, `ayarlar/demo.yaml`
+- [x] Kapatma yöntemi (Zeiler ve Fergus, 2014): karenin 32x32 piksellik bir parçası CLIP'in normalizasyon ortalamasıyla (normalize girdide sıfır) kapatılır, skordaki (logit) düşüşe bakılır; parça 16 piksel adımla kaydırılır (kare başına 169 kopya). Bir pikselin değeri onu kapatan parçaların ortalama düşüşü: pozitif (kırmızı) sahte yönüne, negatif (mavi) gerçek yönüne itiyor. Gradyan gerekmiyor, model değişmiyor
+- [x] Tam karelerde kapatma köşe maskesinden önce yapılır; maskelenen köşe haritada sıfır (model o bölgeyi görmüyor)
+- Sınırlılık: model kararını bütün kareye yayılmış bir dokudan (ör. sıkıştırma izleri) veriyorsa hiçbir parça tek başına skoru belirgin değiştirmez, harita zayıf çıkar. Haritanın gücü ("en büyük etki") bu yüzden haritayla birlikte gösterilir
+- [x] Testler: yalnızca belli bir bölgeye bakan oyuncak modelde harita o bölgeyi gösteriyor, bölgeden uzakta tam sıfır (`test_isi_haritasi.py`); tahmincide maskeli köşe sıfır
+- [ ] `isi_haritasi_ornekleri.py`: val'den her veri setinde en emin doğru sahte, en emin yanlış alarm ve en emin kaçırılan sahte; en şüpheli kare ve yüz haritalarıyla (`raporlar/grafikler/isi_haritasi_ornekleri_val.png`). Gözle kontrol edilecek
 - Rapor: giriş, GAN ve diğer üretim yöntemleri, ilgili çalışmalar, veri, yöntem, deney düzeni, sonuçlar, ablasyon, sınırlılıklar, sonuç
 
 ---
@@ -1117,6 +1126,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Shiohara ve Yamasaki, *Detecting Deepfakes with Self-Blended Images*, CVPR 2022.
 - Wang vd., *CNN-generated images are surprisingly easy to spot... for now*, CVPR 2020.
 - Yermakov vd., *Deepfake Detection that Generalizes Across Benchmarks* (GenD), 2025.
+- Zeiler ve Fergus, *Visualizing and Understanding Convolutional Networks*, ECCV 2014.
 - Kundu vd., *Towards a Universal Synthetic Video Detector: From Face or Background Manipulations to Fully AI-Generated Content* (UNITE), CVPR 2025.
 - Chen vd., *DeMamba: AI-Generated Video Detection on Million-Scale GenVideo Benchmark*, 2024.
 - Chandra vd., *Deepfake-Eval-2024: A Multi-Modal In-the-Wild Benchmark of Deepfakes Circulated in 2024*, 2025.

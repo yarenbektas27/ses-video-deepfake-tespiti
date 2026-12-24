@@ -1,0 +1,8 @@
+# Demo (araclar/demo.py) ve ısı haritası (degerlendirme/isi_haritasi.py) ayarları; PLAN.md Faz 7.
+
+isi_haritasi:
+  pencere: 32           # kapatılan parçanın kenarı (piksel; kareler 224x224)
+  adim: 16              # parçanın kaydırma adımı; 224'te kare başına 13 x 13 = 169 kopya
+  batch: 64             # CLIP'e bir seferde giden kopya
+
+en_supheli_sayisi: 3    # ısı haritası çizilen en şüpheli kare sayısı

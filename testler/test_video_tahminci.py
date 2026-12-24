@@ -24,6 +24,7 @@ from deepfake_tespit.tahmin.video_tahminci import (
     KARAR_GERCEK,
     KARAR_SAHTE,
     VideoTahminci,
+    en_supheli_kareler,
     video_uygun_mu,
 )
 
@@ -143,3 +144,20 @@ def test_uygun_olmayan_videolar_reddedilir(tmp_path):
                                           KARE_AYARLARI)
     assert video_uygun_mu({"genislik": 64, "yukseklik": 64, "kare_sayisi": 30},
                           KARE_AYARLARI) is None
+
+
+def test_isi_haritasi_maskeli_koseyi_sifir_gosterir(tmp_path):
+    model = tahminci()
+    sonuc = model.tahmin_et(ornek_video(tmp_path))
+    sira = en_supheli_kareler(sonuc["kare_kare_skorlari"], 1)[0]
+    harita, temel = model.isi_haritasi(sonuc["kare_kareleri"][sira], "kare", 8, 4, 16)
+    assert harita.shape == (32, 32)
+    assert temel == pytest.approx(sonuc["kare_kare_skorlari"][sira])
+    assert (harita[-4:, -4:] == 0).all()
+    assert np.abs(harita).max() > 0
+    yuz_haritasi, _ = model.isi_haritasi(sonuc["yuz_kareleri"][0], "yuz", 8, 4, 16)
+    assert yuz_haritasi[-4:, -4:].any()
+
+
+def test_en_supheli_kareler_skora_gore_siralanir():
+    assert en_supheli_kareler([0.1, 2.0, -1.0, 2.0, 0.5], 3) == [1, 3, 4]
