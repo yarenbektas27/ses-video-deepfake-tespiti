@@ -7,7 +7,9 @@ Kullanım (proje kökünden):
 import numpy as np
 import pytest
 
+from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.degerlendirme.birlestirme import (
+    birlestirici_egit,
     dallari_birlestir,
     ogrenilen_oznitelikler,
     video_skoru,
@@ -65,3 +67,15 @@ def test_ogrenilen_oznitelikler_yuz_yoksa_kare_skorunu_kullanir():
     assert np.array_equal(oznitelikler, [[5.0, 2.0, 1.0], [-1.0, -1.0, 0.0]])
     with pytest.raises(ValueError):
         ogrenilen_oznitelikler(np.array([1.0]), np.array([1.0, 2.0]))
+
+
+def test_birlestirici_egit_iki_dali_ayirir():
+    uretec = np.random.default_rng(0)
+    etiketler = np.array([ETIKET_GERCEK] * 50 + [ETIKET_SAHTE] * 50)
+    kare = np.where(etiketler == ETIKET_SAHTE, 3.0, -3.0) + uretec.normal(size=100)
+    yuz = kare + uretec.normal(size=100)
+    yuz[::4] = np.nan
+    model = birlestirici_egit(yuz, kare, etiketler)
+    tahminler = model.predict(ogrenilen_oznitelikler(yuz, kare))
+    assert np.mean(tahminler == etiketler) > 0.95
+    assert model.class_weight == "balanced"

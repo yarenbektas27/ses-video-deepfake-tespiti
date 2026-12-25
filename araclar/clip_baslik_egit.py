@@ -48,7 +48,11 @@ from deepfake_tespit.mimariler.video_baslik import (
     baslik_olustur,
     karelere_ac,
 )
-from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
+from deepfake_tespit.oznitelikler.video_oznitelik import (
+    egitim_bolumleri,
+    oznitelik_parcasi_oku,
+    veri_setlerini_oku,
+)
 
 CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
 GRUP_SUTUNLARI = ["veri_seti", "alt_kume", "cozunurluk"]
@@ -79,18 +83,8 @@ def secenekleri_oku():
 # Bir kaynağın bir bölümünü okur; veri seti "birlesik" ise iki veri setini art arda ekler. Video
 # bilgilerine veri seti sütunu eklenir.
 def bolum_oku(kaynak, veri_seti, bolum):
-    parcalar = []
-    for ad in (VERI_SETLERI if veri_seti == BIRLESIK else [veri_seti]):
-        oznitelikler, bilgi = oznitelik_parcasi_oku(CLIP_KLASORU / kaynak, ad, bolum)
-        parcalar.append((oznitelikler, bilgi.assign(veri_seti=ad)))
-    return (np.concatenate([oznitelikler for oznitelikler, _ in parcalar]),
-            pd.concat([bilgi for _, bilgi in parcalar], ignore_index=True))
-
-
-# Eğitim bölümlerinin adlarını döndürür: train ve bozulmalıysa train'in bozulmalı kopyaları.
-def egitim_bolumleri(bozulmali, kopya_sayisi):
-    ekler = ["train_bozulmali" + str(kopya) for kopya in range(1, kopya_sayisi + 1)]
-    return ["train"] + (ekler if bozulmali else [])
+    return veri_setlerini_oku(CLIP_KLASORU / kaynak,
+                              VERI_SETLERI if veri_seti == BIRLESIK else [veri_seti], bolum)
 
 
 # Başlığı val'in bozulmalı kopyasında ölçer; veri seti başına ve toplam EER ile AUC'yi döndürür.

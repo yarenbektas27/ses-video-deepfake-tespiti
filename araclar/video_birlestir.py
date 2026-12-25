@@ -40,7 +40,6 @@ import argparse
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, MODEL_KLASORU, TOHUM, ayar_yukle
@@ -48,6 +47,8 @@ from deepfake_tespit.degerlendirme.birlestirme import (
     BIRLESTIRME_YONTEMLERI,
     DAL_YONTEMLERI,
     OGRENILEN,
+    birlestirici_egit,
+    birlestirici_olustur,
     dallari_birlestir,
     ogrenilen_oznitelikler,
     skor_tablosu_adi,
@@ -114,12 +115,6 @@ def dallari_hesapla(ayarlar, yontem, bolum="val"):
                         VERI_SETLERI, bolum, yontem, ayarlar["en_yuksek_sayisi"])
 
 
-# Öğrenilen birleştirmenin modelini kurar: girdileri ogrenilen_oznitelikler'in verdiği küçük bir
-# lojistik regresyon.
-def birlestirici_olustur():
-    return LogisticRegression(class_weight="balanced", max_iter=1000)
-
-
 # Val'de çapraz doğrulamayla öğrenilen birleştirmenin skorlarını (logit) döndürür. Her video,
 # kendisinin bulunmadığı katlarda eğitilen modelden skor alır.
 def ogrenilen_skorlar(tablo, kat_sayisi):
@@ -141,9 +136,7 @@ def ogrenilen_skorlar(tablo, kat_sayisi):
 # Öğrenilen birleştiriciyi val'in tamamıyla eğitip kaydeder. Test kümelerinde ve demoda bu model
 # kullanılır; eşik ise çapraz doğrulama skorlarıyla seçilir (video_esik_sec.py).
 def birlestiriciyi_kaydet(tablo, yol):
-    model = birlestirici_olustur()
-    model.fit(ogrenilen_oznitelikler(tablo["yuz"], tablo["kare"]), tablo["etiket"].to_numpy())
-    joblib.dump(model, yol)
+    joblib.dump(birlestirici_egit(tablo["yuz"], tablo["kare"], tablo["etiket"]), yol)
 
 
 # Bir birleştirme yönteminin skorlarını veri setlerine göre ve birlikte ölçer. Ayrıca eşik

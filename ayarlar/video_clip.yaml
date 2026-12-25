@@ -115,3 +115,11 @@ esik:
   # Eşik, iki veri setinin dengeli hatalarının ortalamasını en aza indirecek şekilde seçilir.
   # Seçimin ne kadar iyimser olduğunu ölçmek için çapraz doğrulama katı sayısı.
   capraz_dogrulama_katlari: 5
+
+# Son sistemin görülmemiş üreticilerde ölçülmesi (araclar/video_uretici_disarida.py, PLAN.md 5.8a).
+# Her katta yüz ve kare başlıkları bu ayarlarla yeniden eğitilir. Adları birlestirme'deki
+# başlıklarla aynı kurguyu göstermeli (kaynak + "_birlesik" + "_bozulmali" + "_" + model); tutmazsa
+# script durur.
+uretici_disarida:
+  model: mlp
+  bozulmali: true

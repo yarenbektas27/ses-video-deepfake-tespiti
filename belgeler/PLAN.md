@@ -1098,6 +1098,29 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - SEINE ve ZeroScope (GenVideo testi) Faz 6'ya kadar açılmaz. Val'de yapılan seçim sayısı artıyor; raporda yazılır
 - **Adımlar (sıra maliyete ve beklenen kazanca göre; kazançlar tahmin, ölçüm değil):**
   - [ ] **5.8a Başlangıç ölçümü: son sistemle üretici dışarıda.** Her katta bir üretici (SVD, OpenSora, Latte, pika) dışarıda bırakılır. Yüz ve kare dalları train'in geri kalanıyla (Celeb-DF dahil, bozulmalı kopyalarla) eğitilir; birleştirici val'in geri kalanıyla eğitilir. Dışarıdaki üreticinin bütün train ve val videoları skorlanır (yüzü olanlar iki dalla, olmayanlar kare dalıyla, son sistemdeki gibi). Görülmemiş ve görülmüş EER, AUC ve iki eşikte (0,5 ve son sistemin eşiği) yakalanan pay. Kat başına iki MLP eğitimi; tahmini çalışma ~40–60 dk. Bu sayı sonraki bütün adımların karşılaştırma noktası. Kazancı yok, ama olmadan hiçbir iyileştirme seçilemez
+    - [x] Kod: `araclar/video_uretici_disarida.py`, `video_clip.yaml` (`uretici_disarida`). Kat başlıkları son sistemin başlıklarıyla aynı kurguda olmalı (adlarından denetleniyor). Ölçümler: görülmemiş, görülmüş ve Celeb-DF val; EER, AUC, kare dalının tek başına EER'ı, 0'da ve son sistemin eşiğinde yakalanan pay ve yanlış alarm. Video başına dal ve son skorlar `video_uretici_disarida_skorlar.csv`'ye yazılıyor (5.8b bunlarla yapılacak). `--ureticiler` ile tek kat (çıktılar `_kismi`)
+    - [x] İki script'te kullanılan fonksiyonlar `kaynak/`'a taşındı: `veri_setlerini_oku` ve `egitim_bolumleri` (`video_oznitelik.py`), `birlestirici_olustur` ve `birlestirici_egit` (`birlestirme.py`); testli. Sahte veride `clip_baslik_egit.py` ve `video_birlestir.py` taşımadan önceki çıktıların birebir aynısını üretti
+    - [x] Sahte veriyle denendi. Hiçbir üretici dışarıda bırakılmayınca kat başlıkları kayıtlı son sistem başlıklarıyla tam aynı skorları veriyor (fark 0,0): eğitim kurgusu son sistemle aynı
+    - [x] Yerelde çalıştırıldı (24 Aralık; dört kat ~81 dk, kat başına 12–38 dk). Tahminim (30–40 dk) yanlıştı
+    - **Sonuçlar (%; AUC hariç; eşik: son sistemin eşiği, logit 0,6849):**
+
+      | Dışarıdaki | 5.4b görülmemiş EER (MLP) | Görülmemiş EER | AUC | Kare dalı tek başına | Yakalanan (0) | Yakalanan (eşik) | Görülmüş EER | Celeb-DF EER |
+      |---|---|---|---|---|---|---|---|---|
+      | Latte | 18,54 | 16,40 | 0,912 | 17,50 | 17,5 | 11,8 | 1,47 | 14,87 |
+      | OpenSora | 7,11 | 5,87 | 0,986 | 6,25 | 71,8 | 63,7 | 1,29 | 17,47 |
+      | pika | 8,08 | 6,61 | 0,985 | 7,13 | 76,7 | 69,9 | 1,51 | 22,32 |
+      | SVD | 1,23 | 1,26 | 0,999 | 1,34 | 99,1 | 98,4 | 1,97 | 19,07 |
+      | **Ortalama** | 8,7 | **7,54** | 0,970 | 8,06 | 66,3 | **61,0** | 1,56 | 18,43 |
+
+      Gerçekler her katta GenVideo val'in 1.500 gerçek videosu; yanlış alarm eşikte %0,5–1,1. Celeb-DF val'de yanlış alarm eşikte %20–26 (son sistem çapraz doğrulamada %20,8), yakalanan %80–87
+    - **Bulgular:**
+      - **Başlangıç sayısı: görülmemiş üretici ortalaması %7,54.** 5.8'deki bütün iyileştirmeler bununla karşılaştırılır
+      - Son sistem eski kurgudan biraz daha iyi genelliyor (8,7 → 7,54); SVD dışındaki her üreticide 1–2 puan. İki veri setiyle ve bozulmalı kopyalarla eğitmenin etkisi olabilir
+      - **Eşik sorunu beklediğimden büyük.** Sıralama iyi (AUC 0,91–0,999), ama son sistemin eşiğinde görülmemiş Latte videolarının yalnızca %11,8'i yakalanıyor; ortalama %61. EER noktasında Latte'nin ~%84'ü yakalanırdı
+      - Takas: Eşiğin altında kalan sahteler GenVideo gerçeklerinden yine de yukarıda (yanlış alarm %0,8). Ama eşik iki veri seti için ortak ve Celeb-DF gerçeklerinde yanlış alarm zaten %24. Eşiği düşürmek Celeb-DF'te yanlış alarmı artırır; 5.8b'nin asıl sorusu bu
+      - Katın sistemi son sisteme yakın (Celeb-DF EER ve yanlış alarm benzer); son sistemin eşiğini katlara uygulamak makul bir yaklaşım
+      - Celeb-DF EER'ı katlar arasında 14,9–22,3; 309 videoda bu oynama gürültü. Hiçbir kat Celeb-DF'i bozmuyor
+      - Kare dalı tek başına birleşik sistemden biraz kötü (8,06 ve 7,54): yüz dalı ve birleştirici görülmemiş üreticide de küçük bir katkı veriyor
   - [ ] **5.8b Eşik ve kalibrasyon.** 5.8a'nın skorlarıyla yapılır, yeniden eğitim yok:
     - Dalların logit'leri birleştirilmeden önce ayrı ayrı aynı ölçeğe getirilir (her dal için Platt ölçeklemesi; "zaman kalırsa" listesindeki 2. madde buraya alındı). Kare dalının logit aralığı yüz dalınınkinden çok geniş (7.2'deki pika videosu)
     - Eşik kuralı aynı kalır (iki veri setinin dengeli hatasının ortalaması), ama GenVideo sahtelerinin skorları görülmüş val yerine 5.8a'nın görülmemiş skorlarından alınır. Yani eşik "görülmemiş bir üreticiyle karşılaşınca" durumuna göre seçilir

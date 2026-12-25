@@ -10,6 +10,7 @@ Yüz dalı ve kare dalı ayrı skorlar verir. Yüzü olmayan videoda yalnızca k
 """
 
 import numpy as np
+from sklearn.linear_model import LogisticRegression
 
 BIRLESTIRME_YONTEMLERI = ("ortalama", "medyan", "en_yuksek", "en_yuksek_k")
 DAL_YONTEMLERI = ("yalniz_kare", "en_yuksek", "ortalama")
@@ -81,3 +82,16 @@ def ogrenilen_oznitelikler(yuz_skorlari, kare_skorlari):
     yuzu_olan = ~np.isnan(yuz_skorlari)
     return np.column_stack([kare_skorlari, np.where(yuzu_olan, yuz_skorlari, kare_skorlari),
                             yuzu_olan.astype(np.float64)])
+
+
+# Öğrenilen birleştirmenin modelini kurar: girdileri ogrenilen_oznitelikler'in verdiği, sınıf
+# ağırlıklı küçük bir lojistik regresyon.
+def birlestirici_olustur():
+    return LogisticRegression(class_weight="balanced", max_iter=1000)
+
+
+# Öğrenilen birleştiriciyi verilen videoların dal skorları (logit) ve etiketleriyle eğitip
+# döndürür.
+def birlestirici_egit(yuz_skorlari, kare_skorlari, etiketler):
+    model = birlestirici_olustur()
+    return model.fit(ogrenilen_oznitelikler(yuz_skorlari, kare_skorlari), np.asarray(etiketler))

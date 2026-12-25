@@ -352,4 +352,5 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Zamansal başlıkta biçim tuzağı var: GenVideo sahtelerinin çoğu 7–8 kare/sn; kaynak kare 16'dan azsa şeritte aynı kare tekrar ediyor, gerçeklerde etmiyor. Tekrarlar sayılmadan zamansal başlık eğitilmez.
   - Test üreticileriyle aynı temel modelden türeyen bir üretici eğitime girerse test görülmemiş olmaktan çıkar (ZeroScope ve I2VGen-XL aynı ekipten). Bu yüzden I2VGen-XL en sonda; eklenirse raporda yazılır.
   - Val'de yapılan seçim sayısı artıyor; raporda belirtilecek.
+- **Başlangıç ölçümü (5.8a, 24 Aralık):** Son sistemle görülmemiş üretici ortalaması %7,54 (Latte 16,40, pika 6,61, OpenSora 5,87, SVD 1,26); AUC ortalama 0,970. Son sistemin eşiğinde görülmemiş sahtelerin ortalama %61'i yakalanıyor, Latte'nin %11,8'i. Sıralama iyi, eşik değil; bu yüzden 5.8b (eşik ve kalibrasyon) önemli.
 - **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir.

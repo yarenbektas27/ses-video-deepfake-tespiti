@@ -78,3 +78,20 @@ def oznitelik_parcasi_oku(klasor, veri_seti, bolum):
     if len(bilgi) != len(oznitelikler):
         raise ValueError("Öznitelik ve bilgi dosyalarının satır sayıları farklı: " + on_ek)
     return oznitelikler, bilgi
+
+
+# Birden fazla veri setinin aynı bölümünü okuyup art arda ekler; bilgi tablosuna veri seti
+# sütunu eklenir. Satırlar verilen veri seti sırasıyla gelir.
+def veri_setlerini_oku(klasor, veri_setleri, bolum):
+    parcalar = [oznitelik_parcasi_oku(klasor, ad, bolum) for ad in veri_setleri]
+    oznitelikler = np.concatenate([parca[0] for parca in parcalar])
+    bilgi = pd.concat([parca[1].assign(veri_seti=ad) for ad, parca in zip(veri_setleri, parcalar)],
+                      ignore_index=True)
+    return oznitelikler, bilgi
+
+
+# Eğitim bölümlerinin adlarını döndürür: train ve bozulmalıysa train'in bozulmalı kopyaları
+# (train_bozulmali1, train_bozulmali2, ...).
+def egitim_bolumleri(bozulmali, kopya_sayisi):
+    ekler = ["train_bozulmali" + str(kopya) for kopya in range(1, kopya_sayisi + 1)]
+    return ["train"] + (ekler if bozulmali else [])

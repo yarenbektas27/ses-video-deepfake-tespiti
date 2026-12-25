@@ -12,10 +12,12 @@ import pandas as pd
 import pytest
 
 from deepfake_tespit.oznitelikler.video_oznitelik import (
+    egitim_bolumleri,
     halka_ortalamasi,
     oznitelik_parcasi_oku,
     log_guc_spektrumu,
     merkez_uzakliklari,
+    veri_setlerini_oku,
     video_spektrum_ozniteligi,
 )
 
@@ -81,3 +83,21 @@ def test_oznitelik_parcasi_oku_dosyalari_birlikte_okur_ve_denetler(tmp_path):
     kisa_bilgi.to_csv(tmp_path / "set_train_bilgi.csv", index=False)
     with pytest.raises(ValueError):
         oznitelik_parcasi_oku(tmp_path, "set", "train")
+
+
+def test_veri_setlerini_oku_parcalari_sirayla_ekler(tmp_path):
+    for ad, sayi in [("bir", 2), ("iki", 3)]:
+        np.save(tmp_path / (ad + "_val_X.npy"), np.full((sayi, 4), sayi))
+        pd.DataFrame({"dosya_id": [ad + str(sira) for sira in range(sayi)],
+                      "etiket": [0] * sayi}).to_csv(tmp_path / (ad + "_val_bilgi.csv"),
+                                                    index=False)
+    oznitelikler, bilgi = veri_setlerini_oku(tmp_path, ["iki", "bir"], "val")
+    assert oznitelikler.shape == (5, 4)
+    assert list(oznitelikler[:, 0]) == [3, 3, 3, 2, 2]
+    assert list(bilgi["veri_seti"]) == ["iki"] * 3 + ["bir"] * 2
+    assert list(bilgi.index) == list(range(5))
+
+
+def test_egitim_bolumleri_bozulmali_kopyalari_ekler():
+    assert egitim_bolumleri(False, 2) == ["train"]
+    assert egitim_bolumleri(True, 2) == ["train", "train_bozulmali1", "train_bozulmali2"]
