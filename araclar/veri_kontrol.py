@@ -33,6 +33,10 @@ KLASOR_KONTROLLERI = [
     ("genvideo", "SEINE", ".mp4", 2000),
     ("genvideo", "ZeroScope", ".mp4", 2000),
     ("genvideo", "gercek", ".mp4", 10000),
+    # 5.8e'de eklenen eğitim üreticileri (PLAN.md 5.8)
+    ("genvideo", "VideoCrafter", ".mp4", 2000),
+    ("genvideo", "DynamiCrafter", ".mp4", 2000),
+    ("genvideo", "SD", ".mp4", 2000),
 ]
 
 # (veri seti, dosya adı)

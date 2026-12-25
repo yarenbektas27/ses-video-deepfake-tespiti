@@ -12,7 +12,12 @@ sistemin bütün parçaları her katta yeniden kurulur:
 - görülmemiş: dışarıdaki üreticinin bütün train ve val videoları, GenVideo val gerçeklerine karşı
   (üretici eğitimde hiç görülmediği için train videoları da kullanılabilir);
 - görülmüş: kalan üreticilerin val videoları, aynı gerçeklere karşı;
-- Celeb-DF val (Celeb-DF her katta eğitimde; katın sistemini bozmadığını görmek için).
+- Celeb-DF val (Celeb-DF her katta eğitimde; katın sistemini bozmadığını görmek için);
+- görülmemiş, Celeb-DF gerçeklerine karşı: dışarıdaki üreticinin videoları, Celeb-DF val'in
+  gerçeklerine karşı. GenVideo'nun gerçekleri modelin çok iyi tanıdığı tek bir kaynaktan geliyor
+  (5.8a'da kare dalı logit'lerinin ortancası −90); bu ölçüm başka bir kaynaktan gelen gerçeklere
+  karşı ne olduğunu gösterir (PLAN.md 5.8, KARARLAR.md 31). İçerik de farklı (Celeb-DF'de hep
+  yüz var); kesin değil, yaklaşık bir gösterge.
 EER ve AUC'nin yanında yakalanan pay ve yanlış alarm iki eşikte verilir: 0 (olasılık 0,5) ve son
 sistemin eşiği (video_esik.yaml). Katların sistemleri son sistemle tam aynı veriyle eğitilmediği
 için son sistemin eşiği onlara tam uymayabilir; yaklaşık bir gösterge. Kare dalının tek başına
@@ -24,9 +29,17 @@ EER'ı da yazılır (5.4b ile karşılaştırmak için).
 Her videonun dal ve son skorları da kaydedilir; 5.8b (eşik ve kalibrasyon) bu tabloyla yapılır.
 Test bölümleri ve test üreticileri (SEINE, ZeroScope) hiç okunmaz.
 
+--haric ile verilen üreticiler hiçbir katta eğitime, birleştiriciye ve ölçümlere girmez. Yeni bir
+üretici eklendiğinde öznitelik dosyaları baştan çıkarıldığı için (satır sırası değişiyor) başlangıç
+sayısı yeni dosyalarla, yeni üreticiler hariç tutularak yeniden ölçülür; yeni üreticilerin kazancı
+bu sayıyla karşılaştırılır (PLAN.md 5.8e).
+
 Kullanım (proje kökünden):
     python araclar/video_uretici_disarida.py
     python araclar/video_uretici_disarida.py --ureticiler Latte
+    python araclar/video_uretici_disarida.py --haric VideoCrafter DynamiCrafter SD
+    python araclar/video_uretici_disarida.py --ureticiler Latte OpenSora SVD pika \
+        --ad yeni_ureticiler
 """
 
 import argparse
@@ -66,8 +79,14 @@ def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Son video sistemini, her eğitim üreticisini "
                                                       "sırayla dışarıda bırakarak ölçer.")
     ayristirici.add_argument("--ureticiler", nargs="+", default=None,
-                             help="Yalnızca bu üreticiler dışarıda bırakılır (deneme için); "
-                                  "çıktıların adına _kismi eklenir.")
+                             help="Yalnızca bu üreticiler dışarıda bırakılır; çıktıların adına "
+                                  "_kismi eklenir.")
+    ayristirici.add_argument("--haric", nargs="+", default=[],
+                             help="Bu üreticiler hiçbir katta kullanılmaz (eğitim, birleştirici, "
+                                  "ölçüm); çıktıların adına _haric eklenir.")
+    ayristirici.add_argument("--ad", default=None,
+                             help="Çıktıların adına _kismi ve _haric yerine bu ek eklenir "
+                                  "(ör. yeni_ureticiler).")
     return ayristirici.parse_args()
 
 
@@ -91,25 +110,31 @@ def egitim_verisini_oku(kaynak, bolumler):
             pd.concat([parca[1] for parca in parcalar], ignore_index=True))
 
 
-# Bir tablodaki, dışarıda bırakılan üreticiye ait GenVideo videolarını gösteren maskeyi döndürür.
-def disaridaki_maskesi(bilgi, uretici):
-    return ((bilgi["veri_seti"] == URETILMIS_VERI_SETI) & (bilgi["alt_kume"] == uretici)).to_numpy()
+# Bir tablodaki, verilen üreticilerden birine ait GenVideo videolarını gösteren maskeyi döndürür.
+# Tek bir üretici adı da verilebilir.
+def disaridaki_maskesi(bilgi, ureticiler):
+    ureticiler = [ureticiler] if isinstance(ureticiler, str) else list(ureticiler)
+    return ((bilgi["veri_seti"] == URETILMIS_VERI_SETI)
+            & bilgi["alt_kume"].isin(ureticiler)).to_numpy()
 
 
-# Başlığı, dışarıdaki üreticinin videoları çıkarılmış eğitim verisiyle eğitip döndürür.
-def disarida_egit(oznitelikler, bilgi, uretici, model_adi, parametreler):
-    kalan = ~disaridaki_maskesi(bilgi, uretici)
+# Başlığı, dışarıdaki üreticinin ve hariç tutulan üreticilerin videoları çıkarılmış eğitim
+# verisiyle eğitip döndürür.
+def disarida_egit(oznitelikler, bilgi, uretici, model_adi, parametreler, haric=()):
+    kalan = ~disaridaki_maskesi(bilgi, [uretici, *haric])
     kareler, kare_etiketleri = karelere_ac(oznitelikler[kalan], bilgi["etiket"].to_numpy()[kalan])
     return baslik_egit(baslik_olustur(model_adi, parametreler), kareler, kare_etiketleri)
 
 
 # Katın başlıklarıyla val'in ve dışarıdaki üreticinin train videolarının dal skorlarını hesaplar,
-# birleştiriciyi katın val videolarıyla eğitir ve son skorları ekler. Video başına bir satır.
-def kat_skorlari(basliklar, uretici, birlestirme):
+# birleştiriciyi katın val videolarıyla eğitir ve son skorları ekler. Hariç tutulan üreticilerin
+# videoları tablodan çıkarılır. Video başına bir satır.
+def kat_skorlari(basliklar, uretici, birlestirme, haric=()):
     yontem = birlestirme["kare_yontemi"]
     en_yuksek_sayisi = birlestirme["en_yuksek_sayisi"]
     val = dal_skorlari(basliklar["yuz"], basliklar["kare"], VERI_SETLERI, "val", yontem,
                        en_yuksek_sayisi).assign(bolum="val")
+    val = val[~disaridaki_maskesi(val, haric)]
     val["rol"] = np.where(disaridaki_maskesi(val, uretici), ROL_GORULMEMIS, ROL_VAL)
     train = dal_skorlari(basliklar["yuz"], basliklar["kare"], [URETILMIS_VERI_SETI], "train",
                          yontem, en_yuksek_sayisi)
@@ -123,7 +148,8 @@ def kat_skorlari(basliklar, uretici, birlestirme):
     return tablo.assign(disaridaki=uretici)
 
 
-# Katın skor tablosundan üç ölçümün (görülmemiş, görülmüş, Celeb-DF) satırlarını hesaplar.
+# Katın skor tablosundan dört ölçümün (görülmemiş, görülmüş, Celeb-DF, görülmemiş sahteler
+# Celeb-DF gerçeklerine karşı) satırlarını hesaplar.
 def olcumleri_hesapla(tablo, esik):
     etiketler = tablo["etiket"].to_numpy()
     val = (tablo["rol"] == ROL_VAL).to_numpy()
@@ -133,7 +159,8 @@ def olcumleri_hesapla(tablo, esik):
     gorulmemis = (tablo["rol"] == ROL_GORULMEMIS).to_numpy()
     olcumler = [("gorulmemis", val & uretilmis & gercek, gorulmemis),
                 ("gorulmus", val & uretilmis & gercek, val & uretilmis & sahte),
-                ("celebdf_v2", val & ~uretilmis & gercek, val & ~uretilmis & sahte)]
+                ("celebdf_v2", val & ~uretilmis & gercek, val & ~uretilmis & sahte),
+                ("gorulmemis_celebdf_gercek", val & ~uretilmis & gercek, gorulmemis)]
     son = tablo["son"].to_numpy()
     satirlar = []
     for olcum, gercekler, sahteler in olcumler:
@@ -181,6 +208,11 @@ def main():
     kare_bilgisi = egitim["kare"][1]
     ureticiler = sorted(set(kare_bilgisi.loc[kare_bilgisi["veri_seti"] == URETILMIS_VERI_SETI,
                                              "alt_kume"]) - {GERCEK_ALT_KUMESI})
+    haric = secenekler.haric
+    bilinmeyen = sorted(set(haric) - set(ureticiler))
+    if bilinmeyen:
+        raise ValueError("Eğitimde olmayan üretici hariç tutulamaz: " + ", ".join(bilinmeyen))
+    ureticiler = [uretici for uretici in ureticiler if uretici not in haric]
     kismi = secenekler.ureticiler is not None
     if kismi:
         bilinmeyen = sorted(set(secenekler.ureticiler) - set(ureticiler))
@@ -191,7 +223,8 @@ def main():
     print("Sistem:", birlestirme["yuz_basligi"], "+", birlestirme["kare_basligi"], "+",
           birlestirme["kare_yontemi"], "+", birlestirme["dal_yontemi"], "| eşik (logit):",
           round(esik, 4))
-    print("Eğitim bölümleri:", bolumler, "| dışarıda bırakılacaklar:", ureticiler)
+    print("Eğitim bölümleri:", bolumler, "| dışarıda bırakılacaklar:", ureticiler,
+          "| hariç:", haric if haric else "yok")
     for kaynak in KAYNAKLAR:
         print("  ", kaynak, "eğitim videoları:", len(egitim[kaynak][1]))
 
@@ -200,19 +233,21 @@ def main():
     for uretici in ureticiler:
         baslangic = time.time()
         basliklar = {kaynak: disarida_egit(egitim[kaynak][0], egitim[kaynak][1], uretici,
-                                           model_adi, parametreler)
+                                           model_adi, parametreler, haric)
                      for kaynak in KAYNAKLAR}
-        tablo = kat_skorlari(basliklar, uretici, birlestirme)
+        tablo = kat_skorlari(basliklar, uretici, birlestirme, haric)
         kat_satirlari = olcumleri_hesapla(tablo, esik)
         satirlar += kat_satirlari
         tablolar.append(tablo)
         print("  ", uretici, "dışarıda | süre (dk):", round((time.time() - baslangic) / 60, 1),
               "| görülmemiş EER:", round(100 * kat_satirlari[0]["eer"], 2),
               "| görülmüş EER:", round(100 * kat_satirlari[1]["eer"], 2),
-              "| Celeb-DF EER:", round(100 * kat_satirlari[2]["eer"], 2))
+              "| Celeb-DF EER:", round(100 * kat_satirlari[2]["eer"], 2),
+              "| görülmemiş, Celeb-DF gerçeklerine karşı:", round(100 * kat_satirlari[3]["eer"], 2))
 
     sonuc = pd.DataFrame(satirlar)
-    ek = "_kismi" if kismi else ""
+    ek = ("_" + secenekler.ad if secenekler.ad
+          else ("_haric" if haric else "") + ("_kismi" if kismi else ""))
     METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
     olcum_yolu = METRIK_KLASORU / (CIKTI_ADI + ek + ".csv")
     skor_yolu = METRIK_KLASORU / (CIKTI_ADI + "_skorlar" + ek + ".csv")

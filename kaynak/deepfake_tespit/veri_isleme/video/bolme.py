@@ -77,3 +77,30 @@ def genvideo_bol(tablo, val_orani, gercek_test_orani, tohum=TOHUM):
     bolumler[tablo["dosya_id"].isin(gercek_test)] = "test"
     bolumler[tablo["dosya_id"].isin(gercek_val | sahte_val)] = "val"
     return bolumler
+
+
+# Önceki bölme listesindeki GenVideo videolarının bölümlerini korur, listede olmayanları böler
+# (PLAN.md 5.8e). genvideo_bol eğitim sahtelerinin val'ini bütün üreticilerin ortak havuzundan
+# seçtiği için yeni bir üretici eklenip baştan bölünseydi eski videoların da yeri değişirdi.
+# Yeni videolardan test üreticilerininki testte kalır; eğitim üreticilerinin her birinin
+# val_orani kadarı val'e ayrılır (üretici başına ayrı seçim). Önceki listedeki bir video tabloda
+# yoksa ya da listede olmayan bir gerçek video varsa hata verir: gerçeklerin bölmesi bütün
+# gerçeklerden birlikte seçiliyor, yeni gerçekler ayrıca düşünülmeli.
+def genvideo_yenileri_bol(tablo, onceki, val_orani, tohum=TOHUM):
+    onceki_bolumler = dict(zip(onceki["dosya_id"], onceki["bolum"]))
+    kaybolan = set(onceki_bolumler) - set(tablo["dosya_id"])
+    if kaybolan:
+        raise ValueError("Önceki bölme listesindeki " + str(len(kaybolan)) + " video tabloda yok: "
+                         + str(sorted(kaybolan)[:5]))
+    bolumler = tablo["dosya_id"].map(onceki_bolumler)
+    yeni = bolumler.isna()
+    if (yeni & (tablo["etiket"] == ETIKET_GERCEK)).any():
+        raise ValueError("Önceki bölme listesinde olmayan gerçek videolar var; gerçeklerin bölmesi "
+                         "bütün gerçeklerden birlikte seçildiği için kendiliğinden eklenmez.")
+    bolumler[yeni] = tablo.loc[yeni, "bolum"]
+    yeni_egitim = yeni & (tablo["bolum"] == "train")
+    for uretici in sorted(tablo.loc[yeni_egitim, "uretici"].unique()):
+        secili = yeni_egitim & (tablo["uretici"] == uretici)
+        val = rastgele_sec(tablo.loc[secili, "dosya_id"], val_orani, tohum + 1)
+        bolumler[secili & tablo["dosya_id"].isin(val)] = "val"
+    return bolumler

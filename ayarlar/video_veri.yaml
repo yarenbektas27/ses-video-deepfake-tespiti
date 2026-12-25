@@ -12,8 +12,12 @@ genvideo:
     SEINE: SEINE.tar.gz
     ZeroScope: ZeroScope.tar.gz
     gercek: Real_part_aa          # gerçek videoların 3 parçasının ilki; sonu kesik
+    # 5.8e'de eklenenler (PLAN.md 5.8): yalnızca eğitim için, test üreticisi değil
+    VideoCrafter: VideoCrafter.tar.gz
+    DynamiCrafter: DynamicCrafter.tar.gz   # arşivin adı veri setinde böyle yazılmış
+    SD: SD.tar.gz
   gercek_klasoru: gercek
-  egitim_ureticileri: [SVD, OpenSora, Latte, pika]
+  egitim_ureticileri: [SVD, OpenSora, Latte, pika, VideoCrafter, DynamiCrafter, SD]
   test_ureticileri: [SEINE, ZeroScope]     # eğitimde hiç görülmez
   sahte_sayisi: 2000              # üretici başına seçilen video
   gercek_sayisi: 10000

@@ -353,4 +353,10 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Test üreticileriyle aynı temel modelden türeyen bir üretici eğitime girerse test görülmemiş olmaktan çıkar (ZeroScope ve I2VGen-XL aynı ekipten). Bu yüzden I2VGen-XL en sonda; eklenirse raporda yazılır.
   - Val'de yapılan seçim sayısı artıyor; raporda belirtilecek.
 - **Başlangıç ölçümü (5.8a, 24 Aralık):** Son sistemle görülmemiş üretici ortalaması %7,54 (Latte 16,40, pika 6,61, OpenSora 5,87, SVD 1,26); AUC ortalama 0,970. Son sistemin eşiğinde görülmemiş sahtelerin ortalama %61'i yakalanıyor, Latte'nin %11,8'i. Sıralama iyi, eşik değil; bu yüzden 5.8b (eşik ve kalibrasyon) önemli.
+- **Skorların incelenmesi ve plan değişikliği (25 Aralık):**
+  - Model "gerçek" sınıfını büyük ölçüde "GenVideo'nun gerçek videosu" olarak öğrenmiş: val'de kare dalı logit'inin ortancası GenVideo gerçeklerinde −90,6, Celeb-DF gerçeklerinde +1,5. Görülmemiş sahteler Celeb-DF gerçeklerine karşı ortalama EER %32,2, AUC 0,712 (GenVideo gerçeklerine karşı %7,5 ve 0,970); Latte'de AUC 0,324. Yalnızca yüzlü videolarla da aynı. %7,54 iyimser.
+  - **5.8b iptal:** Eşik kuralı görülmemiş skorlarla da ~0,95'i seçiyor (Celeb-DF belirliyor); eşiği düşürmek Celeb-DF'te yanlış alarmı hızla artırıyor (eşik 0'da %39). Dal başına Platt ölçeklemesi doğrusal birleştiricinin önünde etkisiz; önerim yanlıştı.
+  - **Kural eki (hiçbir aday ölçülmeden):** Görülmemiş sahtelerin Celeb-DF gerçeklerine karşı EER'ı ikinci koruma ölçütü; 2 puandan fazla kötüleştiren değişiklik alınmaz.
+  - **Düzeltme:** "Daha fazla gerçek video görülmemiş sahteleri yakalamayı etkilemez" demiştim. Aynı kaynaktan videolar için doğru; farklı kaynaklardan gerçek videolar büyük ihtimalle çok işe yarar (PLAN.md 5.8g).
+  - **Sıra:** 5.8e (yeni üreticiler), sonra 5.8c, 5.8d. Yeni üreticiler eklenirken eski videoların bölümleri korunuyor (eski bölme kodu 2.020 eski videonun yerini değiştirecekti).
 - **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir.

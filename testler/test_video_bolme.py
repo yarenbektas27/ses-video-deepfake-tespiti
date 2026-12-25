@@ -15,6 +15,7 @@ from deepfake_tespit.veri_isleme.video.bolme import (
     DISLANDI,
     celebdf_bol,
     genvideo_bol,
+    genvideo_yenileri_bol,
     video_kisileri,
 )
 
@@ -107,6 +108,45 @@ def test_genvideo_bolmesi_tekrarlanabilir_ve_siradan_bagimsiz():
     karisik = tablo.sample(frac=1, random_state=3)
     assert genvideo_bol(karisik, 0.15, 0.15, tohum=1).sort_index().equals(bolumler)
     assert not genvideo_bol(tablo, 0.15, 0.15, tohum=2).equals(bolumler)
+
+
+# Örnek tabloya yeni bir eğitim üreticisi (400 video) ve yeni bir test üreticisi (100 video)
+# ekler.
+def yeni_ureticili(tablo):
+    satirlar = [("VideoCrafter_" + str(numara), "VideoCrafter", ETIKET_SAHTE, "train")
+                for numara in range(400)]
+    satirlar += [("YeniTest_" + str(numara), "YeniTest", ETIKET_SAHTE, "test")
+                 for numara in range(100)]
+    yeni = pd.DataFrame(satirlar, columns=["dosya_id", "uretici", "etiket", "bolum"])
+    return pd.concat([tablo, yeni], ignore_index=True)
+
+
+def test_genvideo_yenileri_bol_eski_videolarin_yerini_korur():
+    tablo = genvideo_ornegi()
+    onceki = tablo.assign(bolum=genvideo_bol(tablo, 0.15, 0.15, tohum=1))
+    genis = yeni_ureticili(tablo)
+    bolumler = genvideo_yenileri_bol(genis, onceki, 0.15, tohum=1)
+    assert bolumler[:len(tablo)].equals(onceki["bolum"])
+    yeni_egitim = genis["uretici"] == "VideoCrafter"
+    assert bolumler[yeni_egitim].value_counts().to_dict() == {"train": 340, "val": 60}
+    assert (bolumler[genis["uretici"] == "YeniTest"] == "test").all()
+    bastan = genvideo_bol(genis, 0.15, 0.15, tohum=1)
+    assert not bastan[:len(tablo)].equals(onceki["bolum"])
+
+
+def test_genvideo_yenileri_bol_siradan_bagimsiz_ve_hatalari_yakalar():
+    tablo = genvideo_ornegi()
+    onceki = tablo.assign(bolum=genvideo_bol(tablo, 0.15, 0.15, tohum=1))
+    genis = yeni_ureticili(tablo)
+    bolumler = genvideo_yenileri_bol(genis, onceki, 0.15, tohum=1)
+    karisik = genis.sample(frac=1, random_state=3)
+    assert genvideo_yenileri_bol(karisik, onceki, 0.15, tohum=1).sort_index().equals(bolumler)
+    with pytest.raises(ValueError):
+        genvideo_yenileri_bol(genis.iloc[1:], onceki, 0.15, tohum=1)
+    yeni_gercek = pd.DataFrame([("real_yeni", "gercek", ETIKET_GERCEK, "train")],
+                               columns=genis.columns)
+    with pytest.raises(ValueError):
+        genvideo_yenileri_bol(pd.concat([genis, yeni_gercek], ignore_index=True), onceki, 0.15)
 
 
 @pytest.mark.parametrize("kaynak, beklenen", [("", {"id1"}), (float("nan"), {"id1"}),
