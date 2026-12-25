@@ -1155,8 +1155,19 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
     - **Sıra değişti (25 Aralık):** 5.8b iptal edildi ve arşivler indi; 5.8e, 5.8c ve 5.8d'den önce yapılıyor
     - [x] Arşivler indi (VideoCrafter 15,44 GB, DynamicCrafter 16,62 GB, SD 16,12 GB; sayfadakilerle aynı). `video_veri.yaml`'a eklendi (klasör adı `DynamiCrafter`, modelin doğru adı; arşivin adı veri setinde `DynamicCrafter.tar.gz`). Her birinden 2.000 video çıkarıldı (~5 dk). SD arşivinde 10.000 değil 8.169 video var. SD videoları çok küçük (2.000 video 1,13 GB; ötekiler 3,1–3,4 GB); biçimi ayrıca kontrol edilecek
     - [x] **Bölme düzeltmesi** (`bolme.genvideo_yenileri_bol`, `video_bol.py`; testli): `genvideo_bol` eğitim sahtelerinin val'ini bütün üreticilerin ortak havuzundan seçiyor. Yeni üreticilerle baştan bölünseydi eski 21.863 GenVideo videosundan 2.020'sinin yeri değişecekti (gerçek liste ve sahte tabloyla denendi); 5.8a'nın sonuçları ve son sistemin eşiği karşılaştırılamaz olurdu. Artık bölme listesi varsa eski videoların bölümü korunuyor, yalnızca listede olmayanlar bölünüyor: üretici başına %15'i val (yeni üreticilerde 300'er). Listede olmayan gerçek video varsa ya da eski bir video tablodan kaybolduysa script duruyor; Celeb-DF'nin bölümleri önceki listeyle aynı çıkmazsa da duruyor. Aynı denemede eski 28.392 satırın hiçbiri yer değiştirmedi
-    - [ ] Tablolar (`video_hazirla.py`) ve biçim özeti (`video_ozellikleri.py`): yeni üreticilerin çözünürlüğü, kare hızı, süresi ve bit hızı; biçim tuzağı açısından gerçeklerle ve öteki üreticilerle karşılaştırılır
-    - [ ] Bölme (`video_bol.py`), kare ve yüz şeritleri (`kare_cikar.py`, `yuz_cikar.py`; şeridi olan video atlanıyor, yalnızca yeni videolar işleniyor)
+    - [x] Tablolar (`video_hazirla.py`, 23,6 dk) ve biçim özeti (`video_ozellikleri.py`). Okunamayan yeni video: VideoCrafter 70, DynamiCrafter 36 (eski 137 aynı); tabloya 5.894 yeni video girdi. Dosya adları `<üretici>_<numara>.mp4` (DynamiCrafter'da arşivdeki gibi `DynamicCrafter_...`); çakışma yok. Biçim (gerçekler çoğu 640x360, 29 kare/sn, ~10 sn, 669 kbps):
+
+      | Üretici | Çözünürlük | Kare/sn | Süre | Kare | Bit hızı (ortanca) |
+      |---|---|---|---|---|---|
+      | VideoCrafter | 1024x576 | 10 | 1,6 sn | 16 | 7.840 kbps |
+      | DynamiCrafter | 1024x576 | 8 | 2,0 sn | 16 | 6.486 kbps |
+      | SD | 512x512 | 4 | 6 sn (2–6) | 24 (8–24) | 903 kbps |
+
+      - SD'nin küçük olmasının nedeni saniyede 4 kare. Kareler 2–4 sn'lik pencereden alındığı için SD şeritlerinde aynı kare çok tekrar edecek (5.8d'nin kare tekrarı kontrolü). En az 8 kare kuralını hepsi geçiyor
+      - **Yeni risk:** 1024x576 artık dört sahte üreticide (SVD, VideoCrafter, DynamiCrafter ve test üreticisi SEINE), gerçeklerde hiç yok. 224'e küçültürken bu videolar 640x360'lıklardan çok daha fazla küçülüyor (0,39'a karşı 0,62). Model küçültmenin izini öğrenirse SEINE'deki test sonucu olduğundan iyi görünür. Faz 6'da çözünürlüğe göre sonuçlar ve biçim modeliyle ölçülecek (`KARARLAR.md` 17)
+      - Bit hızlarının yüksek olması kareleri etkilemiyor: bütün kareler 224'e küçültülüp aynı JPEG kalitesiyle kaydediliyor
+    - [x] Bölme (`video_bol.py`): eski 21.863 GenVideo videosunun bölümü korundu, Celeb-DF önceki listeyle aynı; eski üreticilerin sayıları değişmedi. 5.894 yeni videonun %15'i val: VideoCrafter 1.640 / 290, DynamiCrafter 1.669 / 295, SD 1.700 / 300 (train / val). GenVideo artık train 7.000 gerçek / 11.739 sahte, val 1.500 / 2.073
+    - [ ] Kare ve yüz şeritleri (`kare_cikar.py`, `yuz_cikar.py`; şeridi olan video atlanıyor, yalnızca yeni videolar işleniyor)
     - [ ] Filigran ve siyah bant kontrolü (`04_video_kesif.ipynb`, yeni üreticiler gruplara eklenir). Filigran bulunursa maskeyle kapanıp kapanmadığına bakılır (`KARARLAR.md` 22)
     - [ ] CLIP öznitelikleri: script dosyası olan parçayı atladığı için GenVideo'nun train ve val parçaları (temiz ve bozulmalı) baştan çıkarılır. Eski parçalar silinmez, yedeklenir; eski videoların yeni öznitelikleri yedekteki hâlleriyle karşılaştırılır
     - [ ] **Yeni başlangıç sayısı:** öznitelik dosyalarının satır sırası değiştiği için (MLP'nin eğitimi örnek sırasına bağlı) 5.8a yeni dosyalarla, yeni üreticiler hariç tutularak yeniden çalıştırılır (`--haric VideoCrafter DynamiCrafter SD`). %7,54'e yakın çıkmalı; yeni üreticilerin kazancı bu sayıyla karşılaştırılır
