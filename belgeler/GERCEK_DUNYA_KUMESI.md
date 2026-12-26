@@ -34,6 +34,7 @@ Etiketin **kesin** olması, sayıdan önemli. Emin olunmayan video alınmaz.
 **Sahte sayılır, eğer:**
 - Yapımcısı yapay zekâyla üretildiğini açıkça söylemişse (video açıklaması, kanal adı, "#AI", platformun "yapay zekâ ile üretildi" etiketi), ya da
 - Bir doğrulama kuruluşu (Teyit.org, Doğruluk Payı, AFP Doğrulama, Snopes, Reuters Fact Check vb.) sahte olduğunu yazmışsa.
+- **Yeniden yüklemeler:** Video başka birinin yüklemesiyse (kanal yapımcının kendisi değilse) yükleyenin başlığı ya da etiketi kanıt sayılmaz; kanıt yapımcının kendi açıklaması ya da bir haber veya doğrulama yazısıdır (ör. gd_011: yapımcının bir gazeteye doğrulaması). Platformun kendi etiketi ("Yapay zekayla oluşturuldu") yeniden yüklemede de kanıt sayılır.
 
 **Gerçek sayılır, eğer:**
 - Güvenilir bir haber kuruluşunun ya da kişinin/kurumun kendi resmi hesabının yayınıysa, ya da
@@ -64,6 +65,17 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
    Move-Item "$HOME\Downloads\Download.mp4" "veri\ham\gercek_dunya\gd_006.mp4"
    ```
    Bu yolla inen dosyada TikTok logosu ve hesap adı bulunur ve video boyunca yer değiştirir; yt-dlp ise bazen filigransız sürümü indirir. `filigran` sütununa sayfada görülen değil, **indirilen dosyada** görülen yazılır. Telifli müzik kullanılan videolar sessiz inebilir; video sistemi sesi kullanmadığı için sorun değil, `not` sütununa "ses yok" yazılır.
+
+   **YouTube'da yt-dlp bir JavaScript çalıştırıcısı (Deno) istiyor;** yoksa "Requested format is not available" hatası verir. Bir kez kurulur:
+   ```
+   winget install DenoLand.Deno
+   pip install -U "yt-dlp[default]"
+   ```
+   Kurulumdan sonra terminal (VS Code içindeyse VS Code) yeniden açılır; `deno --version` sürümü yazmalı. YouTube'dan bu yolla inen dosyalar biçim 18'de gelir (H.264, kısa kenar 360); bütün YouTube videoları aynı yoldan indiği için aynı biçimde olur. Tarih, kanal ve biçim tablo için şu ekle yazdırılabilir:
+   ```
+   yt-dlp -f "b[ext=mp4]/b" -o "veri/ham/gercek_dunya/gd_013.%(ext)s" --no-simulate --print "%(upload_date)s | %(channel)s | %(duration)s sn | %(format_id)s %(vcodec)s %(height)sp" "ADRES"
+   ```
+   **Y2mate gibi indirme siteleri kullanılmaz.** Videoyu kendi ayarlarıyla verebiliyorlar; bazı videoların bir siteden, bazılarının yt-dlp'den inmesi sınıflar arasında bir fark daha yaratır (gd_011 ve gd_012 önce Y2mate'le inmişti, yt-dlp ile yeniden indirildi).
 
    Reddit'te görüntü ve ses ayrı tutulduğu için `-f "b/bv"` kullanılır; video sessiz inerse `not` sütununa "ses yok" yazılır. "Sign in" ya da "login required" hatasında `--cookies-from-browser chrome` eklenebilir; çalışmazsa o video atlanır. Bir site birden hata vermeye başlarsa `pip install -U yt-dlp`.
 3. **Üreticilerin sayfaları:** videonun tam üstüne sağ tıklanıp **"Videoyu farklı kaydet"** seçilir. "Farklı kaydet" ya da Ctrl + S sayfanın kendisini kaydeder (HTML dosyası ve bir `_files` klasörü); bu durumda ikisi de silinir. Seçenek çıkmıyorsa video üreticinin YouTube ya da TikTok hesabından yt-dlp ile alınır.
