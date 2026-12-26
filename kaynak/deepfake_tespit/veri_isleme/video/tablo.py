@@ -1,4 +1,5 @@
-"""Celeb-DF v2, GenVideo ve MSR-VTT videolarını aynı sütunlardan oluşan tablolara dönüştürür."""
+"""Celeb-DF v2, GenVideo, MSR-VTT ve Kinetics-400 videolarını aynı sütunlardan oluşan tablolara
+dönüştürür."""
 
 from pathlib import Path
 
@@ -23,6 +24,11 @@ GERCEK_KLASORU = "gercek"
 # "val" bölümünde (seçimde kullanılıyor, test kümesi değil).
 MSRVTT = "msrvtt"
 MSRVTT_BOLUMU = "val"
+# Kinetics-400: YouTube'dan insan hareketi klipleri. Eğitime eklenebilecek ikinci bir gerçek video
+# kaynağı (PLAN.md 5.8g, adım 2); tablo train havuzu olarak kurulur, val'i bolme.kinetics_bol
+# ayırır. Dosya adları <YouTube kimliği>_<başlangıç>_<bitiş> biçiminde (ör.
+# "-3B32lodo2M_000059_000069").
+KINETICS = "kinetics"
 
 # Bütün video tabloları bu sütunlardan ve bu sırayla oluşur.
 # kimlik: aynı kişiye ya da kaynağa ait videoların ortak adı (bölmede sızıntıyı önlemek için).
@@ -133,6 +139,40 @@ def msrvtt_tablosu(veri_koku=VERI_KOKU):
     tablo["kimlik"] = tablo["dosya_id"]
     tablo["kaynak_kimlik"] = ""
     tablo = tablo[TABLO_SUTUNLARI]
+    tekrarlari_denetle(tablo)
+    return tablo
+
+
+# Kinetics dosya adından (uzantısız) YouTube kimliğini döndürür: sondaki iki sayısal parça
+# (başlangıç ve bitiş saniyesi) atılır. Ad bu biçimde değilse adın kendisi kimliktir.
+def kinetics_kimligi(ad):
+    parcalar = ad.rsplit("_", 2)
+    if len(parcalar) == 3 and parcalar[0] and parcalar[1].isdigit() and parcalar[2].isdigit():
+        return parcalar[0]
+    return ad
+
+
+# veri/ham/kinetics/ altındaki bütün mp4 videolarını (alt klasörler de taranır, adı nokta ile
+# başlayan dosyalar alınmaz) tabloya çevirir. Hepsi gerçek ve train havuzunda; kimlik YouTube
+# kimliği, aynı YouTube videosundan iki klip bölmede aynı tarafa düşsün diye. Klasörde video
+# yoksa hata verir.
+def kinetics_tablosu(veri_koku=VERI_KOKU):
+    yollar = sorted(yol for yol in (veri_koku / KINETICS).rglob("*" + VIDEO_UZANTISI)
+                    if not yol.name.startswith("."))
+    if not yollar:
+        raise FileNotFoundError("Kinetics videoları bulunamadı: " + str(veri_koku / KINETICS))
+    tablo = pd.DataFrame({
+        "dosya_id": [yol.stem for yol in yollar],
+        "yol": [yol.relative_to(veri_koku).as_posix() for yol in yollar],
+        "kimlik": [kinetics_kimligi(yol.stem) for yol in yollar],
+        "kaynak_kimlik": "",
+        "alt_kume": KINETICS,
+        "uretici": GERCEK_KLASORU,
+        "sahte_turu": "gercek",
+        "etiket": ETIKET_GERCEK,
+        "bolum": "train",
+        "veri_seti": KINETICS,
+    })[TABLO_SUTUNLARI]
     tekrarlari_denetle(tablo)
     return tablo
 

@@ -22,6 +22,10 @@ sistemin bütün parçaları her katta yeniden kurulur:
 gelen gerçek videolar (MSR-VTT) katın sistemiyle skorlanır; görülmemiş ve görülmüş sahteler bu
 gerçeklere karşı ölçülür. Bu ölçümlerin yanlış alarm sütunları MSR-VTT gerçeklerinde "sahte"
 denilen pay. MSR-VTT videoları birleştiricinin eğitimine girmez; öteki dört ölçüm değişmez.
+--ek-gercek kinetics ile Kinetics'in gerçek videoları da eğitime eklenir (PLAN.md 5.8g, adım 2):
+train ve bozulmalı kopyası iki dalın başlıklarına, val'i birleştiriciye girer. Ölçümlerin
+tanımları değişmez (görülmemiş ve görülmüş ölçümler yine GenVideo gerçeklerine, Celeb-DF ölçümleri
+Celeb-DF'nin gerçeklerine karşı).
 EER ve AUC'nin yanında yakalanan pay ve yanlış alarm iki eşikte verilir: 0 (olasılık 0,5) ve son
 sistemin eşiği (video_esik.yaml). Katların sistemleri son sistemle tam aynı veriyle eğitilmediği
 için son sistemin eşiği onlara tam uymayabilir; yaklaşık bir gösterge. Kare dalının tek başına
@@ -44,6 +48,8 @@ Kullanım (proje kökünden):
     python araclar/video_uretici_disarida.py --haric VideoCrafter DynamiCrafter SD
     python araclar/video_uretici_disarida.py --haric VideoCrafter DynamiCrafter SD \
         --dis-gercek msrvtt
+    python araclar/video_uretici_disarida.py --haric VideoCrafter DynamiCrafter SD \
+        --dis-gercek msrvtt --ek-gercek kinetics
     python araclar/video_uretici_disarida.py --ureticiler Latte OpenSora SVD pika \
         --ad yeni_ureticiler
 """
@@ -66,10 +72,13 @@ from deepfake_tespit.degerlendirme.video_sistemi import (
 )
 from deepfake_tespit.mimariler.video_baslik import baslik_egit, baslik_olustur, karelere_ac
 from deepfake_tespit.oznitelikler.video_oznitelik import egitim_bolumleri, veri_setlerini_oku
-from deepfake_tespit.veri_isleme.video.tablo import MSRVTT, MSRVTT_BOLUMU
+from deepfake_tespit.veri_isleme.video.tablo import KINETICS, MSRVTT, MSRVTT_BOLUMU
 
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 URETILMIS_VERI_SETI = "genvideo"
+CELEBDF_VERI_SETI = "celebdf_v2"
+# Eğitime eklenebilecek gerçek video kaynakları (train, bozulmalı kopyası ve val bölümleriyle).
+EK_GERCEK_VERI_SETLERI = [KINETICS]
 GERCEK_ALT_KUMESI = "gercek"
 KAYNAKLAR = ["yuz", "kare"]
 # Skor tablosundaki roller: katın val videoları (birleştirici bunlarla eğitilir), dışarıdaki
@@ -101,6 +110,9 @@ def secenekleri_oku():
                              choices=sorted(DIS_GERCEK_BOLUMLERI),
                              help="Eğitimde kullanılmayan bu kaynağın gerçek videolarına karşı da "
                                   "ölçer; --ad verilmezse çıktıların adına kaynağın adı eklenir.")
+    ayristirici.add_argument("--ek-gercek", nargs="+", default=[], choices=EK_GERCEK_VERI_SETLERI,
+                             help="Bu kaynağın gerçek videolarını da eğitime ve birleştiriciye "
+                                  "ekler; --ad verilmezse çıktıların adına _ek_<kaynak> eklenir.")
     return ayristirici.parse_args()
 
 
@@ -116,9 +128,9 @@ def baslik_adlarini_denetle(birlestirme, disarida_ayari):
                              "kurulan başlık (" + beklenen + ") değil.")
 
 
-# Bir kaynağın eğitim bölümlerini (train ve bozulmalı kopyaları) iki veri setinden okur.
-def egitim_verisini_oku(kaynak, bolumler):
-    parcalar = [veri_setlerini_oku(CLIP_KLASORU / kaynak, VERI_SETLERI, bolum)
+# Bir kaynağın eğitim bölümlerini (train ve bozulmalı kopyaları) verilen veri setlerinden okur.
+def egitim_verisini_oku(kaynak, bolumler, veri_setleri):
+    parcalar = [veri_setlerini_oku(CLIP_KLASORU / kaynak, veri_setleri, bolum)
                 for bolum in bolumler]
     return (np.concatenate([parca[0] for parca in parcalar]),
             pd.concat([parca[1] for parca in parcalar], ignore_index=True))
@@ -140,15 +152,15 @@ def disarida_egit(oznitelikler, bilgi, uretici, model_adi, parametreler, haric=(
     return baslik_egit(baslik_olustur(model_adi, parametreler), kareler, kare_etiketleri)
 
 
-# Katın başlıklarıyla val'in, dışarıdaki üreticinin train videolarının ve (verilirse) dış gerçek
-# kaynakların videolarının dal skorlarını hesaplar, birleştiriciyi katın val videolarıyla eğitir ve
-# son skorları ekler. Hariç tutulan üreticilerin videoları tablodan çıkarılır. Video başına bir
-# satır.
-def kat_skorlari(basliklar, uretici, birlestirme, haric=(), dis_gercek=()):
+# Katın başlıklarıyla val'in (eğitime eklenen gerçek kaynakların val'i dahil), dışarıdaki
+# üreticinin train videolarının ve (verilirse) dış gerçek kaynakların videolarının dal skorlarını
+# hesaplar, birleştiriciyi katın val videolarıyla eğitir ve son skorları ekler. Hariç tutulan
+# üreticilerin videoları tablodan çıkarılır. Video başına bir satır.
+def kat_skorlari(basliklar, uretici, birlestirme, haric=(), dis_gercek=(), ek_gercek=()):
     yontem = birlestirme["kare_yontemi"]
     en_yuksek_sayisi = birlestirme["en_yuksek_sayisi"]
-    val = dal_skorlari(basliklar["yuz"], basliklar["kare"], VERI_SETLERI, "val", yontem,
-                       en_yuksek_sayisi).assign(bolum="val")
+    val = dal_skorlari(basliklar["yuz"], basliklar["kare"], VERI_SETLERI + list(ek_gercek), "val",
+                       yontem, en_yuksek_sayisi).assign(bolum="val")
     val = val[~disaridaki_maskesi(val, haric)]
     val["rol"] = np.where(disaridaki_maskesi(val, uretici), ROL_GORULMEMIS, ROL_VAL)
     train = dal_skorlari(basliklar["yuz"], basliklar["kare"], [URETILMIS_VERI_SETI], "train",
@@ -176,13 +188,14 @@ def olcumleri_hesapla(tablo, esik):
     etiketler = tablo["etiket"].to_numpy()
     val = (tablo["rol"] == ROL_VAL).to_numpy()
     uretilmis = (tablo["veri_seti"] == URETILMIS_VERI_SETI).to_numpy()
+    celebdf = (tablo["veri_seti"] == CELEBDF_VERI_SETI).to_numpy()
     gercek = etiketler == ETIKET_GERCEK
     sahte = etiketler == ETIKET_SAHTE
     gorulmemis = (tablo["rol"] == ROL_GORULMEMIS).to_numpy()
     olcumler = [("gorulmemis", val & uretilmis & gercek, gorulmemis),
                 ("gorulmus", val & uretilmis & gercek, val & uretilmis & sahte),
-                ("celebdf_v2", val & ~uretilmis & gercek, val & ~uretilmis & sahte),
-                ("gorulmemis_celebdf_gercek", val & ~uretilmis & gercek, gorulmemis)]
+                ("celebdf_v2", val & celebdf & gercek, val & celebdf & sahte),
+                ("gorulmemis_celebdf_gercek", val & celebdf & gercek, gorulmemis)]
     dis = (tablo["rol"] == ROL_DIS_GERCEK).to_numpy()
     for ad in sorted(set(tablo.loc[dis, "veri_seti"])):
         kaynagin_gercekleri = dis & (tablo["veri_seti"] == ad).to_numpy()
@@ -231,7 +244,9 @@ def main():
     parametreler = ayarlar["basliklar"]["parametreler"][model_adi]
     bolumler = egitim_bolumleri(disarida_ayari["bozulmali"], ayarlar["bozulma"]["kopya_sayisi"])
 
-    egitim = {kaynak: egitim_verisini_oku(kaynak, bolumler) for kaynak in KAYNAKLAR}
+    egitim_veri_setleri = VERI_SETLERI + secenekler.ek_gercek
+    egitim = {kaynak: egitim_verisini_oku(kaynak, bolumler, egitim_veri_setleri)
+              for kaynak in KAYNAKLAR}
     kare_bilgisi = egitim["kare"][1]
     ureticiler = sorted(set(kare_bilgisi.loc[kare_bilgisi["veri_seti"] == URETILMIS_VERI_SETI,
                                              "alt_kume"]) - {GERCEK_ALT_KUMESI})
@@ -250,8 +265,9 @@ def main():
     print("Sistem:", birlestirme["yuz_basligi"], "+", birlestirme["kare_basligi"], "+",
           birlestirme["kare_yontemi"], "+", birlestirme["dal_yontemi"], "| eşik (logit):",
           round(esik, 4))
-    print("Eğitim bölümleri:", bolumler, "| dışarıda bırakılacaklar:", ureticiler,
-          "| hariç:", haric if haric else "yok")
+    print("Eğitim veri setleri:", egitim_veri_setleri, "| bölümler:", bolumler)
+    print("Dışarıda bırakılacaklar:", ureticiler, "| hariç:", haric if haric else "yok",
+          "| dış gerçek:", secenekler.dis_gercek if secenekler.dis_gercek else "yok")
     for kaynak in KAYNAKLAR:
         print("  ", kaynak, "eğitim videoları:", len(egitim[kaynak][1]))
 
@@ -262,7 +278,8 @@ def main():
         basliklar = {kaynak: disarida_egit(egitim[kaynak][0], egitim[kaynak][1], uretici,
                                            model_adi, parametreler, haric)
                      for kaynak in KAYNAKLAR}
-        tablo = kat_skorlari(basliklar, uretici, birlestirme, haric, secenekler.dis_gercek)
+        tablo = kat_skorlari(basliklar, uretici, birlestirme, haric, secenekler.dis_gercek,
+                             secenekler.ek_gercek)
         kat_satirlari = olcumleri_hesapla(tablo, esik)
         satirlar += kat_satirlari
         tablolar.append(tablo)
@@ -278,6 +295,7 @@ def main():
     sonuc = pd.DataFrame(satirlar)
     ek = ("_" + secenekler.ad if secenekler.ad
           else ("_haric" if haric else "") + ("_kismi" if kismi else "")
+          + "".join("_ek_" + ad for ad in secenekler.ek_gercek)
           + "".join("_" + ad for ad in secenekler.dis_gercek))
     METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
     olcum_yolu = METRIK_KLASORU / (CIKTI_ADI + ek + ".csv")

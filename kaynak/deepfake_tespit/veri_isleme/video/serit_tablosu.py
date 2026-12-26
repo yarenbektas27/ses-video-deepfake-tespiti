@@ -2,9 +2,10 @@
 
 Video tabloları (video_hazirla.py), bölme listesi (video_bol.py) ve şerit durum tabloları
 (kare_cikar.py, yuz_cikar.py) birleştirilir; yalnızca şeridi olan ("tamam") videolar kalır.
-Ayrı işlenen veri setlerinin (gerçek dünya kümesi ve MSR-VTT) bölme listesi yok; bölümleri kendi
-tablolarında (gerçek dünya test, MSR-VTT val). Tabloları ve durum tabloları da ayrı
-(gercek_dunya_kontrol.py ve video_hazirla.py --veri-seti msrvtt; şeritler --veri-seti ile).
+Ayrı işlenen veri setlerinin (gerçek dünya kümesi, MSR-VTT ve Kinetics) ortak bölme listesinde
+yeri yok; bölümleri kendi tablolarında (gerçek dünya test, MSR-VTT val, Kinetics train ve val).
+Tabloları ve durum tabloları da ayrı (gercek_dunya_kontrol.py ve video_hazirla.py --veri-seti;
+şeritler --veri-seti ile).
 """
 
 import pandas as pd
@@ -12,7 +13,7 @@ import pandas as pd
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, ISLENMIS_VERI_KLASORU
 from deepfake_tespit.veri_isleme.video.gercek_dunya import VERI_SETI as GERCEK_DUNYA
 from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi
-from deepfake_tespit.veri_isleme.video.tablo import MSRVTT
+from deepfake_tespit.veri_isleme.video.tablo import KINETICS, MSRVTT
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 SERIT_KLASORLERI = {"kare": ISLENMIS_VERI_KLASORU / "video" / "kareler",
@@ -23,7 +24,7 @@ DURUM_TABLOLARI = {"kare": "kare_bilgileri", "yuz": "yuz_bilgileri"}
 VIDEO_VERI_SETLERI = ["celebdf_v2", "genvideo"]
 # Tabloları, durum tabloları ve şeritleri yalnızca --veri-seti ile, ötekilerden ayrı işlenen veri
 # setleri.
-AYRI_VERI_SETLERI = [GERCEK_DUNYA, MSRVTT]
+AYRI_VERI_SETLERI = [GERCEK_DUNYA, MSRVTT, KINETICS]
 ANAHTAR = ["dosya_id", "veri_seti"]
 
 

@@ -1,4 +1,4 @@
-"""Celeb-DF, GenVideo ve MSR-VTT tablolarının etiket, bölüm ve kimlik sütunlarını, geçici
+"""Celeb-DF, GenVideo, MSR-VTT ve Kinetics tablolarının etiket, bölüm ve kimlik sütunlarını, geçici
 klasörde oluşturulan küçük düzenlerle doğrular.
 
 Kullanım (proje kökünden):
@@ -10,12 +10,15 @@ import pytest
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.veri_isleme.video.tablo import (
+    KINETICS,
     MSRVTT,
     MSRVTT_BOLUMU,
     TABLO_SUTUNLARI,
     celebdf_kimlikleri,
     celebdf_tablosu,
     genvideo_tablosu,
+    kinetics_kimligi,
+    kinetics_tablosu,
     msrvtt_tablosu,
 )
 
@@ -119,3 +122,31 @@ def test_msrvtt_tablosu_ayni_ad_iki_klasorde_varsa_hata_verir(tmp_path):
         yol.touch()
     with pytest.raises(ValueError):
         msrvtt_tablosu(tmp_path)
+
+
+def test_kinetics_kimligi_sondaki_iki_sayiyi_atar():
+    assert kinetics_kimligi("-3B32lodo2M_000059_000069") == "-3B32lodo2M"
+    assert kinetics_kimligi("ab_cd_ef12345_000001_000011") == "ab_cd_ef12345"
+    assert kinetics_kimligi("video_12") == "video_12"
+    assert kinetics_kimligi("_000001_000011") == "_000001_000011"
+
+
+def test_kinetics_tablosu_kimlik_youtube_videosu_ve_hepsi_train(tmp_path):
+    for goreli in ["part_0/aaa_000001_000011.mp4", "part_1/aaa_000020_000030.mp4",
+                   "part_1/bbb_000005_000015.mp4", "part_1/._bbb_000005_000015.mp4"]:
+        yol = tmp_path / KINETICS / goreli
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        yol.touch()
+    tablo = kinetics_tablosu(tmp_path)
+    assert list(tablo.columns) == TABLO_SUTUNLARI
+    assert tablo["dosya_id"].tolist() == ["aaa_000001_000011", "aaa_000020_000030",
+                                          "bbb_000005_000015"]
+    assert tablo["kimlik"].tolist() == ["aaa", "aaa", "bbb"]
+    assert (tablo["bolum"] == "train").all()
+    assert (tablo["etiket"] == ETIKET_GERCEK).all()
+    assert (tablo["veri_seti"] == KINETICS).all()
+
+
+def test_kinetics_tablosu_video_yoksa_hata_verir(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        kinetics_tablosu(tmp_path)

@@ -16,6 +16,7 @@ from deepfake_tespit.veri_isleme.video.bolme import (
     celebdf_bol,
     genvideo_bol,
     genvideo_yenileri_bol,
+    kinetics_bol,
     video_kisileri,
 )
 
@@ -153,3 +154,28 @@ def test_genvideo_yenileri_bol_siradan_bagimsiz_ve_hatalari_yakalar():
                                               ("id2", {"id1", "id2"})])
 def test_video_kisileri(kaynak, beklenen):
     assert video_kisileri("id1", kaynak) == beklenen
+
+
+# Kinetics düzeninde küçük bir tablo: her YouTube videosundan iki klip.
+def kinetics_tablosu_kur(kimlik_sayisi):
+    kimlikler = ["yt" + str(numara) for numara in range(kimlik_sayisi)]
+    return pd.DataFrame({"dosya_id": [kimlik + "_" + str(parca) for kimlik in kimlikler
+                                      for parca in range(2)],
+                         "kimlik": [kimlik for kimlik in kimlikler for _ in range(2)]})
+
+
+def test_kinetics_bol_ayni_youtube_videosu_ayni_tarafta_ve_oran_dogru():
+    tablo = kinetics_tablosu_kur(40)
+    bolumler = kinetics_bol(tablo, 0.25)
+    assert set(bolumler) == {"train", "val"}
+    assert tablo.assign(bolum=bolumler).groupby("kimlik")["bolum"].nunique().max() == 1
+    assert tablo.loc[bolumler == "val", "kimlik"].nunique() == 10
+
+
+def test_kinetics_bol_tablonun_sirasindan_bagimsiz_ve_tekrarlanabilir():
+    tablo = kinetics_tablosu_kur(30)
+    karisik = tablo.sample(frac=1, random_state=3)
+    ilk = dict(zip(tablo["dosya_id"], kinetics_bol(tablo, 0.2)))
+    ikinci = dict(zip(karisik["dosya_id"], kinetics_bol(karisik, 0.2)))
+    assert ilk == ikinci
+    assert ilk == dict(zip(tablo["dosya_id"], kinetics_bol(tablo, 0.2)))

@@ -63,3 +63,5 @@ bolme:
   # GenVideo: kişi bilgisi yok, video bazında rastgele.
   genvideo_val_orani: 0.15        # eğitim üreticilerinin ve gerçeklerin val payı
   genvideo_gercek_test_orani: 0.15  # gerçeklerin test payı (SEINE ve ZeroScope'un karşısında)
+  # Kinetics-400 (PLAN.md 5.8g, adım 2): YouTube videolarının bu kadarı val'e; test yok.
+  kinetics_val_orani: 0.15

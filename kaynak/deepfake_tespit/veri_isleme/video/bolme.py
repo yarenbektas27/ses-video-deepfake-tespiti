@@ -104,3 +104,11 @@ def genvideo_yenileri_bol(tablo, onceki, val_orani, tohum=TOHUM):
         val = rastgele_sec(tablo.loc[secili, "dosya_id"], val_orani, tohum + 1)
         bolumler[secili & tablo["dosya_id"].isin(val)] = "val"
     return bolumler
+
+
+# Kinetics tablosunun bölümlerini döndürür (tabloyla aynı sırada): kimliklerin (YouTube videoları)
+# val_orani kadarı val, ötekiler train. Test bölümü yok; Kinetics yalnızca eğitimde ve seçimde
+# kullanılıyor (PLAN.md 5.8g). Seçim tohuma bağlı, tablonun sırasından bağımsız.
+def kinetics_bol(tablo, val_orani, tohum=TOHUM):
+    val_kimlikleri = rastgele_sec(tablo["kimlik"], val_orani, tohum + 2)
+    return tablo["kimlik"].isin(val_kimlikleri).map({True: "val", False: "train"})

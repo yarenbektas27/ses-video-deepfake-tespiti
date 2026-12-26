@@ -12,7 +12,8 @@ sıradaki video bilgileri <veri seti>_<bölüm>_bilgi.csv. Dosyası olan parça 
 (Faz 6) çıkarılır. Gerçek dünya kümesi yalnızca --veri-seti gercek_dunya --test-kumeleri ile ve
 küme kapatıldıktan sonra çıkarılır (gercek_dunya_kontrol.py --kapat). MSR-VTT (--veri-seti
 msrvtt) eğitimde kullanılmayan bir gerçek video kaynağı; bütün videoları val bölümünde
-(PLAN.md 5.8g).
+(PLAN.md 5.8g). Kinetics (--veri-seti kinetics) eğitime eklenebilecek ikinci bir gerçek video
+kaynağı; train ve val bölümleri kendi tablosunda, --bozulmali ile bozulmalı kopyaları da çıkarılır.
 
 --bozulmali ile train'in bozulmalı kopyaları (train_bozulmali1, ...) ve val'in bir bozulmalı
 kopyası (val_bozulmali1) çıkarılır (PLAN.md 5.2). Şeritler CLIP'ten önce bozulur
@@ -30,6 +31,7 @@ Kullanım (proje kökünden):
     python araclar/clip_oznitelik_cikar.py --test-kumeleri    (yalnızca son ölçümde)
     python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri
     python araclar/clip_oznitelik_cikar.py --veri-seti msrvtt
+    python araclar/clip_oznitelik_cikar.py --veri-seti kinetics --bozulmali
     python araclar/clip_oznitelik_cikar.py --bozulmali        (bozulmalı kopyalar)
     python araclar/clip_oznitelik_cikar.py --sbi              (SBI kopyaları)
 """
@@ -91,7 +93,7 @@ def secenekleri_oku():
     ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + AYRI_VERI_SETLERI,
                              help="Yalnızca bu veri seti. gercek_dunya yalnızca --test-kumeleri "
                                   "ile ve küme kapatıldıktan sonra; msrvtt'nin bütün videoları "
-                                  "val bölümünde.")
+                                  "val bölümünde, kinetics'in bölümleri kendi tablosunda.")
     return ayristirici.parse_args()
 
 

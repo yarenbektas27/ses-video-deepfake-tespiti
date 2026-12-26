@@ -9,9 +9,14 @@ dakika sürer.
 videoları okunamayan_videolar_msrvtt.csv'ye yazılır, ötekilerin tablolarına ve listesine
 dokunulmaz. MSR-VTT eğitimde kullanılmıyor (PLAN.md 5.8g).
 
+--veri-seti kinetics ile aynısı Kinetics-400 için; okunabilen videolar ayrıca train ve val'e
+bölünür (YouTube kimliğine göre, video_veri.yaml → bolme → kinetics_val_orani) ve bölme listesi
+veri/bolumler/kinetics_bolumleri.csv'ye yazılır (git'te).
+
 Kullanım (proje kökünden):
     python araclar/video_hazirla.py
     python araclar/video_hazirla.py --veri-seti msrvtt
+    python araclar/video_hazirla.py --veri-seti kinetics
 """
 
 import argparse
@@ -20,10 +25,13 @@ import time
 import pandas as pd
 
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, VERI_KOKU, ayar_yukle
+from deepfake_tespit.veri_isleme.video.bolme import kinetics_bol
 from deepfake_tespit.veri_isleme.video.tablo import (
+    KINETICS,
     MSRVTT,
     celebdf_tablosu,
     genvideo_tablosu,
+    kinetics_tablosu,
     msrvtt_tablosu,
 )
 from deepfake_tespit.veri_isleme.video.video_bilgisi import bilgileri_oku
@@ -31,13 +39,16 @@ from deepfake_tespit.veri_isleme.video.video_bilgisi import bilgileri_oku
 CIKTI_KLASORU = ARA_VERI_KLASORU / "video"
 OKUNAMAYAN_ADI = "okunamayan_videolar"
 GENVIDEO_SECIM_YOLU = BOLUM_KLASORU / "genvideo_secim.csv"
+KINETICS_BOLME_YOLU = BOLUM_KLASORU / "kinetics_bolumleri.csv"
+# Ayrı işlenen veri setleri ve tablolarını kuran fonksiyonlar.
+AYRI_TABLOLAR = {MSRVTT: msrvtt_tablosu, KINETICS: kinetics_tablosu}
 ILERLEME_ARALIGI = 2000
 
 
 # Komut satırı seçeneklerini okur.
 def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Video tablolarını oluşturur.")
-    ayristirici.add_argument("--veri-seti", choices=[MSRVTT],
+    ayristirici.add_argument("--veri-seti", choices=sorted(AYRI_TABLOLAR),
                              help="Yalnızca bu ayrı veri setinin tablosu; ötekilere dokunulmaz.")
     return ayristirici.parse_args()
 
@@ -79,12 +90,12 @@ def ozet_yaz(tablo, okunamayanlar, baslik):
 
 
 # Veri setlerinin tablolarını oluşturur, bilgileri ekler, özetler ve kaydeder. Seçenek yoksa
-# Celeb-DF ve GenVideo; --veri-seti msrvtt ile yalnızca MSR-VTT.
+# Celeb-DF ve GenVideo; --veri-seti ile yalnızca o ayrı veri seti (Kinetics ayrıca bölünür).
 def main():
     secenekler = secenekleri_oku()
-    if secenekler.veri_seti == MSRVTT:
-        tablolar = {MSRVTT: msrvtt_tablosu()}
-        okunamayan_yolu = CIKTI_KLASORU / (OKUNAMAYAN_ADI + "_" + MSRVTT + ".csv")
+    if secenekler.veri_seti:
+        tablolar = {secenekler.veri_seti: AYRI_TABLOLAR[secenekler.veri_seti]()}
+        okunamayan_yolu = CIKTI_KLASORU / (OKUNAMAYAN_ADI + "_" + secenekler.veri_seti + ".csv")
     else:
         genvideo_ayarlari = ayar_yukle("video_veri.yaml")["genvideo"]
         tablolar = {
@@ -98,6 +109,11 @@ def main():
     for veri_seti, tablo in tablolar.items():
         print(veri_seti, "|", len(tablo), "videonun bilgisi okunuyor")
         tablo, okunamayanlar = bilgileri_ekle(tablo)
+        if veri_seti == KINETICS:
+            val_orani = ayar_yukle("video_veri.yaml")["bolme"]["kinetics_val_orani"]
+            tablo["bolum"] = kinetics_bol(tablo, val_orani)
+            tablo[["dosya_id", "kimlik", "bolum"]].to_csv(KINETICS_BOLME_YOLU, index=False)
+            print("Bölme listesi:", KINETICS_BOLME_YOLU)
         ozet_yaz(tablo, okunamayanlar, veri_seti)
         tablo.to_csv(CIKTI_KLASORU / (veri_seti + "_tablo.csv"), index=False)
         tum_okunamayanlar.append(okunamayanlar)
