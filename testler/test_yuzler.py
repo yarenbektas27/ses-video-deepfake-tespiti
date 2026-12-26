@@ -15,6 +15,7 @@ from deepfake_tespit.veri_isleme.video.yuzler import (
     dosya_ozeti,
     en_buyuk_yuz,
     kutulari_doldur,
+    onceki_satir_gecerli_mi,
     videonun_yuzlerini_isle,
     yuz_kirp,
     yuz_modelini_hazirla,
@@ -105,3 +106,26 @@ def test_video_akisi_yuz_bulunamazsa_serit_yazmaz(tmp_path):
     assert sonuc["durum"] == "yuz_yok"
     assert sonuc["yuzlu_kare"] == 0
     assert not gorev["cikti"].exists()
+
+
+def test_onceki_satir_yalnizca_bilgisi_varsa_kullanilir():
+    tamam = {"durum": "tamam", "yuzlu_kare": 16, "ortalama_guven": 0.95, "yuz_orani": 0.4}
+    assert onceki_satir_gecerli_mi(tamam, serit_var=True)
+    assert not onceki_satir_gecerli_mi(tamam, serit_var=False)
+    assert onceki_satir_gecerli_mi({"durum": "yuz_yok", "yuzlu_kare": 2}, serit_var=False)
+    assert not onceki_satir_gecerli_mi({"durum": "tamam", "yuzlu_kare": float("nan")}, True)
+    assert not onceki_satir_gecerli_mi({"durum": "tamam"}, serit_var=True)
+    assert not onceki_satir_gecerli_mi({"durum": "okunamadi", "yuzlu_kare": 0}, False)
+    assert not onceki_satir_gecerli_mi(None, serit_var=True)
+
+
+def test_ayni_video_iki_kez_islenince_serit_bayt_bayt_ayni(tmp_path):
+    kare_ayarlari, yuz_ayarlari = ayarlar()
+    video = zamanli_video(tmp_path / "v.mp4", ZAMANLAR, genislik=128, yukseklik=96)
+    seritler = []
+    for ad in ["bir", "iki"]:
+        gorev = {"dosya_id": "v", "yol": video, "cikti": tmp_path / ad / "v.jpg", "sure_sn": 3.0,
+                 "kare_ayarlari": kare_ayarlari, "yuz_ayarlari": yuz_ayarlari, "model_yolu": None}
+        videonun_yuzlerini_isle(gorev, bulucu=SahteBulucu([(40, 30, 32, 32, 0.95)], 128))
+        seritler.append(gorev["cikti"].read_bytes())
+    assert seritler[0] == seritler[1]

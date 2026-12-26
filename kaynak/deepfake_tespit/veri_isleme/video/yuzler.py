@@ -150,3 +150,19 @@ def videonun_yuzlerini_isle(gorev, bulucu=None):
                    for kare, kutu in zip(kareler, kutulari_doldur(kutular))]
     seridi_kaydet(kirpintilar, gorev["cikti"], yuz_ayarlari["jpeg_kalitesi"])
     return {**sonuc, "durum": "tamam"}
+
+
+# Önceki durum tablosundaki bir videonun satırı yeniden işlemeden kullanılabilir mi: yüz bilgileri
+# (yüzlü kare sayısı) yazılmış olmalı; durum "tamam" ise yüz şeridi de diskte olmalı, "yuz_yok" ise
+# şerit zaten yok. Öteki durumlar (okunamadi) ve yüz bilgisi olmayan satırlar yeniden işlenir. Eski
+# bir sürüm, şeridi olan videolara yalnızca "tamam" yazıyordu; o satırların bilgileri böyle geri
+# gelir (PLAN.md 5.8e).
+def onceki_satir_gecerli_mi(onceki_satir, serit_var):
+    if onceki_satir is None:
+        return False
+    yuzlu_kare = onceki_satir.get("yuzlu_kare")
+    if yuzlu_kare is None or np.isnan(float(yuzlu_kare)):
+        return False
+    if onceki_satir.get("durum") == "tamam":
+        return serit_var
+    return onceki_satir.get("durum") == "yuz_yok"
