@@ -39,6 +39,9 @@ KLASOR_KONTROLLERI = [
     ("genvideo", "SD", ".mp4", 2000),
     # Eğitimde kullanılmayan gerçek video kaynağı (PLAN.md 5.8g)
     ("msrvtt", None, ".mp4", 10000),
+    # Eğitime eklenen gerçek video kaynağı: Kinetics-400 train arşivlerinden part_0–part_6
+    # (PLAN.md 5.8g, adım 2)
+    ("kinetics", None, ".mp4", 7000),
 ]
 
 # (veri seti, dosya adı)
