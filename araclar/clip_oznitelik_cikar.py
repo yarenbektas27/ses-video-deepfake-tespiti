@@ -10,7 +10,9 @@ veri/islenmis/video/clip/<kare|yuz>/<veri seti>_<bölüm>_X.npy (video, kare, 51
 sıradaki video bilgileri <veri seti>_<bölüm>_bilgi.csv. Dosyası olan parça atlanır; kopan bir
 çalıştırma kaldığı yerden devam eder. Test bölümleri yalnızca --test-kumeleri ile, son ölçümde
 (Faz 6) çıkarılır. Gerçek dünya kümesi yalnızca --veri-seti gercek_dunya --test-kumeleri ile ve
-küme kapatıldıktan sonra çıkarılır (gercek_dunya_kontrol.py --kapat).
+küme kapatıldıktan sonra çıkarılır (gercek_dunya_kontrol.py --kapat). MSR-VTT (--veri-seti
+msrvtt) eğitimde kullanılmayan bir gerçek video kaynağı; bütün videoları val bölümünde
+(PLAN.md 5.8g).
 
 --bozulmali ile train'in bozulmalı kopyaları (train_bozulmali1, ...) ve val'in bir bozulmalı
 kopyası (val_bozulmali1) çıkarılır (PLAN.md 5.2). Şeritler CLIP'ten önce bozulur
@@ -27,6 +29,7 @@ Kullanım (proje kökünden):
     python araclar/clip_oznitelik_cikar.py --sinir 64         (süre ölçmek için kısa deneme)
     python araclar/clip_oznitelik_cikar.py --test-kumeleri    (yalnızca son ölçümde)
     python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri
+    python araclar/clip_oznitelik_cikar.py --veri-seti msrvtt
     python araclar/clip_oznitelik_cikar.py --bozulmali        (bozulmalı kopyalar)
     python araclar/clip_oznitelik_cikar.py --sbi              (SBI kopyaları)
 """
@@ -54,6 +57,7 @@ from deepfake_tespit.veri_isleme.video.bozulmalar import (
 from deepfake_tespit.veri_isleme.video.gercek_dunya import VERI_SETI, kapanisi_sart_kos
 from deepfake_tespit.veri_isleme.video.sbi import sbi_parametreleri, sbi_ureteci
 from deepfake_tespit.veri_isleme.video.serit_tablosu import (
+    AYRI_VERI_SETLERI,
     SERIT_KLASORLERI,
     serit_yollari,
     seritli_videolar,
@@ -84,9 +88,10 @@ def secenekleri_oku():
     ayristirici.add_argument("--bozulmali", action="store_true",
                              help="Train'in bozulmalı kopyalarını ve val'in bozulmalı kopyasını "
                                   "çıkarır.")
-    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [VERI_SETI],
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + AYRI_VERI_SETLERI,
                              help="Yalnızca bu veri seti. gercek_dunya yalnızca --test-kumeleri "
-                                  "ile ve küme kapatıldıktan sonra.")
+                                  "ile ve küme kapatıldıktan sonra; msrvtt'nin bütün videoları "
+                                  "val bölümünde.")
     return ayristirici.parse_args()
 
 

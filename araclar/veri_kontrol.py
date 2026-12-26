@@ -37,6 +37,8 @@ KLASOR_KONTROLLERI = [
     ("genvideo", "VideoCrafter", ".mp4", 2000),
     ("genvideo", "DynamiCrafter", ".mp4", 2000),
     ("genvideo", "SD", ".mp4", 2000),
+    # Eğitimde kullanılmayan gerçek video kaynağı (PLAN.md 5.8g)
+    ("msrvtt", None, ".mp4", 10000),
 ]
 
 # (veri seti, dosya adı)

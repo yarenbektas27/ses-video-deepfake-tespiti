@@ -1,5 +1,5 @@
-"""Celeb-DF ve GenVideo tablolarının etiket, bölüm ve kimlik sütunlarını, geçici klasörde
-oluşturulan küçük bir Celeb-DF düzeniyle doğrular.
+"""Celeb-DF, GenVideo ve MSR-VTT tablolarının etiket, bölüm ve kimlik sütunlarını, geçici
+klasörde oluşturulan küçük düzenlerle doğrular.
 
 Kullanım (proje kökünden):
     pytest
@@ -10,10 +10,13 @@ import pytest
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.veri_isleme.video.tablo import (
+    MSRVTT,
+    MSRVTT_BOLUMU,
     TABLO_SUTUNLARI,
     celebdf_kimlikleri,
     celebdf_tablosu,
     genvideo_tablosu,
+    msrvtt_tablosu,
 )
 
 CELEBDF_DOSYALARI = {
@@ -84,3 +87,35 @@ def test_genvideo_tekrar_eden_dosya_kimligi_hata_verir():
     secim = pd.DataFrame({"klasor": ["SVD", "pika"], "dosya_adi": ["v_1.mp4", "v_1.mp4"]})
     with pytest.raises(ValueError):
         genvideo_tablosu(secim, test_ureticileri=[])
+
+
+def test_msrvtt_tablosu_alt_klasorleri_tarar_gizli_dosyalari_almaz(tmp_path):
+    for goreli in ["MSRVTT/videos/video1.mp4", "MSRVTT/videos/video0.mp4",
+                   "__MACOSX/MSRVTT/videos/._video0.mp4", "MSRVTT/aciklama.json"]:
+        yol = tmp_path / MSRVTT / goreli
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        yol.touch()
+    tablo = msrvtt_tablosu(tmp_path)
+    assert list(tablo.columns) == TABLO_SUTUNLARI
+    assert tablo["dosya_id"].tolist() == ["video0", "video1"]
+    assert tablo["yol"].tolist() == ["msrvtt/MSRVTT/videos/video0.mp4",
+                                     "msrvtt/MSRVTT/videos/video1.mp4"]
+    assert (tablo["etiket"] == ETIKET_GERCEK).all()
+    assert (tablo["bolum"] == MSRVTT_BOLUMU).all()
+    assert (tablo["veri_seti"] == MSRVTT).all()
+    assert tablo["kimlik"].tolist() == tablo["dosya_id"].tolist()
+
+
+def test_msrvtt_tablosu_video_yoksa_hata_verir(tmp_path):
+    (tmp_path / MSRVTT).mkdir()
+    with pytest.raises(FileNotFoundError):
+        msrvtt_tablosu(tmp_path)
+
+
+def test_msrvtt_tablosu_ayni_ad_iki_klasorde_varsa_hata_verir(tmp_path):
+    for goreli in ["a/video0.mp4", "b/video0.mp4"]:
+        yol = tmp_path / MSRVTT / goreli
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        yol.touch()
+    with pytest.raises(ValueError):
+        msrvtt_tablosu(tmp_path)

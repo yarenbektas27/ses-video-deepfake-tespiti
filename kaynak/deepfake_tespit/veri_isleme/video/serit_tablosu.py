@@ -2,8 +2,9 @@
 
 Video tabloları (video_hazirla.py), bölme listesi (video_bol.py) ve şerit durum tabloları
 (kare_cikar.py, yuz_cikar.py) birleştirilir; yalnızca şeridi olan ("tamam") videolar kalır.
-Gerçek dünya kümesinin bölme listesi yok, bütün videoları test; tablosu ve durum tabloları ayrı
-(gercek_dunya_kontrol.py, --veri-seti gercek_dunya).
+Ayrı işlenen veri setlerinin (gerçek dünya kümesi ve MSR-VTT) bölme listesi yok; bölümleri kendi
+tablolarında (gerçek dünya test, MSR-VTT val). Tabloları ve durum tabloları da ayrı
+(gercek_dunya_kontrol.py ve video_hazirla.py --veri-seti msrvtt; şeritler --veri-seti ile).
 """
 
 import pandas as pd
@@ -11,6 +12,7 @@ import pandas as pd
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, ISLENMIS_VERI_KLASORU
 from deepfake_tespit.veri_isleme.video.gercek_dunya import VERI_SETI as GERCEK_DUNYA
 from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi
+from deepfake_tespit.veri_isleme.video.tablo import MSRVTT
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 SERIT_KLASORLERI = {"kare": ISLENMIS_VERI_KLASORU / "video" / "kareler",
@@ -19,17 +21,20 @@ SERIT_KLASORLERI = {"kare": ISLENMIS_VERI_KLASORU / "video" / "kareler",
 # setinde kare_bilgileri_<veri seti>.csv (kareler.durum_tablosu_adi).
 DURUM_TABLOLARI = {"kare": "kare_bilgileri", "yuz": "yuz_bilgileri"}
 VIDEO_VERI_SETLERI = ["celebdf_v2", "genvideo"]
+# Tabloları, durum tabloları ve şeritleri yalnızca --veri-seti ile, ötekilerden ayrı işlenen veri
+# setleri.
+AYRI_VERI_SETLERI = [GERCEK_DUNYA, MSRVTT]
 ANAHTAR = ["dosya_id", "veri_seti"]
 
 
 # Şeridi olan videoların tablosunu döndürür (tablo sütunları, bölüm ve çözünürlük). veri_seti
-# gercek_dunya ise o kümenin ayrı tabloları okunur.
+# ayrı işlenen bir veri setiyse (AYRI_VERI_SETLERI) o kümenin ayrı tabloları okunur.
 def seritli_videolar(kaynak, veri_seti=None, tablo_klasoru=TABLO_KLASORU,
                      bolum_klasoru=BOLUM_KLASORU):
-    if veri_seti == GERCEK_DUNYA:
-        videolar = pd.read_csv(tablo_klasoru / (GERCEK_DUNYA + "_tablo.csv"),
+    if veri_seti in AYRI_VERI_SETLERI:
+        videolar = pd.read_csv(tablo_klasoru / (veri_seti + "_tablo.csv"),
                                dtype={"dosya_id": str})
-        durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak], GERCEK_DUNYA)
+        durum_adi = durum_tablosu_adi(DURUM_TABLOLARI[kaynak], veri_seti)
     else:
         videolar = pd.concat([pd.read_csv(tablo_klasoru / (ad + "_tablo.csv"),
                                           dtype={"dosya_id": str})

@@ -1,4 +1,4 @@
-"""Celeb-DF v2 ve GenVideo videolarını aynı sütunlardan oluşan tablolara dönüştürür."""
+"""Celeb-DF v2, GenVideo ve MSR-VTT videolarını aynı sütunlardan oluşan tablolara dönüştürür."""
 
 from pathlib import Path
 
@@ -18,6 +18,11 @@ CELEBDF_TEST_LISTESI = "List_of_testing_videos.txt"
 # Celeb-DF'nin test listesinde etiketler bizim sözleşmemizin tersi: 1 gerçek, 0 sahte.
 CELEBDF_LISTE_ETIKETLERI = {1: ETIKET_GERCEK, 0: ETIKET_SAHTE}
 GERCEK_KLASORU = "gercek"
+# MSR-VTT: YouTube'dan 10.000 gerçek klip. Eğitimde hiç kullanılmaz; modelin hiç görmediği bir
+# kaynaktan gelen gerçek videolarda nasıl davrandığını ölçmek için (PLAN.md 5.8g). Bütün videoları
+# "val" bölümünde (seçimde kullanılıyor, test kümesi değil).
+MSRVTT = "msrvtt"
+MSRVTT_BOLUMU = "val"
 
 # Bütün video tabloları bu sütunlardan ve bu sırayla oluşur.
 # kimlik: aynı kişiye ya da kaynağa ait videoların ortak adı (bölmede sızıntıyı önlemek için).
@@ -98,6 +103,32 @@ def genvideo_tablosu(secim, test_ureticileri):
         "bolum": secim["klasor"].isin(test_ureticileri).map({True: "test", False: "train"})
         .to_numpy(),
         "veri_seti": "genvideo",
+    })
+    tablo["kimlik"] = tablo["dosya_id"]
+    tablo["kaynak_kimlik"] = ""
+    tablo = tablo[TABLO_SUTUNLARI]
+    tekrarlari_denetle(tablo)
+    return tablo
+
+
+# veri/ham/msrvtt/ altındaki bütün mp4 videolarını (arşivden çıkarken araya giren klasörler de
+# taranır) tabloya çevirir. Adı nokta ile başlayan dosyalar (macOS'un arşive eklediği "._"
+# dosyaları) alınmaz. Hepsi gerçek; kişi bilgisi olmadığı için her video kendi kimliği. Klasörde
+# video yoksa hata verir.
+def msrvtt_tablosu(veri_koku=VERI_KOKU):
+    yollar = sorted(yol for yol in (veri_koku / MSRVTT).rglob("*" + VIDEO_UZANTISI)
+                    if not yol.name.startswith("."))
+    if not yollar:
+        raise FileNotFoundError("MSR-VTT videoları bulunamadı: " + str(veri_koku / MSRVTT))
+    tablo = pd.DataFrame({
+        "dosya_id": [yol.stem for yol in yollar],
+        "yol": [yol.relative_to(veri_koku).as_posix() for yol in yollar],
+        "alt_kume": MSRVTT,
+        "uretici": GERCEK_KLASORU,
+        "sahte_turu": "gercek",
+        "etiket": ETIKET_GERCEK,
+        "bolum": MSRVTT_BOLUMU,
+        "veri_seti": MSRVTT,
     })
     tablo["kimlik"] = tablo["dosya_id"]
     tablo["kaynak_kimlik"] = ""

@@ -5,22 +5,41 @@ Okunamayan videolar (bozuk dosya, OpenCV'nin açamadığı kodek) tabloya girmez
 yazılır. Diskte bulunmayan video varsa script durur. Her video açılıp bilgisi okunduğu için birkaç
 dakika sürer.
 
+--veri-seti msrvtt ile yalnızca MSR-VTT'nin tablosu (msrvtt_tablo.csv) oluşturulur; okunamayan
+videoları okunamayan_videolar_msrvtt.csv'ye yazılır, ötekilerin tablolarına ve listesine
+dokunulmaz. MSR-VTT eğitimde kullanılmıyor (PLAN.md 5.8g).
+
 Kullanım (proje kökünden):
     python araclar/video_hazirla.py
+    python araclar/video_hazirla.py --veri-seti msrvtt
 """
 
+import argparse
 import time
 
 import pandas as pd
 
 from deepfake_tespit.ayar import ARA_VERI_KLASORU, BOLUM_KLASORU, VERI_KOKU, ayar_yukle
-from deepfake_tespit.veri_isleme.video.tablo import celebdf_tablosu, genvideo_tablosu
+from deepfake_tespit.veri_isleme.video.tablo import (
+    MSRVTT,
+    celebdf_tablosu,
+    genvideo_tablosu,
+    msrvtt_tablosu,
+)
 from deepfake_tespit.veri_isleme.video.video_bilgisi import bilgileri_oku
 
 CIKTI_KLASORU = ARA_VERI_KLASORU / "video"
-OKUNAMAYAN_YOLU = CIKTI_KLASORU / "okunamayan_videolar.csv"
+OKUNAMAYAN_ADI = "okunamayan_videolar"
 GENVIDEO_SECIM_YOLU = BOLUM_KLASORU / "genvideo_secim.csv"
 ILERLEME_ARALIGI = 2000
+
+
+# Komut satırı seçeneklerini okur.
+def secenekleri_oku():
+    ayristirici = argparse.ArgumentParser(description="Video tablolarını oluşturur.")
+    ayristirici.add_argument("--veri-seti", choices=[MSRVTT],
+                             help="Yalnızca bu ayrı veri setinin tablosu; ötekilere dokunulmaz.")
+    return ayristirici.parse_args()
 
 
 # Tablodaki her videonun biçim bilgisini ekler; okunabilen videolarla okunamayanları ayrı döndürür.
@@ -59,14 +78,21 @@ def ozet_yaz(tablo, okunamayanlar, baslik):
     print()
 
 
-# İki veri setinin tablosunu oluşturur, bilgileri ekler, özetler ve kaydeder.
+# Veri setlerinin tablolarını oluşturur, bilgileri ekler, özetler ve kaydeder. Seçenek yoksa
+# Celeb-DF ve GenVideo; --veri-seti msrvtt ile yalnızca MSR-VTT.
 def main():
-    genvideo_ayarlari = ayar_yukle("video_veri.yaml")["genvideo"]
-    tablolar = {
-        "celebdf_v2": celebdf_tablosu(),
-        "genvideo": genvideo_tablosu(pd.read_csv(GENVIDEO_SECIM_YOLU),
-                                     genvideo_ayarlari["test_ureticileri"]),
-    }
+    secenekler = secenekleri_oku()
+    if secenekler.veri_seti == MSRVTT:
+        tablolar = {MSRVTT: msrvtt_tablosu()}
+        okunamayan_yolu = CIKTI_KLASORU / (OKUNAMAYAN_ADI + "_" + MSRVTT + ".csv")
+    else:
+        genvideo_ayarlari = ayar_yukle("video_veri.yaml")["genvideo"]
+        tablolar = {
+            "celebdf_v2": celebdf_tablosu(),
+            "genvideo": genvideo_tablosu(pd.read_csv(GENVIDEO_SECIM_YOLU),
+                                         genvideo_ayarlari["test_ureticileri"]),
+        }
+        okunamayan_yolu = CIKTI_KLASORU / (OKUNAMAYAN_ADI + ".csv")
     CIKTI_KLASORU.mkdir(parents=True, exist_ok=True)
     tum_okunamayanlar = []
     for veri_seti, tablo in tablolar.items():
@@ -75,7 +101,7 @@ def main():
         ozet_yaz(tablo, okunamayanlar, veri_seti)
         tablo.to_csv(CIKTI_KLASORU / (veri_seti + "_tablo.csv"), index=False)
         tum_okunamayanlar.append(okunamayanlar)
-    pd.concat(tum_okunamayanlar).to_csv(OKUNAMAYAN_YOLU, index=False)
+    pd.concat(tum_okunamayanlar).to_csv(okunamayan_yolu, index=False)
     print("Tablolar kaydedildi:", CIKTI_KLASORU)
 
 

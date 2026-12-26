@@ -106,3 +106,19 @@ def test_seritli_videolar_bolum_ve_durumla_birlesir(tmp_path):
     yollar = serit_yollari(videolar, "yuz")
     assert [yol.parent.name + "/" + yol.name for yol in yollar] == ["celebdf_v2/c1.jpg",
                                                                     "genvideo/00007.jpg"]
+
+
+def test_seritli_videolar_ayri_veri_setinde_kendi_tablolarini_okur(tmp_path):
+    pd.DataFrame([{"dosya_id": kimlik, "yol": "x", "kimlik": kimlik, "kaynak_kimlik": "",
+                   "alt_kume": "msrvtt", "uretici": "gercek", "sahte_turu": "gercek",
+                   "etiket": 0, "bolum": "val", "veri_seti": "msrvtt", "genislik": 320,
+                   "yukseklik": 240} for kimlik in ["video0", "video1"]]).to_csv(
+        tmp_path / "msrvtt_tablo.csv", index=False)
+    pd.DataFrame({"dosya_id": ["video0", "video1"], "veri_seti": ["msrvtt"] * 2,
+                  "durum": ["yuz_yok", "tamam"]}).to_csv(tmp_path / "yuz_bilgileri_msrvtt.csv",
+                                                         index=False)
+    # Ortak tablolar ve bölme listesi okunmamalı; klasörde yoklar.
+    videolar = seritli_videolar("yuz", "msrvtt", tablo_klasoru=tmp_path, bolum_klasoru=tmp_path)
+    assert videolar["dosya_id"].tolist() == ["video1"]
+    assert videolar["bolum"].tolist() == ["val"]
+    assert videolar["cozunurluk"].tolist() == ["320x240"]

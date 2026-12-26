@@ -11,6 +11,7 @@ veri/ara/video/kare_bilgileri.csv'ye yazılır. Önce araclar/video_hazirla.py �
 Kullanım (proje kökünden):
     python araclar/kare_cikar.py --sinir 200
     python araclar/kare_cikar.py
+    python araclar/kare_cikar.py --veri-seti msrvtt     (ayrı işlenen veri seti)
 """
 
 import argparse
@@ -32,12 +33,11 @@ from deepfake_tespit.veri_isleme.video.kareler import (
     satir_araligi,
     videoyu_isle,
 )
+from deepfake_tespit.veri_isleme.video.serit_tablosu import AYRI_VERI_SETLERI
 
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 KARE_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "kareler"
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
-# Gerçek dünya kümesi yalnızca --veri-seti ile ayrı işlenir (tablosu gercek_dunya_kontrol.py'den).
-GERCEK_DUNYA = "gercek_dunya"
 ILERLEME_ARALIGI = 2000
 # Paralel işlemlere görevler bu büyüklükte paketler hâlinde verilir.
 PAKET_BUYUKLUGU = 16
@@ -48,7 +48,7 @@ def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Videolardan kare şeritleri çıkarır.")
     ayristirici.add_argument("--sinir", type=int,
                              help="Her veri setinden rastgele en fazla N video (deneme için).")
-    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [GERCEK_DUNYA],
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + AYRI_VERI_SETLERI,
                              help="Yalnızca bu veri seti; durum tablosu veri setinin adıyla ayrı "
                                   "yazılır (ör. kare_bilgileri_gercek_dunya.csv).")
     ayristirici.add_argument("--is-sayisi", type=int,

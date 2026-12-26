@@ -18,6 +18,7 @@ yeni şerit geçici bir klasöre yazılıp diskteki şeritle bayt bayt karşıla
 Kullanım (proje kökünden):
     python araclar/yuz_cikar.py --sinir 200
     python araclar/yuz_cikar.py
+    python araclar/yuz_cikar.py --veri-seti msrvtt      (ayrı işlenen veri seti)
 """
 
 import argparse
@@ -37,6 +38,7 @@ from deepfake_tespit.ayar import (
     ayar_yukle,
 )
 from deepfake_tespit.veri_isleme.video.kareler import durum_tablosu_adi, satir_araligi
+from deepfake_tespit.veri_isleme.video.serit_tablosu import AYRI_VERI_SETLERI
 from deepfake_tespit.veri_isleme.video.yuzler import (
     YUZ_MODEL_YOLU,
     onceki_satir_gecerli_mi,
@@ -47,8 +49,6 @@ from deepfake_tespit.veri_isleme.video.yuzler import (
 TABLO_KLASORU = ARA_VERI_KLASORU / "video"
 YUZ_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "yuzler"
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
-# Gerçek dünya kümesi yalnızca --veri-seti ile ayrı işlenir (tablosu gercek_dunya_kontrol.py'den).
-GERCEK_DUNYA = "gercek_dunya"
 ILERLEME_ARALIGI = 2000
 PAKET_BUYUKLUGU = 16
 # Bir videonun durum tablosundaki sonuç sütunları (önceki satırlardan taşınanlar)
@@ -65,7 +65,7 @@ def secenekleri_oku():
     ayristirici = argparse.ArgumentParser(description="Videolardan yüz şeritleri çıkarır.")
     ayristirici.add_argument("--sinir", type=int,
                              help="Her veri setinden rastgele en fazla N video (deneme için).")
-    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + [GERCEK_DUNYA],
+    ayristirici.add_argument("--veri-seti", choices=VERI_SETLERI + AYRI_VERI_SETLERI,
                              help="Yalnızca bu veri seti; kare ve yüz durum tabloları veri setinin "
                                   "adıyla ayrı (ör. yuz_bilgileri_gercek_dunya.csv).")
     ayristirici.add_argument("--is-sayisi", type=int,
