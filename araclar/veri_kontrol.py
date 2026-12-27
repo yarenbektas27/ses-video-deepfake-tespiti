@@ -39,10 +39,9 @@ KLASOR_KONTROLLERI = [
     ("genvideo", "SD", ".mp4", 2000),
     # Eğitimde kullanılmayan gerçek video kaynağı (PLAN.md 5.8g)
     ("msrvtt", None, ".mp4", 10000),
-    # Eğitime eklenen gerçek video kaynağı: Kinetics-400 train arşivlerinden part_0–part_6
-    # (PLAN.md 5.8g, adım 2)
-    ("kinetics", None, ".mp4", 7000),
 ]
+# Kinetics-400'ün yedi parçası (7.000 klip) 5.8g'de kullanıldı, alınmadığı için 27 Aralık'ta
+# silindi (PLAN.md 5.8g); bu yüzden kontrol edilmiyor.
 
 # (veri seti, dosya adı)
 DOSYA_KONTROLLERI = [
