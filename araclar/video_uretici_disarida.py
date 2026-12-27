@@ -42,6 +42,10 @@ Test bölümleri ve test üreticileri (SEINE, ZeroScope) hiç okunmaz.
 sayısı yeni dosyalarla, yeni üreticiler hariç tutularak yeniden ölçülür; yeni üreticilerin kazancı
 bu sayıyla karşılaştırılır (PLAN.md 5.8e).
 
+--oznitelik ile başlıklar son çıktı (clip) yerine başka bir öznitelik klasöründen eğitilir ve
+skorlanır, ör. CLIP'in ara katman grupları (clip_ara_orta; PLAN.md 5.8c). İki dal da aynı klasörü
+kullanır; kurgu aynı kalır. Çıktıların adına _<öznitelik> eklenir (--ad verilse de).
+
 Kullanım (proje kökünden):
     python araclar/video_uretici_disarida.py
     python araclar/video_uretici_disarida.py --ureticiler Latte
@@ -52,6 +56,8 @@ Kullanım (proje kökünden):
         --dis-gercek msrvtt --ek-gercek kinetics
     python araclar/video_uretici_disarida.py --ureticiler Latte OpenSora SVD pika \
         --ad yeni_ureticiler
+    python araclar/video_uretici_disarida.py --ureticiler Latte OpenSora SVD pika \
+        --dis-gercek msrvtt --ad yeni_ureticiler --oznitelik clip_ara_orta
 """
 
 import argparse
@@ -60,7 +66,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, ayar_yukle
+from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, ISLENMIS_VERI_KLASORU, ayar_yukle
 from deepfake_tespit.degerlendirme.birlestirme import OGRENILEN, birlestirici_egit
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, metrikleri_hesapla
@@ -71,6 +77,7 @@ from deepfake_tespit.degerlendirme.video_sistemi import (
     son_skorlar,
 )
 from deepfake_tespit.mimariler.video_baslik import baslik_egit, baslik_olustur, karelere_ac
+from deepfake_tespit.oznitelikler.clip_oznitelik import ARA_KLASOR_ON_EKI, SON_CIKTI_KLASORU
 from deepfake_tespit.oznitelikler.video_oznitelik import egitim_bolumleri, veri_setlerini_oku
 from deepfake_tespit.veri_isleme.video.tablo import KINETICS, MSRVTT, MSRVTT_BOLUMU
 
@@ -93,8 +100,9 @@ GOSTERILEN_ORANLAR = ["eer", "kare_dali_eer", "yakalanan_0", "yakalanan_esik", "
                       "yanlis_alarm_esik"]
 
 
-# Komut satırı seçeneklerini okur.
-def secenekleri_oku():
+# Komut satırı seçeneklerini okur. Öznitelik klasörünün seçenekleri son çıktı ve ayar dosyasındaki
+# ara katman grupları.
+def secenekleri_oku(ara_gruplar):
     ayristirici = argparse.ArgumentParser(description="Son video sistemini, her eğitim üreticisini "
                                                       "sırayla dışarıda bırakarak ölçer.")
     ayristirici.add_argument("--ureticiler", nargs="+", default=None,
@@ -113,6 +121,11 @@ def secenekleri_oku():
     ayristirici.add_argument("--ek-gercek", nargs="+", default=[], choices=EK_GERCEK_VERI_SETLERI,
                              help="Bu kaynağın gerçek videolarını da eğitime ve birleştiriciye "
                                   "ekler; --ad verilmezse çıktıların adına _ek_<kaynak> eklenir.")
+    ayristirici.add_argument("--oznitelik", default=SON_CIKTI_KLASORU,
+                             choices=[SON_CIKTI_KLASORU] + [ARA_KLASOR_ON_EKI + grup
+                                                            for grup in ara_gruplar],
+                             help="Başlıkların öznitelik klasörü (veri/islenmis/video/<ad>); "
+                                  "clip dışındaysa çıktıların adına _<ad> eklenir.")
     return ayristirici.parse_args()
 
 
@@ -129,8 +142,8 @@ def baslik_adlarini_denetle(birlestirme, disarida_ayari):
 
 
 # Bir kaynağın eğitim bölümlerini (train ve bozulmalı kopyaları) verilen veri setlerinden okur.
-def egitim_verisini_oku(kaynak, bolumler, veri_setleri):
-    parcalar = [veri_setlerini_oku(CLIP_KLASORU / kaynak, veri_setleri, bolum)
+def egitim_verisini_oku(kaynak, bolumler, veri_setleri, clip_klasoru=CLIP_KLASORU):
+    parcalar = [veri_setlerini_oku(clip_klasoru / kaynak, veri_setleri, bolum)
                 for bolum in bolumler]
     return (np.concatenate([parca[0] for parca in parcalar]),
             pd.concat([parca[1] for parca in parcalar], ignore_index=True))
@@ -156,18 +169,19 @@ def disarida_egit(oznitelikler, bilgi, uretici, model_adi, parametreler, haric=(
 # üreticinin train videolarının ve (verilirse) dış gerçek kaynakların videolarının dal skorlarını
 # hesaplar, birleştiriciyi katın val videolarıyla eğitir ve son skorları ekler. Hariç tutulan
 # üreticilerin videoları tablodan çıkarılır. Video başına bir satır.
-def kat_skorlari(basliklar, uretici, birlestirme, haric=(), dis_gercek=(), ek_gercek=()):
+def kat_skorlari(basliklar, uretici, birlestirme, haric=(), dis_gercek=(), ek_gercek=(),
+                 clip_klasoru=CLIP_KLASORU):
     yontem = birlestirme["kare_yontemi"]
     en_yuksek_sayisi = birlestirme["en_yuksek_sayisi"]
     val = dal_skorlari(basliklar["yuz"], basliklar["kare"], VERI_SETLERI + list(ek_gercek), "val",
-                       yontem, en_yuksek_sayisi).assign(bolum="val")
+                       yontem, en_yuksek_sayisi, clip_klasoru).assign(bolum="val")
     val = val[~disaridaki_maskesi(val, haric)]
     val["rol"] = np.where(disaridaki_maskesi(val, uretici), ROL_GORULMEMIS, ROL_VAL)
     train = dal_skorlari(basliklar["yuz"], basliklar["kare"], [URETILMIS_VERI_SETI], "train",
-                         yontem, en_yuksek_sayisi)
+                         yontem, en_yuksek_sayisi, clip_klasoru)
     train = train[disaridaki_maskesi(train, uretici)].assign(bolum="train", rol=ROL_GORULMEMIS)
     dislar = [dal_skorlari(basliklar["yuz"], basliklar["kare"], [ad], DIS_GERCEK_BOLUMLERI[ad],
-                           yontem, en_yuksek_sayisi)
+                           yontem, en_yuksek_sayisi, clip_klasoru)
               .assign(bolum=DIS_GERCEK_BOLUMLERI[ad], rol=ROL_DIS_GERCEK)
               for ad in dis_gercek]
     tablo = pd.concat([val, train, *dislar], ignore_index=True)
@@ -234,8 +248,9 @@ def gosterime_cevir(tablo):
 # Her eğitim üreticisini sırayla dışarıda bırakır, son sistemi yeniden kurup ölçer; ölçüm ve
 # skor tablolarını kaydeder.
 def main():
-    secenekler = secenekleri_oku()
     ayarlar = ayar_yukle("video_clip.yaml")
+    secenekler = secenekleri_oku(ayarlar["ara_katmanlar"])
+    clip_klasoru = ISLENMIS_VERI_KLASORU / "video" / secenekler.oznitelik
     birlestirme = ayarlar["birlestirme"]
     disarida_ayari = ayarlar["uretici_disarida"]
     baslik_adlarini_denetle(birlestirme, disarida_ayari)
@@ -245,7 +260,7 @@ def main():
     bolumler = egitim_bolumleri(disarida_ayari["bozulmali"], ayarlar["bozulma"]["kopya_sayisi"])
 
     egitim_veri_setleri = VERI_SETLERI + secenekler.ek_gercek
-    egitim = {kaynak: egitim_verisini_oku(kaynak, bolumler, egitim_veri_setleri)
+    egitim = {kaynak: egitim_verisini_oku(kaynak, bolumler, egitim_veri_setleri, clip_klasoru)
               for kaynak in KAYNAKLAR}
     kare_bilgisi = egitim["kare"][1]
     ureticiler = sorted(set(kare_bilgisi.loc[kare_bilgisi["veri_seti"] == URETILMIS_VERI_SETI,
@@ -265,7 +280,8 @@ def main():
     print("Sistem:", birlestirme["yuz_basligi"], "+", birlestirme["kare_basligi"], "+",
           birlestirme["kare_yontemi"], "+", birlestirme["dal_yontemi"], "| eşik (logit):",
           round(esik, 4))
-    print("Eğitim veri setleri:", egitim_veri_setleri, "| bölümler:", bolumler)
+    print("Eğitim veri setleri:", egitim_veri_setleri, "| bölümler:", bolumler,
+          "| öznitelik:", secenekler.oznitelik)
     print("Dışarıda bırakılacaklar:", ureticiler, "| hariç:", haric if haric else "yok",
           "| dış gerçek:", secenekler.dis_gercek if secenekler.dis_gercek else "yok")
     for kaynak in KAYNAKLAR:
@@ -279,7 +295,7 @@ def main():
                                            model_adi, parametreler, haric)
                      for kaynak in KAYNAKLAR}
         tablo = kat_skorlari(basliklar, uretici, birlestirme, haric, secenekler.dis_gercek,
-                             secenekler.ek_gercek)
+                             secenekler.ek_gercek, clip_klasoru)
         kat_satirlari = olcumleri_hesapla(tablo, esik)
         satirlar += kat_satirlari
         tablolar.append(tablo)
@@ -297,6 +313,8 @@ def main():
           else ("_haric" if haric else "") + ("_kismi" if kismi else "")
           + "".join("_ek_" + ad for ad in secenekler.ek_gercek)
           + "".join("_" + ad for ad in secenekler.dis_gercek))
+    if secenekler.oznitelik != SON_CIKTI_KLASORU:
+        ek += "_" + secenekler.oznitelik
     METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
     olcum_yolu = METRIK_KLASORU / (CIKTI_ADI + ek + ".csv")
     skor_yolu = METRIK_KLASORU / (CIKTI_ADI + "_skorlar" + ek + ".csv")

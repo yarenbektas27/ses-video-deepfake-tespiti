@@ -14,6 +14,14 @@ cikarma:
   video_batch: 4       # bir seferde GPU'ya giden video; 4 video × 16 kare = 64 kare
   is_sayisi: 2         # şeritleri okuyan DataLoader işçisi; okuma GPU'dan çok daha hızlı
 
+# Ara katmanlar (clip_oznitelik_cikar.py --ara-katmanlar, PLAN.md 5.8c): her bloğun CLS çıktısı
+# normalize edilip grubun ortalaması alınır; bloklar 1'den başlıyor, iki uç dahil. Her grup kendi
+# klasörüne yazılır: veri/islenmis/video/clip_ara_<grup>/. Gruplar ölçümden önce seçildi.
+ara_katmanlar:
+  alt: [1, 4]
+  orta: [5, 8]
+  ust: [9, 12]
+
 # Bozulmalı kopyalar (clip_oznitelik_cikar.py --bozulmali, PLAN.md 5.2): sosyal medya videolarının
 # hâlini taklit etmek için şeritler CLIP'ten önce bozulur (veri_isleme/video/bozulmalar.py). Her
 # bozulma kendi olasılığıyla, değeri aralığından rastgele seçilerek uygulanır. Bulanıklık ve JPEG
