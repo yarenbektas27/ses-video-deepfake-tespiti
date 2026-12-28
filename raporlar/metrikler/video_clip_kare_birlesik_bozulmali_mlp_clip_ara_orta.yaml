@@ -1,0 +1,49 @@
+tarih: 2026-12-28 13:22
+kaynak: kare
+veri_seti: birlesik
+model: mlp
+model_parametreleri:
+  hidden_layer_sizes:
+  - 256
+  alpha: 0.0001
+  early_stopping: true
+  max_iter: 200
+clip:
+  ad: ViT-B-16-quickgelu
+  agirliklar: openai
+oznitelik: clip_ara_orta
+birlestirme: ortalama
+egitim_suresi_sn: 1399.9
+dev_metrikleri:
+  auc: 0.9979904992074519
+  eer: 0.02370224326986428
+  eer_esigi: 0.7264613058891882
+  esik: 0.5
+  dogruluk: 0.9783616692426584
+  dengeli_dogruluk: 0.9770356744486409
+  f1: 0.9813167259786477
+kare_metrikleri:
+  auc: 0.9953274899091791
+  eer: 0.02729536237059939
+  eer_esigi: 0.9775211811065674
+  esik: 0.5
+  dogruluk: 0.9748840803709428
+  dengeli_dogruluk: 0.973409124821432
+  f1: 0.9783218921097245
+bozulmali_egitim: true
+sbi_egitim: false
+bozulmali_val_metrikleri:
+  toplam:
+    auc: 0.9876540793939672
+    eer: 0.054101191757499854
+    eer_esigi: 0.7450557705014944
+    esik: 0.5
+    dogruluk: 0.9482225656877898
+    dengeli_dogruluk: 0.9454071348897282
+    f1: 0.9554817275747508
+  celebdf_v2:
+    eer: 0.33333333333333337
+    auc: 0.749810606060606
+  genvideo:
+    eer: 0.03167776169802221
+    auc: 0.9938581765557163

@@ -1,23 +1,24 @@
-esik: 0.6849310098554425
-esik_olasilik: 0.66483835762308
+esik: 0.18481819281968231
+esik_olasilik: 0.5460734755622613
 skor_olcegi: logit
 kural: dengeli
-yuz_basligi: yuz_birlesik_bozulmali_mlp
-kare_basligi: kare_birlesik_bozulmali_mlp
+oznitelik: clip_ara_orta
+yuz_basligi: yuz_birlesik_bozulmali_mlp_clip_ara_orta
+kare_basligi: kare_birlesik_bozulmali_mlp_clip_ara_orta
 kare_yontemi: medyan
 dal_yontemi: ogrenilen
-birlestirici: video_dal_birlestirici_yuz_birlesik_bozulmali_mlp_kare_birlesik_bozulmali_mlp.joblib
+birlestirici: video_dal_birlestirici_yuz_birlesik_bozulmali_mlp_clip_ara_orta_kare_birlesik_bozulmali_mlp_clip_ara_orta.joblib
 val:
   celebdf_v2:
-    yanlis_alarm: 0.1875
-    yakalanan: 0.8
+    yanlis_alarm: 0.09027777777777778
+    yakalanan: 0.8727272727272728
   genvideo:
-    yanlis_alarm: 0.008666666666666666
-    yakalanan: 0.9696969696969697
+    yanlis_alarm: 0.005333333333333333
+    yakalanan: 0.9961408586589484
 val_bozulmali:
   celebdf_v2:
-    yanlis_alarm: 0.2361111111111111
-    yakalanan: 0.7878787878787878
+    yanlis_alarm: 0.24305555555555555
+    yakalanan: 0.8484848484848485
   genvideo:
-    yanlis_alarm: 0.015333333333333332
-    yakalanan: 0.9208754208754208
+    yanlis_alarm: 0.017333333333333333
+    yakalanan: 0.9565846599131693

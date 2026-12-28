@@ -1185,7 +1185,23 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
         - [x] Kod (28 Aralık, testli, sahte veriyle denendi): sistemin özniteliği `video_clip.yaml`'da tek anahtar (`birlestirme.oznitelik: clip_ara_orta`); eşik kaydına da yazılıyor ve `sistem_oku` ikisini karşılaştırıyor (anahtar yoksa son çıktı, eski kayıtlar aynen okunuyor; son çıktıyı kullanan sistemin adı değişmiyor). `clip_baslik_egit.py --oznitelik` (başlık adının sonuna `_clip_ara_orta`; eski başlıkların üzerine yazılmıyor), `video_birlestir.py`, `video_esik_sec.py`, `video_test_degerlendir.py` ve tahminci (`VideoTahminci`, demo, `tahmin_kontrol.py`, ısı haritaları) klasörü sistemden alıyor. `video_uretici_disarida.py`'de `--oznitelik`'in varsayılanı artık son sistemin özniteliği. Ortak yardımcılar `video_sistemi.py`'de (`oznitelik_klasoru`, `oznitelik_eki`, `oznitelik_secenekleri`, `ara_grubu`, `sistem_degeri`)
         - Sahte veride: öznitelik klasörü son çıktının birebir kopyası olunca eski ayarla (son çıktı, eski adlar) ve yeni ayarla kurulan sistemin dal skorları, kare skorları, eşik ve eşik tabloları bayt bayt aynı; kayıtlarda yalnızca başlık adları ve öznitelik farklı. Üretici dışarıda ölçümü de aynı. Tahmincinin ara katman yolu ayrı testte (küçük, rastgele ağırlıklı CLIP)
         - Kurgu yeniden seçilmiyor (5.8a'daki gibi): kare yöntemi medyan, dal yöntemi öğrenilen birleştirici; `video_birlestir.py`'nin yazdırdığı karşılaştırma yalnızca raporlanır. Eşik 5.5c'nin kuralıyla yeniden seçilir
-        - [ ] Bilgisayarda: iki başlık, birleştirici (`--bozulmali-val`), eşik, `tahmin_kontrol.py` (kabul ölçütü aynı: en büyük fark 0,05 logit'ten küçük, karar uyuşmazlığı 0), demo elle
+        - [x] Bilgisayarda (28 Aralık, ~35 dk): iki başlık, birleştirici (`--bozulmali-val`), eşik, `tahmin_kontrol.py` (kabul ölçütü aynı: en büyük fark 0,05 logit'ten küçük, karar uyuşmazlığı 0)
+          - Başlıklar tek başına (val EER, video): yüz dalı Celeb-DF %11,96 (eski yüz dalı %21,98), GenVideo yüzleri %0,11; kare dalı Celeb-DF %24,92, GenVideo %0,50. Kare başlığının eğitimi 23 dk (öncekinde 5,5 dk; 768 boyut ve yedi üretici)
+          - Birleştirici: kare yöntemi yine medyan seçildi; dal yöntemlerinin üç kuralı da (ortalama EER, eşikli dengeli hata, temiz ve bozulmalı ortalaması) öğreneni seçti, kurgu aynı kaldı. Celeb-DF EER %11,66 (eski sistemde %19,37), GenVideo %0,60
+          - **Yeni eşik: logit 0,1848 (olasılık 0,546)**; eskisi 0,6849. Çapraz doğrulamada katların eşikleri −0,016–0,185
+          - **Sonuçlar (val, %):**
+
+            | | Eski sistem (5.2) | Yeni sistem |
+            |---|---|---|
+            | Ortalama dengeli hata, eşik çapraz doğrulamayla | 11,36 | **6,71** |
+            | Celeb-DF yanlış alarm / yakalanan (çapraz doğrulama) | 20,83 / 79,39 | **13,19 / 87,27** |
+            | GenVideo yanlış alarm / yakalanan (çapraz doğrulama) | 0,87 / 96,89 | **0,53 / 99,61** |
+            | Bozulmalı val, ortalama dengeli hata (temiz val'in eşiğiyle) | 13,57 | **11,38** |
+            | Bozulmalı val, Celeb-DF / GenVideo dengeli hata | 22,41 / 4,72 | 19,73 / 3,04 |
+
+          - Seçilen eşikte Celeb-real'de yanlış alarm %11,2, YouTube-real'de %4,4; GenVideo gerçeklerinde %0–0,8; üreticilerde yakalanan %98,3–100
+          - `tahmin_kontrol.py`: **uyumlu**; üç farkın üçü de 0,0 logit (eski sistemde ~0,002), yüz bulunma ve karar uyuşmazlığı 0, video başına 0,41 sn. Tahminim: ara katmanlarda her blok normalize edilip sonuç float16'ya yuvarlandığı için GPU'daki küçük hesap farkları kayboluyor
+          - [ ] Demo elle (val'den birkaç video, gerçek dünya kümesinden olmayan bir video, bir ses kaydı)
   - [ ] **5.8d Zamansal başlık (eldeki özniteliklerle) — ertelendi.** Videonun 16 kare özniteliğinden zaman bilgisi: ardışık karelerin farkları (birinci ve ikinci dereceden, Zheng vd., 2025) ya da 16 kare üstünde küçük bir dizi modeli (1B evrişim). Öznitelikler yeniden çıkarılmıyor. Süre ~3 saat. Beklenen: 0–3 puan, belirsiz. **Önce iki kontrol (biçim tuzağı):**
     - GenVideo sahtelerinin çoğu 7–8 kare/sn ve 2–3,6 sn. 16 kare bu videoların tamamından alınıyor; kaynak kare sayısı 16'dan azsa aynı kare iki kez seçiliyor (`kareleri_oku` "ekrandaki kare"yi alıyor). Gerçekler ~29 kare/sn olduğu için onlarda bu olmaz. Aynı iki ardışık kare (fark sıfır) yalnızca sahtelerde olursa model "fark sıfırsa sahte" diye öğrenir; bu gerçek dünyada işe yaramaz. Şeritlerdeki tekrar eden kare sayısı sınıfa ve üreticiye göre sayılır; tekrarlar varsa fark hesaplanırken çıkarılır
     - Karıştırma kontrolü: kareler rastgele sıraya sokulunca zamansal başlığın sonucu düşmüyorsa başlık zamanı kullanmıyor demektir

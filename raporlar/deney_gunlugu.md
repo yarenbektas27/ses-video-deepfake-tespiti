@@ -43,3 +43,5 @@
 | 2026-12-20 01:23 | video_clip_kare_birlesik_bozulmali | mlp (val, video) | 4.74% | 0.9886 | 326.7 |
 | 2026-12-20 01:25 | video_clip_yuz_birlesik_bozulmali | mlp (val, video) | 8.35% | 0.9755 | 113.9 |
 | 2026-12-20 17:06 | video_clip_yuz_birlesik_bozulmali_sbi | mlp (val, video) | 8.93% | 0.9732 | 111.6 |
+| 2026-12-28 12:57 | video_clip_yuz_birlesik_bozulmali | mlp_clip_ara_orta (val, video) | 3.17% | 0.9957 | 151.6 |
+| 2026-12-28 13:22 | video_clip_kare_birlesik_bozulmali | mlp_clip_ara_orta (val, video) | 2.37% | 0.998 | 1399.9 |
