@@ -103,12 +103,16 @@ birlestirme:
     - kare_genvideo_mlp
   # en_yuksek_k yönteminde kaç kare
   en_yuksek_sayisi: 4
-  # Son sistemin iki dalı; ikisi de Celeb-DF ve GenVideo'yla, train'in bozulmalı kopyası da
-  # eklenerek eğitilen MLP (5.5b, 5.5d ve 5.2; KARARLAR.md 26–28). Önceki sistemlerde yüz dalı
-  # yuz_celebdf_v2_lojistik_regresyon ve yuz_birlesik_mlp, kare dalı kare_genvideo_mlp ve
-  # kare_birlesik_mlp'ydi.
-  yuz_basligi: yuz_birlesik_bozulmali_mlp
-  kare_basligi: kare_birlesik_bozulmali_mlp
+  # Son sistemin öznitelikleri: CLIP'in orta bloklarının (5–8) ortalaması (5.8c; klasör
+  # veri/islenmis/video/clip_ara_orta). Önceki sistemlerde son çıktıydı (clip).
+  oznitelik: clip_ara_orta
+  # Son sistemin iki dalı; ikisi de Celeb-DF ve GenVideo'yla (yedi üretici, 5.8e), train'in
+  # bozulmalı kopyası da eklenerek eğitilen MLP (5.5b, 5.5d ve 5.2; KARARLAR.md 26–28). Adların
+  # sonundaki ek özniteliği gösteriyor. Önceki sistemlerde yüz dalı yuz_celebdf_v2_lojistik_regresyon,
+  # yuz_birlesik_mlp ve yuz_birlesik_bozulmali_mlp, kare dalı kare_genvideo_mlp, kare_birlesik_mlp
+  # ve kare_birlesik_bozulmali_mlp'ydi.
+  yuz_basligi: yuz_birlesik_bozulmali_mlp_clip_ara_orta
+  kare_basligi: kare_birlesik_bozulmali_mlp_clip_ara_orta
   # İki skoru val'de öğrenilen bir modelle birleştirirken çapraz doğrulama katı sayısı
   capraz_dogrulama_katlari: 5
   # Son sistemde val'de seçilen yöntemler (5.5 ve 5.5e): kare skorlarından video skoru ve iki

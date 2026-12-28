@@ -42,9 +42,10 @@ Test bölümleri ve test üreticileri (SEINE, ZeroScope) hiç okunmaz.
 sayısı yeni dosyalarla, yeni üreticiler hariç tutularak yeniden ölçülür; yeni üreticilerin kazancı
 bu sayıyla karşılaştırılır (PLAN.md 5.8e).
 
---oznitelik ile başlıklar son çıktı (clip) yerine başka bir öznitelik klasöründen eğitilir ve
-skorlanır, ör. CLIP'in ara katman grupları (clip_ara_orta; PLAN.md 5.8c). İki dal da aynı klasörü
-kullanır; kurgu aynı kalır. Çıktıların adına _<öznitelik> eklenir (--ad verilse de).
+--oznitelik ile başlıklar başka bir öznitelik klasöründen eğitilir ve skorlanır: son çıktı (clip)
+ya da CLIP'in ara katman grupları (ör. clip_ara_orta; PLAN.md 5.8c). Varsayılanı son sistemin
+özniteliği (video_clip.yaml, birlestirme.oznitelik). İki dal da aynı klasörü kullanır; kurgu aynı
+kalır. Öznitelik clip değilse çıktıların adına _<öznitelik> eklenir (--ad verilse de).
 
 Kullanım (proje kökünden):
     python araclar/video_uretici_disarida.py
@@ -66,18 +67,21 @@ import time
 import numpy as np
 import pandas as pd
 
-from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, ISLENMIS_VERI_KLASORU, ayar_yukle
+from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE, ayar_yukle
 from deepfake_tespit.degerlendirme.birlestirme import OGRENILEN, birlestirici_egit
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, metrikleri_hesapla
 from deepfake_tespit.degerlendirme.video_sistemi import (
     CLIP_KLASORU,
     dal_skorlari,
+    oznitelik_eki,
+    oznitelik_klasoru,
+    oznitelik_secenekleri,
+    sistem_degeri,
     sistem_oku,
     son_skorlar,
 )
 from deepfake_tespit.mimariler.video_baslik import baslik_egit, baslik_olustur, karelere_ac
-from deepfake_tespit.oznitelikler.clip_oznitelik import ARA_KLASOR_ON_EKI, SON_CIKTI_KLASORU
 from deepfake_tespit.oznitelikler.video_oznitelik import egitim_bolumleri, veri_setlerini_oku
 from deepfake_tespit.veri_isleme.video.tablo import KINETICS, MSRVTT, MSRVTT_BOLUMU
 
@@ -101,8 +105,8 @@ GOSTERILEN_ORANLAR = ["eer", "kare_dali_eer", "yakalanan_0", "yakalanan_esik", "
 
 
 # Komut satırı seçeneklerini okur. Öznitelik klasörünün seçenekleri son çıktı ve ayar dosyasındaki
-# ara katman grupları.
-def secenekleri_oku(ara_gruplar):
+# ara katman grupları; varsayılanı son sistemin özniteliği.
+def secenekleri_oku(ara_gruplar, sistem_ozniteligi):
     ayristirici = argparse.ArgumentParser(description="Son video sistemini, her eğitim üreticisini "
                                                       "sırayla dışarıda bırakarak ölçer.")
     ayristirici.add_argument("--ureticiler", nargs="+", default=None,
@@ -121,20 +125,20 @@ def secenekleri_oku(ara_gruplar):
     ayristirici.add_argument("--ek-gercek", nargs="+", default=[], choices=EK_GERCEK_VERI_SETLERI,
                              help="Bu kaynağın gerçek videolarını da eğitime ve birleştiriciye "
                                   "ekler; --ad verilmezse çıktıların adına _ek_<kaynak> eklenir.")
-    ayristirici.add_argument("--oznitelik", default=SON_CIKTI_KLASORU,
-                             choices=[SON_CIKTI_KLASORU] + [ARA_KLASOR_ON_EKI + grup
-                                                            for grup in ara_gruplar],
+    ayristirici.add_argument("--oznitelik", default=sistem_ozniteligi,
+                             choices=oznitelik_secenekleri(ara_gruplar),
                              help="Başlıkların öznitelik klasörü (veri/islenmis/video/<ad>); "
                                   "clip dışındaysa çıktıların adına _<ad> eklenir.")
     return ayristirici.parse_args()
 
 
 # Katlarda eğitilecek başlıkların son sistemin başlıklarıyla aynı kurguda olduğunu denetler: adlar
-# kaynak + "_birlesik" + ("_bozulmali") + "_" + model biçiminde olmalı.
+# kaynak + "_birlesik" + ("_bozulmali") + "_" + model + (öznitelik eki) biçiminde olmalı.
 def baslik_adlarini_denetle(birlestirme, disarida_ayari):
     for kaynak in KAYNAKLAR:
         beklenen = (kaynak + "_birlesik" + ("_bozulmali" if disarida_ayari["bozulmali"] else "")
-                    + "_" + disarida_ayari["model"])
+                    + "_" + disarida_ayari["model"]
+                    + oznitelik_eki(sistem_degeri(birlestirme, "oznitelik")))
         if birlestirme[kaynak + "_basligi"] != beklenen:
             raise ValueError("video_clip.yaml'daki " + kaynak + " başlığı ("
                              + birlestirme[kaynak + "_basligi"] + ") uretici_disarida ayarlarıyla "
@@ -249,8 +253,9 @@ def gosterime_cevir(tablo):
 # skor tablolarını kaydeder.
 def main():
     ayarlar = ayar_yukle("video_clip.yaml")
-    secenekler = secenekleri_oku(ayarlar["ara_katmanlar"])
-    clip_klasoru = ISLENMIS_VERI_KLASORU / "video" / secenekler.oznitelik
+    secenekler = secenekleri_oku(ayarlar["ara_katmanlar"],
+                                 sistem_degeri(ayarlar["birlestirme"], "oznitelik"))
+    clip_klasoru = oznitelik_klasoru(secenekler.oznitelik)
     birlestirme = ayarlar["birlestirme"]
     disarida_ayari = ayarlar["uretici_disarida"]
     baslik_adlarini_denetle(birlestirme, disarida_ayari)
@@ -313,8 +318,7 @@ def main():
           else ("_haric" if haric else "") + ("_kismi" if kismi else "")
           + "".join("_ek_" + ad for ad in secenekler.ek_gercek)
           + "".join("_" + ad for ad in secenekler.dis_gercek))
-    if secenekler.oznitelik != SON_CIKTI_KLASORU:
-        ek += "_" + secenekler.oznitelik
+    ek += oznitelik_eki(secenekler.oznitelik)
     METRIK_KLASORU.mkdir(parents=True, exist_ok=True)
     olcum_yolu = METRIK_KLASORU / (CIKTI_ADI + ek + ".csv")
     skor_yolu = METRIK_KLASORU / (CIKTI_ADI + "_skorlar" + ek + ".csv")

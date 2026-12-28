@@ -1,7 +1,8 @@
 """Video tahmincisini küçük bir sahte kodlayıcı, oyuncak başlıklar ve sahte yüz bulucuyla
 doğrular: adımların sistemdeki fonksiyonlarla aynı hesaplanması, köşe maskesi, pencerenin
-içerikten belirlenmesi, aralık, yüzsüz video ve uygun olmayan videolar. Gerçek CLIP ve YuNet
-testlerde indirilmez.
+içerikten belirlenmesi, aralık, yüzsüz video ve uygun olmayan videolar. Sistem CLIP'in bir ara
+katman grubunu kullanıyorsa karelerin o grubun öznitelikleriyle skorlanması (küçük, rastgele
+ağırlıklı bir CLIP ile). Gerçek CLIP ve YuNet testlerde indirilmez.
 
 Kullanım (proje kökünden):
     pytest
@@ -20,6 +21,12 @@ from video_yardimci import SahteBulucu, zamanli_video
 
 from deepfake_tespit.ayar import ETIKET_GERCEK, ETIKET_SAHTE
 from deepfake_tespit.degerlendirme.birlestirme import OGRENILEN, ogrenilen_oznitelikler
+from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla
+from deepfake_tespit.oznitelikler.clip_oznitelik import (
+    clip_ara_oznitelikleri,
+    clip_oznitelikleri,
+    clip_yukle,
+)
 from deepfake_tespit.tahmin.video_tahminci import (
     KARAR_GERCEK,
     KARAR_SAHTE,
@@ -27,6 +34,7 @@ from deepfake_tespit.tahmin.video_tahminci import (
     en_supheli_kareler,
     video_uygun_mu,
 )
+from deepfake_tespit.veri_isleme.video.kareler import kose_maskele
 
 ZAMANLAR = list(range(0, 4000, 160))
 GENISLIK, YUKSEKLIK = 128, 96
@@ -161,3 +169,22 @@ def test_isi_haritasi_maskeli_koseyi_sifir_gosterir(tmp_path):
 
 def test_en_supheli_kareler_skora_gore_siralanir():
     assert en_supheli_kareler([0.1, 2.0, -1.0, 2.0, 0.5], 3) == [1, 3, 4]
+
+
+def test_ara_katman_grubuyla_kareler_o_grubun_oznitelikleriyle_skorlanir():
+    torch.manual_seed(0)
+    kodlayici, ortalama, sapma = clip_yukle("ViT-S-32", None, "cpu")
+    genislik = kodlayici.transformer.width
+    uretec = np.random.default_rng(3)
+    baslik = Pipeline([("olcekleyici", StandardScaler()), ("model", LogisticRegression())]).fit(
+        uretec.normal(size=(40, genislik)), np.arange(40) % 2)
+    grup = {"orta": [5, 8]}
+    model = VideoTahminci({}, KARE_AYARLARI, YUZ_AYARLARI, (kodlayici, ortalama, sapma),
+                          {"kare": baslik, "yuz": baslik}, None, None, ara_grubu=grup)
+    kareler = uretec.integers(0, 255, (2, 224, 224, 3)).astype(np.uint8)
+    maskeli = kose_maskele(kareler, KARE_AYARLARI["filigran_maskesi"])
+    beklenen = ham_skor_hesapla(baslik, clip_ara_oznitelikleri(kodlayici, maskeli, ortalama,
+                                                               sapma, 2, grup)["orta"])
+    assert np.allclose(model.kareleri_skorla(kareler, "kare"), beklenen)
+    son_cikti = ham_skor_hesapla(baslik, clip_oznitelikleri(kodlayici, maskeli, ortalama, sapma, 2))
+    assert not np.allclose(beklenen, son_cikti)

@@ -50,10 +50,10 @@ from deepfake_tespit.degerlendirme.esik import hata_oranlari
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla, grup_metrikleri
 from deepfake_tespit.degerlendirme.video_sistemi import (
-    CLIP_KLASORU,
     baslik_yukle,
     birlestirici_yukle,
     dal_skorlari,
+    oznitelik_klasoru,
     sistem_oku,
     son_skorlar,
 )
@@ -104,7 +104,8 @@ def tablodaki_video_sayisi(veri_seti, bolum):
 def skorlari_hesapla(sistem, veri_seti, bolum):
     birlestirici = birlestirici_yukle(sistem)
     tablo = dal_skorlari(baslik_yukle(sistem["yuz_basligi"]), baslik_yukle(sistem["kare_basligi"]),
-                         [veri_seti], bolum, sistem["kare_yontemi"], sistem["en_yuksek_sayisi"])
+                         [veri_seti], bolum, sistem["kare_yontemi"], sistem["en_yuksek_sayisi"],
+                         oznitelik_klasoru(sistem["oznitelik"]))
     tablo["skor"] = son_skorlar(tablo, sistem["dal_yontemi"], birlestirici)
     tablo["sistem"] = sistem["ad"]
     return tablo
@@ -130,11 +131,12 @@ def skorlari_al(sistem, veri_seti, secenekler):
         print("UYARI:", veri_seti, "test skorları yeniden hesaplanıyor (--yeniden). Raporda "
               "belirtilmeli.")
     if veri_seti == VERI_SETI:
-        kare_yolu = CLIP_KLASORU / "kare" / (VERI_SETI + "_test_X.npy")
+        kare_yolu = oznitelik_klasoru(sistem["oznitelik"]) / "kare" / (VERI_SETI + "_test_X.npy")
         if not kare_yolu.exists():
             raise FileNotFoundError(str(kare_yolu) + " yok; önce kare_cikar.py, yuz_cikar.py ve "
                                     "clip_oznitelik_cikar.py --veri-seti gercek_dunya "
-                                    "--test-kumeleri çalıştırılmalı.")
+                                    "--test-kumeleri (sistem ara katman kullanıyorsa "
+                                    "--ara-katmanlar ile) çalıştırılmalı.")
     tablo = skorlari_hesapla(sistem, veri_seti, bolum)
     tablodaki = tablodaki_video_sayisi(veri_seti, bolum)
     print(veri_seti, "|", bolum, "| tabloda", tablodaki, "video, skorlanan", len(tablo))

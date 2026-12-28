@@ -5,6 +5,10 @@ Bütün skorlar logit (PLAN.md 5.5e). Val'de birleştirme yöntemleri karşıla�
 (video_birlestir.py) ve test kümelerinde son ölçümde (video_test_degerlendir.py) aynı
 fonksiyonlar kullanılır; böylece iki yerde aynı sistem ölçülür. Val'de seçilen sistem ve eşik
 video_esik.yaml'dan okunur (sistem_oku); son ölçüm ve demo aynı kaydı kullanır.
+
+Sistemin öznitelikleri video_clip.yaml'daki birlestirme.oznitelik klasöründen okunur: son çıktı
+(clip) ya da CLIP'in bir ara katman grubu (ör. clip_ara_orta, PLAN.md 5.8c). Anahtar yoksa son
+çıktı; eski kayıtlar böylece aynen okunur.
 """
 
 import joblib
@@ -21,13 +25,48 @@ from deepfake_tespit.degerlendirme.birlestirme import (
 )
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla, karelere_ac
+from deepfake_tespit.oznitelikler.clip_oznitelik import ARA_KLASOR_ON_EKI, SON_CIKTI_KLASORU
 from deepfake_tespit.oznitelikler.video_oznitelik import oznitelik_parcasi_oku
 
-CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / "clip"
+CLIP_KLASORU = ISLENMIS_VERI_KLASORU / "video" / SON_CIKTI_KLASORU
 ESIK_YOLU = METRIK_KLASORU / "video_esik.yaml"
 SKOR_OLCEGI = "logit"
 # Sistemi tanımlayan ayarlar: video_esik.yaml ve video_clip.yaml'da aynı olmalı.
-SISTEM_ANAHTARLARI = ["yuz_basligi", "kare_basligi", "kare_yontemi", "dal_yontemi"]
+SISTEM_ANAHTARLARI = ["oznitelik", "yuz_basligi", "kare_basligi", "kare_yontemi", "dal_yontemi"]
+# Kayıtta ya da ayarda bulunmayan sistem anahtarlarının değeri (5.8c'den önceki kayıtlar)
+VARSAYILANLAR = {"oznitelik": SON_CIKTI_KLASORU}
+
+
+# Bir öznitelik adının klasörünü döndürür (veri/islenmis/video/<ad>/, altında kare ve yuz).
+def oznitelik_klasoru(ad=SON_CIKTI_KLASORU):
+    return ISLENMIS_VERI_KLASORU / "video" / ad
+
+
+# Başlık ve çıktı adlarına eklenecek öznitelik eki: son çıktıda boş, öteki öznitelikte "_<ad>".
+def oznitelik_eki(ad):
+    return "" if ad == SON_CIKTI_KLASORU else "_" + ad
+
+
+# Seçilebilecek öznitelik adları: son çıktı ve ayar dosyasındaki ara katman grupları.
+def oznitelik_secenekleri(ara_gruplar):
+    return [SON_CIKTI_KLASORU] + [ARA_KLASOR_ON_EKI + grup for grup in ara_gruplar]
+
+
+# Öznitelik bir ara katman grubuysa {grup adı: [ilk blok, son blok]} döndürür (tahmincinin aynı
+# grubu hesaplaması için), son çıktıysa None. Grup ayar dosyasında yoksa hata verir.
+def ara_grubu(ad, ara_gruplar):
+    if ad == SON_CIKTI_KLASORU:
+        return None
+    grup = ad[len(ARA_KLASOR_ON_EKI):] if ad.startswith(ARA_KLASOR_ON_EKI) else None
+    if grup not in ara_gruplar:
+        raise ValueError("Bilinmeyen öznitelik: " + str(ad) + ". Seçenekler: "
+                         + ", ".join(oznitelik_secenekleri(ara_gruplar)) + ".")
+    return {grup: ara_gruplar[grup]}
+
+
+# Sözlükteki sistem anahtarının değerini döndürür; yoksa varsayılanı.
+def sistem_degeri(sozluk, anahtar):
+    return sozluk.get(anahtar, VARSAYILANLAR.get(anahtar))
 
 
 # Val'de seçilmiş sistemi ve eşiği okur (video_esik_sec.py'nin kaydı). Ayar dosyasındaki sistem
@@ -46,13 +85,18 @@ def sistem_oku(yol=ESIK_YOLU, birlestirme=None):
     if birlestirme is None:
         birlestirme = ayar_yukle("video_clip.yaml")["birlestirme"]
     farkli = [anahtar for anahtar in SISTEM_ANAHTARLARI
-              if birlestirme[anahtar] != sistem[anahtar]]
+              if sistem_degeri(birlestirme, anahtar) != sistem_degeri(sistem, anahtar)]
     if farkli:
         raise ValueError("video_clip.yaml'daki sistem eşiğin seçildiği sistemden farklı ("
                          + ", ".join(farkli) + "); önce video_birlestir.py ve "
                          "video_esik_sec.py yeniden çalıştırılmalı.")
+    sistem["oznitelik"] = sistem_degeri(sistem, "oznitelik")
     sistem["en_yuksek_sayisi"] = birlestirme["en_yuksek_sayisi"]
-    sistem["tanim"] = " + ".join(str(sistem[anahtar]) for anahtar in SISTEM_ANAHTARLARI)
+    # Son çıktıyı kullanan sistemlerin adı 5.8c'den öncekiyle aynı kalsın diye öznitelik yalnızca
+    # son çıktı değilse ada eklenir.
+    sistem["tanim"] = " + ".join(str(sistem[anahtar]) for anahtar in SISTEM_ANAHTARLARI
+                                 if anahtar != "oznitelik"
+                                 or sistem[anahtar] != SON_CIKTI_KLASORU)
     sistem["ad"] = sistem["tanim"] + " | eşik " + str(round(sistem["esik"], 6))
     return sistem
 

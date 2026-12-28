@@ -5,7 +5,8 @@ kullanılıyor:
 1. Kare ve yüz şeritleri kareler.videoyu_isle ve yuzler.videonun_yuzlerini_isle ile çıkarılıp
    JPEG olarak kaydedilir ve SeritVeriKumesi ile geri okunur. Tam karelerin sağ alt köşesi
    maskelenir (KARARLAR.md 22).
-2. CLIP öznitelikleri çıkarılır; iki dalın başlıkları kare başına skor (logit) verir.
+2. CLIP öznitelikleri çıkarılır (sistemin özniteliği: son çıktı ya da bir ara katman grubu,
+   video_clip.yaml'da birlestirme.oznitelik); iki dalın başlıkları kare başına skor (logit) verir.
 3. Video skoru kare skorlarından sistemde seçilen yöntemle (medyan) alınır; iki dal val'de
    eğitilen birleştiriciyle birleştirilir ve val'de seçilen eşikle karar verilir
    (video_esik.yaml, video_sistemi.sistem_oku).
@@ -31,13 +32,18 @@ from deepfake_tespit.ayar import ayar_yukle
 from deepfake_tespit.degerlendirme.birlestirme import video_skoru
 from deepfake_tespit.degerlendirme.isi_haritasi import kapatma_haritasi
 from deepfake_tespit.degerlendirme.video_sistemi import (
+    ara_grubu,
     baslik_yukle,
     birlestirici_yukle,
     sistem_oku,
     son_skorlar,
 )
 from deepfake_tespit.mimariler.video_baslik import ham_skor_hesapla
-from deepfake_tespit.oznitelikler.clip_oznitelik import clip_oznitelikleri, clip_yukle
+from deepfake_tespit.oznitelikler.clip_oznitelik import (
+    clip_ara_oznitelikleri,
+    clip_oznitelikleri,
+    clip_yukle,
+)
 from deepfake_tespit.veri_isleme.video.kareler import (
     hedef_zamanlar,
     kose_maskele,
@@ -94,9 +100,10 @@ def video_uygun_mu(bilgi, kare_ayarlari):
 class VideoTahminci:
 
     # sistem: sistem_oku'nun sözlüğü; clip: (kodlayıcı, ortalama, sapma); basliklar: kaynak ->
-    # başlık; bulucu: yüz bulucu (YuNet ya da aynı arayüzde bir nesne).
+    # başlık; bulucu: yüz bulucu (YuNet ya da aynı arayüzde bir nesne); ara_grubu: sistem CLIP'in
+    # bir ara katman grubunu kullanıyorsa {grup adı: [ilk blok, son blok]}, son çıktıysa None.
     def __init__(self, sistem, kare_ayarlari, yuz_ayarlari, clip, basliklar, birlestirici,
-                 bulucu):
+                 bulucu, ara_grubu=None):
         self.sistem = sistem
         self.kare_ayarlari = kare_ayarlari
         self.yuz_ayarlari = yuz_ayarlari
@@ -104,6 +111,7 @@ class VideoTahminci:
         self.basliklar = basliklar
         self.birlestirici = birlestirici
         self.bulucu = bulucu
+        self.ara_grubu = ara_grubu
 
     # Ayar dosyalarından, val'de seçilen sistemden ve modeller/ klasöründen tahminciyi kurar.
     # cihaz verilmezse GPU varsa GPU kullanılır.
@@ -122,18 +130,25 @@ class VideoTahminci:
                              yuz_ayarlari["model_sha256"])
         bulucu = yuz_bulucu(YUZ_MODEL_YOLU, yuz_ayarlari["skor_esigi"])
         return cls(sistem, veri_ayarlari["kareler"], yuz_ayarlari, clip, basliklar,
-                   birlestirici_yukle(sistem), bulucu)
+                   birlestirici_yukle(sistem), bulucu,
+                   ara_grubu(sistem["oznitelik"], clip_ayarlari["ara_katmanlar"]))
 
     # Kaynağın köşe maskesinin kenarı (tam karelerde filigran maskesi, yüzlerde 0).
     def maske(self, kaynak):
         return self.kare_ayarlari["filigran_maskesi"] if kaynak == "kare" else 0
 
-    # uint8 kareleri (N, boyut, boyut, 3) kaynağın dalından geçirir: köşe maskesi, CLIP ve
-    # başlık. Kare başına skorları (N,) float64 logit döndürür.
+    # uint8 kareleri (N, boyut, boyut, 3) kaynağın dalından geçirir: köşe maskesi, CLIP (son
+    # çıktı ya da sistemin ara katman grubu) ve başlık. Kare başına skorları (N,) float64 logit
+    # döndürür.
     def kareleri_skorla(self, kareler, kaynak):
         maskeli = kose_maskele(kareler, self.maske(kaynak))
-        oznitelikler = clip_oznitelikleri(self.kodlayici, maskeli, self.ortalama, self.sapma,
-                                          len(maskeli))
+        if self.ara_grubu is None:
+            oznitelikler = clip_oznitelikleri(self.kodlayici, maskeli, self.ortalama, self.sapma,
+                                              len(maskeli))
+        else:
+            grup = next(iter(self.ara_grubu))
+            oznitelikler = clip_ara_oznitelikleri(self.kodlayici, maskeli, self.ortalama,
+                                                  self.sapma, len(maskeli), self.ara_grubu)[grup]
         return ham_skor_hesapla(self.basliklar[kaynak], oznitelikler)
 
     # Kaynağın (kare ya da yüz) şeridini eğitimdeki gibi okur ve kare başına skorları hesaplar.

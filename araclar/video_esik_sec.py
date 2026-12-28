@@ -34,6 +34,7 @@ from deepfake_tespit.degerlendirme.esik import (capraz_esikler, dengeli_esik_sec
                                                 grup_hata_oranlari)
 from deepfake_tespit.degerlendirme.kayit import METRIK_KLASORU
 from deepfake_tespit.degerlendirme.metrikler import eer_hesapla
+from deepfake_tespit.degerlendirme.video_sistemi import sistem_degeri
 
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
 # Logit 0, olasılığın 0,5 olduğu nokta.
@@ -108,7 +109,8 @@ def main():
     etiketler = tablo["etiket"].to_numpy()
     skorlar = tablo["skor"].to_numpy()
     print("Son sistem:", birlestirme["yuz_basligi"], "+", birlestirme["kare_basligi"],
-          "| kare:", birlestirme["kare_yontemi"], "| dal:", birlestirme["dal_yontemi"])
+          "| kare:", birlestirme["kare_yontemi"], "| dal:", birlestirme["dal_yontemi"],
+          "| öznitelik:", sistem_degeri(birlestirme, "oznitelik"))
     for veri_seti in VERI_SETLERI:
         parca = tablo[tablo["veri_seti"] == veri_seti]
         print(veri_seti, "| video:", len(parca),
@@ -149,6 +151,7 @@ def main():
         "esik_olasilik": float(expit(secilen)),
         "skor_olcegi": SKOR_OLCEGI,
         "kural": SECILEN_KURAL,
+        "oznitelik": sistem_degeri(birlestirme, "oznitelik"),
         "yuz_basligi": birlestirme["yuz_basligi"],
         "kare_basligi": birlestirme["kare_basligi"],
         "kare_yontemi": birlestirme["kare_yontemi"],

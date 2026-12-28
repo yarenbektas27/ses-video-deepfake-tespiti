@@ -62,6 +62,8 @@ from deepfake_tespit.degerlendirme.video_sistemi import (
     baslik_yukle,
     birlestirici_skorlari,
     dal_skorlari,
+    oznitelik_klasoru,
+    sistem_degeri,
 )
 
 VERI_SETLERI = ["celebdf_v2", "genvideo"]
@@ -109,10 +111,12 @@ def kare_yontemlerini_karsilastir(basliklar, en_yuksek_sayisi):
 
 
 # Yüz ve kare başlıklarını yükleyip iki veri setinin bir bölümünü (val ya da val'in bozulmalı
-# kopyası) iki daldan geçirir (degerlendirme/video_sistemi.py).
+# kopyası) iki daldan geçirir (degerlendirme/video_sistemi.py). Öznitelikler sistemin öznitelik
+# klasöründen (birlestirme.oznitelik) okunur.
 def dallari_hesapla(ayarlar, yontem, bolum="val"):
     return dal_skorlari(baslik_yukle(ayarlar["yuz_basligi"]), baslik_yukle(ayarlar["kare_basligi"]),
-                        VERI_SETLERI, bolum, yontem, ayarlar["en_yuksek_sayisi"])
+                        VERI_SETLERI, bolum, yontem, ayarlar["en_yuksek_sayisi"],
+                        oznitelik_klasoru(sistem_degeri(ayarlar, "oznitelik")))
 
 
 # Val'de çapraz doğrulamayla öğrenilen birleştirmenin skorlarını (logit) döndürür. Her video,
@@ -231,7 +235,8 @@ def main():
     print()
     print("=" * 60)
     print("2. Yüz dalı + kare dalı (val; yöntem:", kare_yontemi + ")")
-    print("yüz dalı:", ayarlar["yuz_basligi"], "| kare dalı:", ayarlar["kare_basligi"])
+    print("yüz dalı:", ayarlar["yuz_basligi"], "| kare dalı:", ayarlar["kare_basligi"],
+          "| öznitelik:", sistem_degeri(ayarlar, "oznitelik"))
     print("=" * 60)
     tablo = dallari_hesapla(ayarlar, kare_yontemi)
     for veri_seti in VERI_SETLERI:

@@ -19,8 +19,13 @@ from deepfake_tespit.degerlendirme.birlestirme import (
     ogrenilen_oznitelikler,
 )
 from deepfake_tespit.degerlendirme.video_sistemi import (
+    SON_CIKTI_KLASORU,
+    ara_grubu,
     birlestirici_skorlari,
     dal_skorlari,
+    oznitelik_eki,
+    oznitelik_klasoru,
+    oznitelik_secenekleri,
     sistem_oku,
     son_skorlar,
 )
@@ -118,3 +123,30 @@ def test_sistem_kaydi_okunur_ayarla_uyusmazsa_durur(tmp_path):
     yol.write_text(yaml.safe_dump({**kayit, "skor_olcegi": "olasilik"}), encoding="utf-8")
     with pytest.raises(ValueError, match="logit"):
         sistem_oku(yol, birlestirme)
+
+
+def test_sistem_kaydinda_oznitelik_yoksa_son_cikti_sayilir_ve_uyusmazlik_yakalanir(tmp_path):
+    birlestirme = {"yuz_basligi": "y", "kare_basligi": "k", "kare_yontemi": "medyan",
+                   "dal_yontemi": OGRENILEN, "en_yuksek_sayisi": 4}
+    yol = tmp_path / "video_esik.yaml"
+    kayit = {"yuz_basligi": "y", "kare_basligi": "k", "kare_yontemi": "medyan",
+             "dal_yontemi": OGRENILEN, "esik": 0.5, "skor_olcegi": "logit"}
+    yol.write_text(yaml.safe_dump(kayit), encoding="utf-8")
+    assert sistem_oku(yol, birlestirme)["oznitelik"] == SON_CIKTI_KLASORU
+    with pytest.raises(ValueError, match="oznitelik"):
+        sistem_oku(yol, {**birlestirme, "oznitelik": "clip_ara_orta"})
+    yol.write_text(yaml.safe_dump({**kayit, "oznitelik": "clip_ara_orta"}), encoding="utf-8")
+    sistem = sistem_oku(yol, {**birlestirme, "oznitelik": "clip_ara_orta"})
+    assert sistem["tanim"] == "clip_ara_orta + y + k + medyan + " + OGRENILEN
+
+
+def test_oznitelik_yardimcilari():
+    gruplar = {"alt": [1, 4], "orta": [5, 8]}
+    assert oznitelik_secenekleri(gruplar) == ["clip", "clip_ara_alt", "clip_ara_orta"]
+    assert oznitelik_eki(SON_CIKTI_KLASORU) == ""
+    assert oznitelik_eki("clip_ara_orta") == "_clip_ara_orta"
+    assert oznitelik_klasoru("clip_ara_orta").name == "clip_ara_orta"
+    assert ara_grubu(SON_CIKTI_KLASORU, gruplar) is None
+    assert ara_grubu("clip_ara_orta", gruplar) == {"orta": [5, 8]}
+    with pytest.raises(ValueError, match="Bilinmeyen öznitelik"):
+        ara_grubu("clip_ara_ust", gruplar)
