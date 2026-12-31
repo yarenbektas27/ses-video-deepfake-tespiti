@@ -383,4 +383,10 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Ses tarafındaki bulguyla aynı: orta katmanlar en iyi (karar 20). Son katman daha çok içeriği, alt bloklar fazla düşük düzeyli bilgiyi taşıyor olabilir. Ara katmanların kaynağı daha iyi tanıyacağı kaygısı (PLAN.md 5.8c) gerçekleşmedi: kaynaktan bağımsız ölçümler de iyileşti.
   - Sınırlılık: Latte hâlâ Celeb-DF gerçeklerine karşı ayrılmıyor (%60). Seçim val'de; MSR-VTT de seçimde kullanıldığı için val sayılıyor.
 - **28 Aralık, son sistem yeniden kuruldu:** iki dal CLIP'in orta bloklarıyla (5–8) ve yedi eğitim üreticisiyle yeniden eğitildi; kurgu aynı (medyan, öğrenilen birleştirici), eşik 5.5c'nin kuralıyla yeniden seçildi: logit 0,185 (eskisi 0,685). Val'de çapraz doğrulamalı eşikle ortalama dengeli hata %11,4'ten %6,7'ye indi (Celeb-DF yanlış alarm %20,8 → %13,2, yakalanan %79,4 → %87,3; GenVideo yakalanan %96,9 → %99,6); bozulmalı val'de %13,6 → %11,4. Sistemin özniteliği `video_clip.yaml`'da (`birlestirme.oznitelik`) ve eşik kaydında; demo ölçülen sistemle birebir aynı (`tahmin_kontrol.py`, fark 0). Eski başlıklar ve eşik kaydı silinmedi, yeni başlıkların adı `_clip_ara_orta` ile bitiyor.
-- **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir.
+- **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi söyleyebilir (Deepfake-Eval'e erişim reddedildi, karar 32).
+
+## 32. Deepfake-Eval-2024 çıkarıldı
+
+- **Karar:** Deepfake-Eval-2024 test kümelerinden çıkarıldı. Gerçek dünya testi yalnızca kendi topladığımız kümeyle yapılıyor.
+- **Neden:** Erişim başvurusu (13 Aralık) 29 Aralık'ta reddedildi; neden bildirilmedi. Veri setinin sayfasına göre yanıtlar sonradan düzenlenemiyor, yeniden başvuru yolu yok. Dosyaları erişimi olan birinden almak yazarların kararının etrafından dolanmak olurdu; bu yol kullanılmadı.
+- **Sonuç:** Gerçek dünya kümesinin önemi arttı; küme kapatılmadan önce en az 40 videoya tamamlanıyor. Ses tarafında In-the-Wild dışında ikinci bir gerçek dünya testi yok. Raporda sınırlılık olarak yazılıyor (PLAN.md 4.1).

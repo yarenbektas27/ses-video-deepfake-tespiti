@@ -159,14 +159,14 @@ Bütün kod **[`belgeler/KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md)** dosyasınd
 | Eğitim — tamamen üretilmiş | — | GenVideo-100K'dan seçilen birkaç üretici + gerçek videolar |
 | Test — aynı dağılım | ASVspoof 2019 LA (eval) | Celeb-DF v2 resmi test listesi |
 | Test — görülmemiş yöntem | ASVspoof eval'deki A07–A19 | GenVideo'da eğitimde kullanılmayan üreticiler |
-| Test — gerçek dünya | In-the-Wild | Kendi gerçek dünya test kümemiz; Deepfake-Eval-2024 (erişim onaylanırsa) |
+| Test — gerçek dünya | In-the-Wild | Kendi gerçek dünya test kümemiz (Deepfake-Eval-2024'e erişim reddedildi) |
 
 - ASVspoof 2019 LA: resmi train/dev/eval bölünmesi var; eval'de eğitimde görülmemiş saldırılar (A07–A19). Train'de 2.580 gerçek / 22.800 sahte.
 - Celeb-DF v2: 590 Celeb-real + 300 YouTube-real gerçek, 5.639 sahte video; resmi test listesi var.
 - In-the-Wild: 31.779 kayıt, 54 konuşmacı (meta dosyasına göre), %63 gerçek / %37 sahte; yalnızca test için kullanılır.
 - **GenVideo-100K:** GenVideo veri setinin hafif sürümü; her sahte kategorisinden 10.000 örnek, lisansı CC-BY-NC-SA-4.0. ModelScope'ta (`cccnju/GenVideo-100K`); tamamı ~280 GB olduğu için yalnızca seçilen üreticiler ve gerçek videoların ilk parçası indirilir (ayrıntılar 4.1'de).
 - **Kendi gerçek dünya test kümemiz:** İnternetten toplanan 60–100 kısa video; yaklaşık yarısı gerçek, yarısı sahte. Sahte olduğu kesin olanlar seçilir (yapımcısının "yapay zekâ" diye işaretlediği veya Teyit.org gibi doğrulama sitelerinin sahte dediği videolar). Her videonun kaynağı ve etiket gerekçesi tabloya yazılır. Eğitimde asla kullanılmaz.
-- **Deepfake-Eval-2024:** 2024'te sosyal medyada dolaşan gerçek deepfake'lerden oluşuyor. Hugging Face'te kurumsal e-posta ile başvuruyla açılıyor; okul e-postasıyla hemen başvurulur. Onay gelmezse plan bunsuz da yürür.
+- **Deepfake-Eval-2024:** 2024'te sosyal medyada dolaşan gerçek deepfake'lerden oluşuyor. Hugging Face'te kurumsal e-posta ile başvuruyla açılıyor; okul e-postasıyla hemen başvurulur. Onay gelmezse plan bunsuz da yürür. **29 Aralık: başvuru reddedildi, veri plandan çıkarıldı (4.1).**
 - FaceForensics++: form gönderildi, onay gelirse yüz eğitim verisine eklenir; gelmezse yok sayılır.
 - Eval/test kümeleri sadece en sonda, bir kez kullanılır.
 
@@ -217,6 +217,12 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - 15 Aralık: Faz 3 biter ✓ (hedeften bir gün önce)
 - 16–18 Aralık: Faz 3B ✓ (video bekletiliyor)
 - 19 Aralık'tan itibaren: Faz 4
+- **Teslim takvimi (28 Aralık):** sunum 4 Ocak (Pazartesi), rapor en geç 8 Ocak
+  - 28–31 Aralık: gerçek dünya kümesi (en az 28 video daha); arada raporun Faz 6'dan bağımsız bölümleri (giriş, ilgili çalışmalar, veri, yöntem, ses sonuçları)
+  - 31 Aralık: gerçek dünya kümesinin kapatılması (Deepfake-Eval'e erişim 29 Aralık'ta reddedildi; beklenecek karar kalmadı)
+  - 1–2 Ocak: Faz 6 (test öznitelikleri, tek seferlik test ölçümü, biçim modelinin test ölçümü)
+  - 2–3 Ocak: analizler ve sunum
+  - 5–8 Ocak: raporun bitirilmesi
 
 **Commit kuralı:** Her alt adım (X.Y) bittiğinde commit yapılır ve GitHub'a gönderilir. Mesaj, adım numarası olmadan ne yapıldığını biraz ayrıntıyla anlatır. Ayrıntılar: [`KOD_STANDARTLARI.md`](KOD_STANDARTLARI.md), Bölüm 10.
 
@@ -618,7 +624,7 @@ Toplam ~3 iş günü, ~15 işlem birimi (100 birim ≈ 10 dolar; oranlar zamana 
 - [x] Üretici başına 2.000 sahte (toplam 12.000, ~4,9 GB) ve 10.000 gerçek video (9,42 GB) çıkarıldı; toplam ~8 dakika. `Real_part_aa`'da 34.493 sağlam video var. Seçim listesi commit'lendi. Arşivler, 4.2–4.4 bitene kadar silinmez (seçimi değiştirmek gerekebilir)
   - `Real_part_aa` (30 GB) 26 Aralık'ta disk yeri için silindi (Kinetics'e yer açmak için). 4.2–4.4 bitmişti ve seçim listesi git'te; seçilen 10.000 gerçek video `veri/ham/genvideo/` altında duruyor. Gerekirse arşiv Hugging Face'ten yeniden indirilebilir. Üreticilerin arşivleri duruyor
 - [x] OneDrive kontrolü: `veri/ham` (~39 GB, 182.630 dosya) diskte duruyor, yalnızca bulutta tutulan dosya yok
-*Deepfake-Eval-2024 — başvuru ve indirme:*
+*Deepfake-Eval-2024 — başvuru ve indirme (reddedildi, plandan çıkarıldı):*
 
 - Sayfa: https://huggingface.co/datasets/nuriachandra/Deepfake-Eval-2024 (açıklamalar: https://github.com/nuriachandra/Deepfake-Eval-2024)
 - 2024'te sosyal medyada dolaşan ve elle etiketlenmiş gerçek/sahte medyadan oluşuyor: 45 saat video, 56,5 saat ses, 1.975 görüntü. Bize video ve ses kısmı lazım.
@@ -654,11 +660,10 @@ Başvurudan önce:
 
 Başvuru ve sonrası:
 - [x] Form gönderildi (2026-12-13)
-- [ ] Onay e-postası bekleniyor; arada başka işlere devam ediliyor. 20 Aralık'ta kontrol edildi (Hugging Face → Settings → Gated repositories): **pending**
-- [ ] Onay gelince dosya listesine bakılır: video ve ses dosyalarının boyutu, etiket dosyasının biçimi
-- [ ] Video ve ses kısmı OneDrive dışına indirilir, `veri/ham/deepfake_eval_2024/` altına taşınır; etiket dosyası tabloya çevrilir (4.2)
-- [ ] Ses kısmı Faz 6'da In-the-Wild'ın yanında ikinci gerçek dünya testi olarak kullanılır
-- Faz 6'ya kadar onay gelmezse bu veri plandan çıkarılır; gerçek dünya testi kendi topladığımız kümeyle yapılır
+- [x] Bekleme: 20 ve 28 Aralık'ta kontrol edildi (Hugging Face → Settings → Gated repositories), ikisinde de **pending**. 28 Aralık'ta son tarih 31 Aralık akşamı olarak kararlaştırıldı ve veri setinin Hugging Face sayfasında (Community) hatırlatma açıldı
+- [x] **Sonuç: reddedildi** (29 Aralık'ta görüldü; durum **rejected**). Neden bildirilmedi. Veri setinin sayfasına göre erişim yalnızca deepfake tespiti üzerine çalışan kişi ve kurumlara açılıyor; eksik ya da soruyu doğrudan karşılamayan yanıtlar reddediliyor ve yanıtlar sonradan düzenlenemiyor. Yeniden başvuru yolu yok
+- **Veri plandan çıkarıldı** (`KARARLAR.md` 32). Erişimi olan birinden dosyaları almak, yazarların ret kararının etrafından dolanmak olacağı için düşünülmedi. Onaydan sonraki adımlar (dosya listesi, indirme, etiket tablosu, ses kısmının Faz 6'da kullanılması) yapılmadı. Gerçek dünya testi yalnızca kendi topladığımız kümeyle yapılır
+- Raporda (sınırlılıklar): "Deepfake-Eval-2024'e erişim için başvurdum (13 Aralık), başvuru reddedildi (29 Aralık). Bu yüzden gerçek dünya değerlendirmesi kendi topladığım kümeyle sınırlı; ses tarafında In-the-Wild dışında ikinci bir gerçek dünya testi yok."
 
 *Diğer:*
 - [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
@@ -674,7 +679,7 @@ Başvuru ve sonrası:
     - `kare_cikar.py` ve `yuz_cikar.py`'ye `--veri-seti`: gerçek dünya ayrı işlenir, durumlar `kare_bilgileri_gercek_dunya.csv` ve `yuz_bilgileri_gercek_dunya.csv`'ye yazılır; Celeb-DF ve GenVideo'nun durum tablolarına dokunulmaz (sahte veriyle denendi, iki tablo bayt bayt aynı kaldı)
     - `clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri`: yalnızca küme kapatıldıysa ve tablo kapanıştaki hâliyle aynıysa çalışır
     - Adımlar yönergenin 6. ve 7. bölümünde
-- [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi ve Deepfake-Eval eklendiğinde onlar da eklenecek
+- [x] `veri_kontrol.py`'ye GenVideo klasörlerinin dosya sayıları eklendi (üretici başına 2.000, gerçek 10.000). Gerçek dünya kümesi eklendiğinde o da eklenecek (Deepfake-Eval çıkarıldı)
 
 **4.2 Tablolar ✓** — `veri_isleme/video/tablo.py`, `araclar/video_hazirla.py`
 - [x] İki veri seti aynı sütunlarda ayrı tablolara çevrilir (`veri/ara/video/celebdf_v2_tablo.csv`, `genvideo_tablo.csv`; ses tablolarındaki gibi): dosya kimliği, yol, kimlik, kaynak kimlik, alt küme, üretici, sahte türü (`yuz` / `uretilmis` / `gercek`), etiket, bölüm, veri seti; ayrıca her videonun biçim bilgileri (çözünürlük, kare hızı, kare sayısı, süre, kodek, boyut, bit hızı)
@@ -1294,7 +1299,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - FFT özniteliklerini sisteme eklemek: GenVideo'daki %25'lik başarısının önemli bir kısmı çözünürlük farkından geliyor (`KARARLAR.md` 24); görülmemiş üreticiye katkısı beklenmiyor
   - Aynı kaynaktan daha fazla gerçek video (`Real_part_ab`, `Real_part_ac`): aynı kaynaktan geldikleri için modelin "GenVideo gerçeği" ezberini azaltmaz. **Düzeltme (25 Aralık):** Bu maddede önce "daha fazla gerçek video görülmemiş sahteleri yakalamayı etkilemez" yazmıştım; 5.8a'nın skorları bunun yanlış olduğunu gösterdi. **Farklı kaynaklardan** gerçek videolar büyük ihtimalle çok işe yarar (5.8g)
   - Kendi gerçek dünya kümemizi eğitimde kullanmak: test kümesi; eğitimde kullanılmıyor (`GERCEK_DUNYA_KUMESI.md`)
-- **Hepsi birlikte (iyimser tahmin):** görülmemiş üretici ortalaması ~%9 → %3–5; eşikte yakalanan pay belirgin biçimde yükselir. Bu sayı yine de yalnızca 2023–2024 üreticileri arasında; bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi ve Deepfake-Eval söyleyebilir (Faz 6)
+- **Hepsi birlikte (iyimser tahmin):** görülmemiş üretici ortalaması ~%9 → %3–5; eşikte yakalanan pay belirgin biçimde yükselir. Bu sayı yine de yalnızca 2023–2024 üreticileri arasında; bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi söyleyebilir (Faz 6; Deepfake-Eval çıkarıldı)
 - **Zaman:** 5.8a–5.8d yaklaşık 1,5 gün; 5.8e indirmeyle 1–2 gün (indirme paralel). Gerçek dünya kümesinin toplanması bununla paralel sürer
 
 **Faz 5 bitti sayılır:** FFT baseline ve CLIP iki dallı sistemin val sonuçları tabloda; en iyi birleştirme yöntemi seçilmiş; model kaydedilmiş.
@@ -1330,7 +1335,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - [ ] Faz 6'da `--test-kumeleri` ile test ölçümü
 
 **6.2 Analizler**
-- Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri (SEINE, ZeroScope), kendi gerçek dünya kümemiz, (varsa) Deepfake-Eval-2024; ses için ASVspoof eval ve In-the-Wild
+- Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri (SEINE, ZeroScope), kendi gerçek dünya kümemiz; ses için ASVspoof eval ve In-the-Wild
 - Saldırı / üretici bazında EER; aynı dağılımdan gerçek dünyaya geçişte ne kadar düşüş olduğu
 - En emin yanlış tahminlerin tek tek incelenmesi: model neye bakıp yanıldı?
 - Isı haritası: karenin hangi bölgesinin kararı etkilediği (kareyi parça parça kapatıp skora bakma yöntemi)
@@ -1388,7 +1393,7 @@ Zorunlu işler (gerçek dünya kümesi, Faz 6, rapor) bittikten sonra, zaman kal
 
 **Kurallar:**
 - Video test kümeleri henüz kullanılmadı. Video tarafındaki her iyileştirme val'de seçilir ve testte bir kez ölçülür. Son ölçümden önce yapılırsa sonuç temiz kalır; sonra yapılırsa raporda "test sonuçları görüldükten sonra" diye belirtilir.
-- Ses test kümeleri (ASVspoof eval, In-the-Wild test yarısı) bir kez kullanıldı. Ses sistemindeki bir değişiklik aynı kümelerde yeniden ölçülürse raporda böyle belirtilir. Temiz bir ses ölçümü ancak Deepfake-Eval'in ses kısmıyla mümkün (onaya bağlı). Seçim In-the-Wild geliştirme yarısında yapılır.
+- Ses test kümeleri (ASVspoof eval, In-the-Wild test yarısı) bir kez kullanıldı. Ses sistemindeki bir değişiklik aynı kümelerde yeniden ölçülürse raporda böyle belirtilir. Temiz bir ses ölçümü ancak Deepfake-Eval'in ses kısmıyla mümkün olurdu; erişim reddedildi (4.1). Seçim In-the-Wild geliştirme yarısında yapılır.
 - Zaman önceliği: gerçek dünya kümesini tamamlamak bu listenin hepsinden önce gelir. Küme olmadan hangi iyileştirmenin gerçek dünyada işe yaradığı bilinemez.
 
 **Video (şu an: Celeb-DF val EER ~%21; GenVideo'da görülmemiş üretici ~%9 (5.4b); gerçek dünya için beklenti AUC 0,65–0,80):**
@@ -1412,7 +1417,7 @@ Hepsi birlikte (iyimser): Celeb-DF ~%10–14, görülmemiş üretici ~%3–5, ge
 | 2 | Daha çeşitli bozulmalarla eğitim (telefon kodekleri, oda yankısı, gürültü türleri) | In-the-Wild'daki gerçeklerin ~%17'sine 0,5'te yanlış alarm; gerçek kayıtlarda skor gürültü tabanıyla artıyor (KARARLAR.md 21) | yarım gün (temsiller yeniden çıkarılır) | %9–10 |
 | 3 | XLS-R üstünde AASIST başlığı (W2V2-AASIST referansıyla birlikte) | Literatürün en iyi sistemleri bu yapıda | 1 gün, Colab | %7–9 |
 
-Ses tarafı zaten literatüre yakın; kalan kazanç birkaç puan ve temiz ölçülmesi Deepfake-Eval'e bağlı. Bu yüzden önce video.
+Ses tarafı zaten literatüre yakın; kalan kazanç birkaç puan ve temiz ölçmek için ayrı bir test kümesi yok (Deepfake-Eval'e erişim reddedildi). Bu yüzden önce video.
 
 ---
 

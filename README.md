@@ -19,7 +19,7 @@ The aim is not only a high score. We want to understand what the model bases its
 |---|---|---|
 | Training | ASVspoof 2019 LA | Celeb-DF v2, GenVideo-100K (SVD, OpenSora, Latte, pika + real videos) |
 | Unseen-method test | ASVspoof 2019 LA eval (attacks A07–A19) | GenVideo-100K generators not used in training (SEINE, ZeroScope) |
-| Real-world test | In-the-Wild (speaker-disjoint test half) | Our own collected videos, Deepfake-Eval-2024 (access pending) |
+| Real-world test | In-the-Wild (speaker-disjoint test half) | Our own collected videos (Deepfake-Eval-2024 access request was rejected) |
 
 Datasets are not included in the repository because of their licenses. Each is downloaded from its own source and extracted under `veri/ham/` (raw data). From GenVideo-100K only a seeded random subset is extracted: 2,000 videos per generator and 10,000 real videos; the list of selected files is tracked in `veri/bolumler/genvideo_secim.csv`.
 
