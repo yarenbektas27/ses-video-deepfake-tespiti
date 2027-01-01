@@ -17,9 +17,9 @@ The aim is not only a high score. We want to understand what the model bases its
 
 | Role | Audio | Video |
 |---|---|---|
-| Training | ASVspoof 2019 LA | Celeb-DF v2, GenVideo-100K (SVD, OpenSora, Latte, pika + real videos) |
+| Training | ASVspoof 2019 LA | Celeb-DF v2, GenVideo-100K (SVD, OpenSora, Latte, pika, VideoCrafter, DynamiCrafter, SD + real videos) |
 | Unseen-method test | ASVspoof 2019 LA eval (attacks A07–A19) | GenVideo-100K generators not used in training (SEINE, ZeroScope) |
-| Real-world test | In-the-Wild (speaker-disjoint test half) | Our own collected videos (Deepfake-Eval-2024 access request was rejected) |
+| Real-world test | In-the-Wild (speaker-disjoint test half) | Our own collected videos: 20 real, 20 fake, balanced by content, watermark and codec (Deepfake-Eval-2024 access request was rejected) |
 
 Datasets are not included in the repository because of their licenses. Each is downloaded from its own source and extracted under `veri/ham/` (raw data). From GenVideo-100K only a seeded random subset is extracted: 2,000 videos per generator and 10,000 real videos; the list of selected files is tracked in `veri/bolumler/genvideo_secim.csv`.
 
@@ -55,6 +55,16 @@ Datasets are not included in the repository because of their licenses. Each is d
 
 Each model was measured on the test sets once. All models, AUC and per-attack EER are in `raporlar/metrikler/genelleme_*_itw_test.csv`.
 
+**Video, test sets (used once, 2 January).** The final system and its threshold were applied unchanged. Rates at the threshold chosen on validation (logit 0.185, probability 0.546).
+
+| Test set | Real / fake | EER % | AUC | False alarms % | Caught % |
+|---|---|---|---|---|---|
+| Celeb-DF v2 official test list | 178 / 340 | 17.38 | 0.909 | 21.9 | 89.4 |
+| GenVideo, unseen generators (SEINE, ZeroScope) | 1,500 / 3,573 | 2.40* | 0.996 | 0.5 | 90.1 |
+| Our real-world set (40 videos from the internet) | 20 / 20 | **40.00** | **0.578** | 15.0 | 25.0 |
+
+\* A model that sees only format information separates this test set perfectly too (0% EER), so this number does not show that the system recognizes generation. On Celeb-DF the format model is near chance (40.5%). Real-world AUC: bootstrap 95% interval 0.39–0.76. Details: `raporlar/metrikler/video_test_*.csv`, PLAN.md 6.1.
+
 **Audio, model selection (EER %, In-the-Wild development half).** Used only to choose models; not a test result.
 
 | Model | ASVspoof dev | In-the-Wild development half |
@@ -80,7 +90,7 @@ Each model was measured on the test sets once. All models, AUC and per-attack EE
 | Two-branch system, heads trained with degraded copies (final until 28 Dec) | 19.37 | 1.52 |
 | **Final two-branch system** (same, CLIP middle blocks 5–8 instead of the final output, seven training generators) | **11.66** | 0.60 |
 
-CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame (in the final system: the average of the normalized CLS outputs of blocks 5–8, 768 values), a small head trained on single frames, video score = mean of the 16 frame scores (median in the final system). EER at video level. Rows not marked "trained on both datasets" are trained on one dataset and evaluated on the same dataset. At the chosen threshold (logit 0.68, probability 0.66), with rates estimated by cross-validation on the validation split, the final system raises false alarms on 20.8% of Celeb-DF's and 0.9% of GenVideo's real videos, and catches 79.4% and 96.9% of the fakes. On a degraded copy of the validation split, with the same threshold: 23.6% and 1.5% false alarms, 78.8% and 92.1% caught.
+CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per frame (in the final system: the average of the normalized CLS outputs of blocks 5–8, 768 values), a small head trained on single frames, video score = mean of the 16 frame scores (median in the final system). EER at video level. Rows not marked "trained on both datasets" are trained on one dataset and evaluated on the same dataset. At the chosen threshold (logit 0.185, probability 0.546), with rates estimated by cross-validation on the validation split, the final system raises false alarms on 13.2% of Celeb-DF's and 0.5% of GenVideo's real videos, and catches 87.3% and 99.6% of the fakes.
 
 **Findings**
 - Models trained on handcrafted features learn shortcuts of the training data. On In-the-Wild most of them are worse than chance (AUC below 0.5): they call real recordings fake, because real In-the-Wild speech is noisier and more band-limited than the studio-quality real speech in ASVspoof. The simplest model (logistic regression) generalizes best.
@@ -106,7 +116,8 @@ CLIP rows: frozen CLIP ViT-B/16 (OpenAI weights), one 512-dimensional vector per
 - **CLIP's middle blocks generalize best.** Instead of CLIP's final output, the heads were trained on the averaged CLS outputs of groups of transformer blocks (each block normalized first): early (1–4), middle (5–8) and late (9–12). The selection rule, fixed before measuring, averages the unseen-generator EER against three sources of real videos (GenVideo, Celeb-DF, MSR-VTT). The middle blocks won clearly: 17.3% → 12.5% on that average (early 16.7%, late 14.5%). Against MSR-VTT the EER fell from 19.1% to 10.7%, and on Celeb-DF from 18.8% to 12.9%, the largest Celeb-DF gain so far. This matches the audio side, where XLS-R's middle layers were also best. Latte remains the hardest generator.
 - **GenVideo can be solved from metadata alone.** A model that sees only format information (resolution, frame rate, duration, bit rate, black bars, repeated frames) separates GenVideo's validation set perfectly (0% EER), and even three of the four held-out generators. It fails completely on pika, the only generator whose frame rate (24 fps) is close to that of the real videos (50% against GenVideo's real videos, inverted against MSR-VTT). On Celeb-DF it is near chance for Celeb-real (48%) but separates YouTube-real well (7%). So good GenVideo results alone do not show that a detector learned what makes a video fake; the test generators (SEINE, ZeroScope) share the training generators' format, so the GenVideo test result will be optimistic. The CLIP system cannot see frame rate or duration directly, so this is an upper bound on the shortcut, not proof that it uses it.
 - **The final system, rebuilt with the middle blocks and seven training generators** (same design: median over frames, learned combination, threshold chosen by the same rule). With a cross-validated threshold, the average balanced error over the two validation sets fell from 11.4% to 6.7%: on Celeb-DF 13.2% false alarms and 87.3% caught (before 20.8% and 79.4%), on GenVideo 0.5% and 99.6% (before 0.9% and 96.9%). On degraded copies of the validation videos, 11.4% (before 13.6%). The demo reproduces the stored validation scores exactly (100 videos, largest difference 0.0 logit).
-- These fixes were made after looking at validation results, so the number of choices made on the validation split grew; the top three combinations are within 0.25 points of each other. The test sets have not been used; the chosen system and threshold will be applied to them unchanged.
+- These fixes were made after looking at validation results, so the number of choices made on the validation split grew; the top three combinations are within 0.25 points of each other. The test sets were used only once, at the end, with the chosen system and threshold unchanged.
+- **On videos from today's internet the video system is close to chance** (40 videos, AUC 0.58). All 5 fakes taken from the generators' own pages were caught; none of the 15 fakes taken from YouTube was, and none of the 5 Sora videos or the 5 face swaps. On videos with a face, the face branch alone does better (AUC 0.74). Our guess, not checked: the model associates platform compression with "real", because its real training videos come from video platforms and its fakes are raw generator outputs; this is the real-world side of the source-recognition finding above. Results on the datasets it was trained on (Celeb-DF, GenVideo) do not carry over.
 
 ## Repository structure
 
@@ -201,7 +212,7 @@ python araclar/gercek_dunya_kontrol.py          # checks the table, files and ba
 python araclar/gercek_dunya_kontrol.py --kapat  # closes the set (date, row count, SHA-256 of the table)
 python araclar/kare_cikar.py --veri-seti gercek_dunya      # frame strips, separate status table
 python araclar/yuz_cikar.py --veri-seti gercek_dunya       # face strips, separate status table
-python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri  # only after closing
+python araclar/clip_oznitelik_cikar.py --ara-katmanlar --test-kumeleri --veri-seti gercek_dunya  # only after closing
 python araclar/video_test_degerlendir.py        # final measurement on the test sets, once
 ```
 
@@ -213,9 +224,9 @@ python araclar/video_test_degerlendir.py        # final measurement on the test 
 | 2 | Audio: preprocessing, features, classical ML | Done |
 | 3 | Audio: deep learning, real-world test | Done |
 | 3B | Audio: pretrained XLS-R (representations, fine-tuning) | Done |
-| 4 | Video data pipeline | Done except our own real-world test set |
-| 5 | Video models | Done: frequency baseline, CLIP heads, branch combination, threshold, degradations; SBI tried and not kept; EfficientNet-B0 comparison (much better in-dataset on Celeb-DF, chance on GenVideo like CLIP). In progress: generalization to unseen generators and to real videos from new sources (more generators, a real source never seen in training) |
-| 6 | Analysis | Video test evaluation script ready and tested on fake data; not run on the test sets yet |
+| 4 | Video data pipeline | Done; real-world test set closed with 40 videos (1 January) |
+| 5 | Video models | Done: frequency baseline, CLIP heads (middle blocks), branch combination, threshold, degradations, seven training generators; SBI and Kinetics tried and not kept; EfficientNet-B0 comparison |
+| 6 | Analysis | Video test sets measured once (2 January); analysis of the errors in progress |
 | 7 | Demo and report | Demo ready (video and audio, heatmaps; checked against the measured systems). Report: — |
 
 ## Documents (in Turkish)

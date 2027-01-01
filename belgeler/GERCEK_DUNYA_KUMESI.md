@@ -64,7 +64,7 @@ Kanıt sayfasının adresi tabloya yazılır. Etiketi yalnızca "bana sahte gibi
    ```
    Move-Item "$HOME\Downloads\Download.mp4" "veri\ham\gercek_dunya\gd_006.mp4"
    ```
-   Bu yolla inen dosyada TikTok logosu ve hesap adı bulunur ve video boyunca yer değiştirir; yt-dlp ise bazen filigransız sürümü indirir. `filigran` sütununa sayfada görülen değil, **indirilen dosyada** görülen yazılır. Telifli müzik kullanılan videolar sessiz inebilir; video sistemi sesi kullanmadığı için sorun değil, `not` sütununa "ses yok" yazılır.
+   Bu yolla inen dosyada TikTok logosu ve hesap adı bulunur ve video boyunca yer değiştirir; yt-dlp ise bazen filigransız sürümü indirir. `filigran` sütununa sayfada görülen değil, **indirilen dosyada** görülen yazılır. Telifli müzik kullanılan videolar sessiz inebilir; video sistemi sesi kullanmadığı için sorun değil, `not` sütununa "ses yok" yazılır. **Not (1 Ocak):** TikTok'un "Video indir" seçeneği iki farklı videoda video yerine boş bir JSON dosyası verdi; o gün TikTok'tan video alınamadı.
 
    **YouTube'da yt-dlp bir JavaScript çalıştırıcısı (Deno) istiyor;** yoksa "Requested format is not available" hatası verir. Bir kez kurulur:
    ```
@@ -132,7 +132,7 @@ Kare ve yüz şeritleri öteki veri setlerinden ayrı çıkarılır; durumlar `k
 ```
 python araclar/kare_cikar.py --veri-seti gercek_dunya
 python araclar/yuz_cikar.py --veri-seti gercek_dunya
-python araclar/clip_oznitelik_cikar.py --veri-seti gercek_dunya --test-kumeleri
+python araclar/clip_oznitelik_cikar.py --ara-katmanlar --test-kumeleri --veri-seti gercek_dunya
 python araclar/video_test_degerlendir.py --veri-setleri gercek_dunya
 ```
-Şerit çıkarma modeli çalıştırmaz; istenirse kapanıştan önce de yapılabilir (ör. hangi videolarda yüz bulunduğunu görmek için). CLIP öznitelikleri ve ölçüm yalnızca kapanıştan sonra çalışır. `kare_cikar.py` ve `yuz_cikar.py` `--veri-seti` olmadan çalıştırılmaz: o zaman Celeb-DF ve GenVideo'nun bütün videoları baştan taranır.
+Şerit çıkarma modeli çalıştırmaz; istenirse kapanıştan önce de yapılabilir (ör. hangi videolarda yüz bulunduğunu görmek için). CLIP öznitelikleri ve ölçüm yalnızca kapanıştan sonra çalışır. `--ara-katmanlar` şart: son sistem CLIP'in orta bloklarını kullanıyor (PLAN.md 5.8c); seçenek unutulursa öznitelikler son çıktının klasörüne yazılır ve ölçüm onları bulamaz. `kare_cikar.py` ve `yuz_cikar.py` `--veri-seti` olmadan çalıştırılmaz: o zaman Celeb-DF ve GenVideo'nun bütün videoları baştan taranır.

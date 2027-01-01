@@ -383,10 +383,19 @@ Projede verilen tasarım kararları, gerekçeleri ve dayandıkları kanıtlar. Y
   - Ses tarafındaki bulguyla aynı: orta katmanlar en iyi (karar 20). Son katman daha çok içeriği, alt bloklar fazla düşük düzeyli bilgiyi taşıyor olabilir. Ara katmanların kaynağı daha iyi tanıyacağı kaygısı (PLAN.md 5.8c) gerçekleşmedi: kaynaktan bağımsız ölçümler de iyileşti.
   - Sınırlılık: Latte hâlâ Celeb-DF gerçeklerine karşı ayrılmıyor (%60). Seçim val'de; MSR-VTT de seçimde kullanıldığı için val sayılıyor.
 - **28 Aralık, son sistem yeniden kuruldu:** iki dal CLIP'in orta bloklarıyla (5–8) ve yedi eğitim üreticisiyle yeniden eğitildi; kurgu aynı (medyan, öğrenilen birleştirici), eşik 5.5c'nin kuralıyla yeniden seçildi: logit 0,185 (eskisi 0,685). Val'de çapraz doğrulamalı eşikle ortalama dengeli hata %11,4'ten %6,7'ye indi (Celeb-DF yanlış alarm %20,8 → %13,2, yakalanan %79,4 → %87,3; GenVideo yakalanan %96,9 → %99,6); bozulmalı val'de %13,6 → %11,4. Sistemin özniteliği `video_clip.yaml`'da (`birlestirme.oznitelik`) ve eşik kaydında; demo ölçülen sistemle birebir aynı (`tahmin_kontrol.py`, fark 0). Eski başlıklar ve eşik kaydı silinmedi, yeni başlıkların adı `_clip_ara_orta` ile bitiyor.
-- **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi söyleyebilir (Deepfake-Eval'e erişim reddedildi, karar 32).
+- **Sınırlılık:** Üretici dışarıda ölçümü yalnızca 2023–2024 üreticileri arasında. Bugünkü üreticilerde ne olduğunu yalnızca gerçek dünya kümesi söyleyebilir (Deepfake-Eval'e erişim reddedildi, karar 32). Sonuç karar 33'te.
 
 ## 32. Deepfake-Eval-2024 çıkarıldı
 
 - **Karar:** Deepfake-Eval-2024 test kümelerinden çıkarıldı. Gerçek dünya testi yalnızca kendi topladığımız kümeyle yapılıyor.
 - **Neden:** Erişim başvurusu (13 Aralık) 29 Aralık'ta reddedildi; neden bildirilmedi. Veri setinin sayfasına göre yanıtlar sonradan düzenlenemiyor, yeniden başvuru yolu yok. Dosyaları erişimi olan birinden almak yazarların kararının etrafından dolanmak olurdu; bu yol kullanılmadı.
 - **Sonuç:** Gerçek dünya kümesinin önemi arttı; küme kapatılmadan önce en az 40 videoya tamamlanıyor. Ses tarafında In-the-Wild dışında ikinci bir gerçek dünya testi yok. Raporda sınırlılık olarak yazılıyor (PLAN.md 4.1).
+
+## 33. Video test sonuçları: kendi veri setlerinde iyi, gerçek dünyada şansa yakın
+
+- **Ölçüm (2 Ocak, bir kez; PLAN.md 6.1):** Son sistem ve eşik değiştirilmeden. Celeb-DF test EER %17,4 (AUC 0,91); GenVideo testi (görülmemiş SEINE ve ZeroScope) %2,4 (AUC 0,996); kendi gerçek dünya kümemiz (40 video) %40,0 (AUC 0,58; bootstrap %95 aralığı 0,39–0,76). Eşikte gerçek dünyada yanlış alarm %15, yakalanan %25.
+- **GenVideo sonucu çekinceli:** yalnızca biçim bilgisiyle çalışan model GenVideo testini de %0 EER ile ayırıyor (karar 17). Bu sonuç sistemin üretimi tanıdığını göstermiyor.
+- **Gerçek dünyada ne oldu:** Üreticilerin resmi sayfalarından gelen 5 sahtenin 5'i yakalandı; YouTube'dan gelen 15 sahtenin hiçbiri. Sora'nın 5 videosu ve 5 yüz manipülasyonu kaçtı. Yüzü olan videolarda yüz dalı tek başına daha iyi (AUC 0,74).
+- **Yorum (tahmin, kontrol edilmedi):** Model platform sıkıştırmasından geçmiş videoyu "gerçek" sayıyor. Eğitimdeki gerçekler video platformlarından, sahteler üreticilerin ham çıktılarından geliyor. Val'deki "gerçek videoları kaynağından tanıma" bulgusu (karar 31) gerçek dünyada da görüldü. Kümede platform ile resmi/sosyal ayrımı örtüştüğü için etki kesin olarak ayrılamıyor.
+- **Sonuç:** Rapor bu sonucu olduğu gibi verir. Sistem değiştirilmedi. Sonraki iş için en umut verici yol, eğitimde sahte videoları da platform sıkıştırmasından geçirmek ya da sosyal medyadan toplanmış sahtelerle eğitmek (gerçek dünya kümesi test için ayrıldığı için eğitimde kullanılmaz).
+- **Sınırlılık:** 40 video az; alt gruplardaki sayılar (ör. Sora 5, yüz 5) tek tek örnek düzeyinde. Küme 1 Ocak'ta kapatıldı, sonuçlar görüldükten sonra değiştirilmedi.

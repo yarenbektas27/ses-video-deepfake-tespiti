@@ -219,8 +219,8 @@ Video indirmeleri ve gerçek dünya videolarının toplanması ses fazlarıyla p
 - 19 Aralık'tan itibaren: Faz 4
 - **Teslim takvimi (28 Aralık):** sunum 4 Ocak (Pazartesi), rapor en geç 8 Ocak
   - 28–31 Aralık: gerçek dünya kümesi (en az 28 video daha); arada raporun Faz 6'dan bağımsız bölümleri (giriş, ilgili çalışmalar, veri, yöntem, ses sonuçları)
-  - 31 Aralık: gerçek dünya kümesinin kapatılması (Deepfake-Eval'e erişim 29 Aralık'ta reddedildi; beklenecek karar kalmadı)
-  - 1–2 Ocak: Faz 6 (test öznitelikleri, tek seferlik test ölçümü, biçim modelinin test ölçümü)
+  - 31 Aralık: gerçek dünya kümesinin kapatılması (Deepfake-Eval'e erişim 29 Aralık'ta reddedildi; beklenecek karar kalmadı). Küme 1 Ocak gecesi 40 videoyla kapatıldı ✓
+  - 1–2 Ocak: Faz 6 (test öznitelikleri, tek seferlik test ölçümü, biçim modelinin test ölçümü) ✓ (2 Ocak gecesi)
   - 2–3 Ocak: analizler ve sunum
   - 5–8 Ocak: raporun bitirilmesi
 
@@ -666,14 +666,19 @@ Başvuru ve sonrası:
 - Raporda (sınırlılıklar): "Deepfake-Eval-2024'e erişim için başvurdum (13 Aralık), başvuru reddedildi (29 Aralık). Bu yüzden gerçek dünya değerlendirmesi kendi topladığım kümeyle sınırlı; ses tarafında In-the-Wild dışında ikinci bir gerçek dünya testi yok."
 
 *Diğer:*
-- [ ] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
+- [x] Kendi gerçek dünya test kümesi toplanmaya başlanır (Bölüm 3). Yönerge: [`belgeler/GERCEK_DUNYA_KUMESI.md`](GERCEK_DUNYA_KUMESI.md) (etiket kuralları, içerik dengesi, kayıt); tablo `veri/bolumler/gercek_dunya.csv`, videolar `veri/ham/gercek_dunya/` (repoya girmez)
   - [x] İndirme aracı: yt-dlp (`requirements.txt`). Üreticilerin sayfalarındaki videolar tarayıcıdan "Videoyu farklı kaydet" ile
   - [x] Kontrol script'i: `araclar/gercek_dunya_kontrol.py` (`veri_isleme/video/gercek_dunya.py`, testli). Tabloyu (sütunlar, etiketler, içerik türleri, adresler, tarihler; virgül ya da noktalı virgül), dosyaları (eksik, fazla, sayfa kaydedilmiş, uzantı biçime uymuyor, video açılmıyor) ve dengeyi (sınıflara göre içerik, platform, filigran, kodek) denetler; yönergenin kapatma listesini değerlendirir. Biçim bilgilerini `veri/ara/video/gercek_dunya_bilgileri.csv`'ye yazar. Modeli çalıştırmaz
   - [x] Yönerge güncellendi: `insan` içerik türü, platform ve kodek dengesi (kodek sınıfla örtüşmesin diye), indirme adımları, WebM uzantısı, Reddit kuralı, resmi kaynaklardan en fazla 5 video ve en az üç üretici, "model çalıştırılmadan önce kapatılır"
   - 20–21 Aralık: 5 video (resmi sayfalardan; Veo 2, Hailuo 2, Kling 1)
   - 23 Aralık: 5 gerçek video (gd_006–gd_010), TikTok'ta 2020–2021'de yayınlanmış. Sahtelerin içerik türleriyle eşlendi: konuşan kişi, keman çalan sanatçı, karlı dağda kayan sporcu, şehir (`sokak`), kedi. Yayın tarihleri video numarasıyla da doğrulandı (TikTok video numarasının ilk 32 biti yüklenme zamanı). TikTok'un indirme düğmesiyle indirildi: hepsi H.264 ve hepsinde yer değiştiren TikTok filigranı var; yönergedeki "TikTok çoğunlukla H.265" bilgisi düzeltildi
   - Durum: 10 video (5 gerçek, 5 sahte), hata yok. Eksikler: yüz manipülasyonu (`yuz`) hiç yok; `sokak` türünde sahte yok; platform sınıfla örtüşüyor (gerçeklerin hepsi TikTok'tan, sahtelerin hiçbiri). Sıradaki: TikTok'tan yapay zekâ olduğu açıkça belirtilmiş sahteler, sonra yüz manipülasyonu ve YouTube'dan gerçekler
-  - [x] Ön işleme hattı ve kapanış (21 Aralık, testli; gerçek videolarda henüz çalıştırılmadı):
+  - 24 Aralık – 1 Ocak: 30 video daha (gd_011–gd_040). Her videonun kareleri ve kanıtı eklenmeden önce kontrol edildi. Alınmayanlar (kural gereği): çizgi film tarzı üretilmiş bir kedi videosu ("çizgi film = sahte" kısayolu), film sahnelerine Reface uygulamasıyla yapılmış bir yüz değiştirme (görsel efektler ve muhtemelen özel bir kişinin yüzü), oyun motoruyla yapılmış bir bilgisayar grafiği (ne gerçek ne yapay zekâ), araya yazı kartları giren bir tanıtım videosu, özel bir kişinin montaj videosu, gerçek dışı öğe içeren (oyuncak ayılardan elbise) üretilmiş bir video
+  - Kanıt türleri: YouTube'un 'Yapay zeka' etiketi; YouTube'un "Bu içerik nasıl oluşturuldu?" bölümündeki OpenAI bilgisi (videonun içine gömülü üretici bilgisi); yapımcının kendi kanalı ve açıklaması (ör. gd_033 ve gd_039); Sora filigranı; 2022 öncesi yayın tarihi; kurumun resmi kanalı
+  - Başta ya da sonda kart, yazı, muhabir çekimi ya da kamera kayması olan videolarda `aralik` kullanıldı (7 video). gd_039'da ~48. saniyede yüzün gerçek sahibi gösteriliyor; aralık onu dışarıda bırakıyor
+  - 1 Ocak'ta TikTok'un indirme düğmesi video yerine boş bir JSON dosyası verdi (iki farklı videoda). yt-dlp'yle indirmek gerçeklerle (gd_006–010) farklı bir yol olacağı için kullanılmadı; TikTok'tan sahte alınamadı, sahteler YouTube'dan alındı
+  - [x] **Küme 1 Ocak'ta 40 videoyla kapatıldı** (`veri/bolumler/gercek_dunya_kapanis.yaml`; SHA-256 repodaki koddan yeniden hesaplandı, aynı; CRLF satır sonlarında da aynı): 20 gerçek, 20 sahte (15 üretilmiş, 5 yüz). İçerik iki sınıfta aynı (hayvan 4, insan 5, konuşan kişi 7, sokak 4); filigran iki sınıfta 10 var / 10 yok; kodek iki sınıfta 18 H.264 / 2 VP9. Sahte üreticiler: Sora 5, Veo 3, Hailuo 2, Kling 2, DeepFaceLab 1, bilinmiyor 7. Kalan farklar: platform (TikTok'tan yalnızca gerçek; resmi üretici sayfaları yalnızca sahte; Commons yalnızca gerçek; YouTube 13 gerçek / 15 sahte) ve süre (ortanca 32 sn'ye 10 sn; model 2–4 sn'lik pencere aldığı ve sahtelerin hemen hepsi 4 sn'den uzun olduğu için etkisi küçük). Hedef 60–100 videoya zaman yetmedi; raporda sınırlılık
+  - [x] Ön işleme hattı ve kapanış (21 Aralık, testli; 1–2 Ocak'ta gerçek videolarda çalıştırıldı):
     - Tabloya isteğe bağlı `aralik` sütunu (`12-20` ya da `0:12-0:20`): videonun yalnızca bir kısmı sahteyse kareler bu aralıktan alınır. Pencere aynı kuralla seçilir, aralığın içine sığdırılır; aralık yoksa sonuç eskisiyle aynı (`kareler.videonun_penceresi`)
     - Kontrol script'i hata yoksa ön işleme tablosunu yazar (`veri/ara/video/gercek_dunya_tablo.csv`; öteki veri setlerinin sütunları, bölüm `test`). `--kapat` bütün koşullar sağlanıyorsa kümeyi kapatır: tarih, satır sayısı ve tablonun SHA-256 özeti `veri/bolumler/gercek_dunya_kapanis.yaml`'a yazılır. Özet, tablonun dosyadan okunmuş hâlinden hesaplanır; ayırıcı (virgül, noktalı virgül) ve BOM özeti değiştirmez
     - `kare_cikar.py` ve `yuz_cikar.py`'ye `--veri-seti`: gerçek dünya ayrı işlenir, durumlar `kare_bilgileri_gercek_dunya.csv` ve `yuz_bilgileri_gercek_dunya.csv`'ye yazılır; Celeb-DF ve GenVideo'nun durum tablolarına dokunulmaz (sahte veriyle denendi, iki tablo bayt bayt aynı kaldı)
@@ -1306,7 +1311,7 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 
 ### Faz 6 — Analiz
 
-**6.1 Video test değerlendirmesi** — `araclar/video_test_degerlendir.py`, `degerlendirme/video_sistemi.py` (hazır, testli; test kümelerinde çalıştırılmadı)
+**6.1 Video test değerlendirmesi** — `araclar/video_test_degerlendir.py`, `degerlendirme/video_sistemi.py` (testli; 2 Ocak'ta test kümelerinde bir kez çalıştırıldı)
 - [x] Dal skorlarının hesabı ortak modüle taşındı (`video_sistemi.py`): val'de karşılaştırma (`video_birlestir.py`) ve testteki ölçüm aynı fonksiyonları kullanıyor. Yeni sürüm sahte veride eski dal skoru tablosunu birebir aynı üretti
 - **Testte hiçbir şey seçilmez.** Sistem (iki başlık, kare yöntemi, dal yöntemi, birleştirici) ve eşik val'de seçildi, `video_esik.yaml`'dan okunur. `video_clip.yaml`'daki sistem yaml'dakinden farklıysa script durur
 - Ölçülenler (önceden belirlendi):
@@ -1317,7 +1322,23 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
 - Tek kullanım: her veri setinin skorları ilk ölçümde `video_test_skorlari_<veri seti>.csv`'ye yazılır. Script yeniden çalışırsa model çalışmaz, raporlar bu skorlardan üretilir; skorlar başka bir sistemden ya da eşikten geldiyse durur. Yeniden hesaplamak için `--yeniden` gerekir ve raporda belirtilir
 - Gerçek dünya kümesi kapanış kaydı olmadan ya da tablo kapanıştan sonra değiştiyse ölçülmez (kayıtlı skorlar okunurken de denetlenir)
 - `--deneme`: aynı hesap val'de; çıktılar `_deneme` ekli. Öğrenilen birleştirici val'in tamamıyla eğitildiği için denemedeki son sistem sonuçları iyimser; yalnızca script'in çalıştığını göstermek için. Sahte veriyle uçtan uca denendi (şerit çıkarma, kapanış, öznitelikler, ölçüm, tekrar çalıştırma, kapanıştan sonra tabloyu değiştirme)
-- [ ] Gerçek dünya kümesi kapatılınca son ölçüm yapılır, sonuçlar README'ye ve buraya yazılır
+- [x] **Son ölçüm (2 Ocak, gece; bir kez).** Sistem ve eşik (logit 0,1848, olasılık 0,546) val'de seçildiği gibi, değiştirilmeden. Çıktılar `raporlar/metrikler/`: `video_test_ozet.csv`, `video_test_gruplar.csv`, `video_test_en_emin_yanlislar.csv`, `video_test_skorlari_<veri seti>.csv`
+
+  | Veri seti | Gerçek / sahte | EER % | AUC | Yanlış alarm % | Yakalanan % | Dengeli hata % |
+  |---|---|---|---|---|---|---|
+  | Celeb-DF test | 178 / 340 | 17,38 | 0,909 | 21,9 | 89,4 | 16,2 |
+  | GenVideo test (SEINE, ZeroScope) | 1.500 / 3.573 | 2,40 | 0,996 | 0,5 | 90,1 | 5,2 |
+  | Gerçek dünya kümesi | 20 / 20 | 40,00 | 0,578 | 15,0 | 25,0 | 45,0 |
+
+  - Ablasyon (EER %, yalnız kare / yalnız yüz): Celeb-DF 31,18 / 15,56; GenVideo 2,53 / 2,81 (yüzlü 996 video); gerçek dünya 37,50 / 27,92 (yüzlü 18 video; AUC 0,58 / 0,74)
+  - GenVideo'nun 372 ZeroScope videosu (16x576, `KARARLAR.md` 23) şeridi olmadığı için ölçülmedi; beklenen
+  - **Celeb-DF:** val'den (EER 11,66) kötü. Yanlış alarmların çoğu Celeb-real'de (%33,3; YouTube-real %4,3). Yüz dalı tek başına birleşik sistemden iyi (15,56'ya 17,38). Test kümesinin kişilerinin çoğu train'de de var (`KARARLAR.md` 18). Biçim modeli burada %40,5 (6.1b): çekince yok
+  - **GenVideo:** SEINE 1,89, ZeroScope 3,11; eşikte yakalanan %95,6 ve %83,6. Biçim modeli testte de %0 (6.1b); yorum kuralına göre bu sonuç çekinceli
+  - **Gerçek dünya:** şansa yakın. AUC için bootstrap %95 aralığı 0,39–0,76 (5.000 tekrar, sınıfların içinden yeniden örnekleme); şanstan farkı belirgin değil. Bölüm 7'deki beklenti (AUC 0,65–0,80) tutmadı
+    - Üreticilerin resmi sayfalarından gelen 5 sahtenin 5'i yakalandı (son skor ortalaması +10,8). Sosyal medyadan (YouTube) gelen 15 sahtenin hiçbiri yakalanmadı (ortalama −8,6); bunlar bütün gerçeklere karşı AUC 0,46
+    - Sora: 5 videonun hiçbiri yakalanmadı, AUC 0,27 (en düşük skorlu dört videodan üçü Sora). Yüz manipülasyonu: 5'in hiçbiri
+    - Yanlış alarmlar: Commons'tan bir kedi (gd_015, VP9), TikTok'tan bir kedi (gd_010) ve bir insan videosu (gd_008)
+    - Tahminim (kontrol edilmedi): model platform sıkıştırmasını (YouTube 360p) "gerçek" sınıfıyla ilişkilendiriyor. Eğitimdeki gerçek videolar video platformlarından, sahteler üreticilerin ham çıktılarından geliyor; bozulmalı eğitim bunu kapatmamış. 5.8a ve 5.8g'deki "model gerçek videoları kaynağından tanıyor" bulgusunun gerçek dünyadaki karşılığı. Kümede resmi sayfa ile sahte sınıfı, YouTube ile sosyal medya sahteleri örtüştüğü için platformun etkisi sahtelikten ayrılamıyor
 
 **6.1b Biçim modeli** — `araclar/bicim_modeli.py`, `veri_isleme/video/bicim.py` (testli, sahte veriyle denendi)
 - Amaç (`KARARLAR.md` 17, 22, 24'te verilen söz): yalnızca biçim bilgileriyle gerçek ve sahte ne kadar ayrılıyor, yani CLIP sisteminin kullanabileceği kısayol ne kadar büyük? En önemli soru 1024x576 (dört sahte üreticide var, gerçeklerde yok; test üreticisi SEINE de bu çözünürlükte; 5.8e)
@@ -1332,7 +1353,10 @@ video ──► 16 kare ──┬─► yüz kırpıntıları ─► CLIP ─►
   - **Yorum kuralının sonucu:** GenVideo'nun bütün grupları ve Celeb-DF'nin YouTube-real grubu çekinceli (EER < %10). CLIP sisteminin GenVideo'daki sonuçları, sistemin biçimi kullanmadığını göstermiyor; kaynaktan bağımsız ölçümler (MSR-VTT ve Celeb-DF gerçekleri, gerçek dünya kümesi) bu yüzden daha önemli
   - **Faz 6 için uyarı:** test üreticileri (SEINE ve ZeroScope) eğitimdeki üreticilerle aynı biçimde (1024x576, 8 kare/sn). Biçimi kullanabilen bir model GenVideo testinde olduğundan iyi görünür; GenVideo test sonucu bu çekinceyle raporlanır, asıl ölçüt gerçek dünya kümesi
   - CLIP kareleri tek tek görüyor; kare hızını ve süreyi doğrudan görmüyor, çözünürlüğü ise küçültmenin izinden ve bantlardan görebilir. Yani biçim modelinin bu sonucu CLIP'in aynı ipuçlarını kullandığını kanıtlamaz; kullanabileceği kısayolun üst sınırını gösterir
-- [ ] Faz 6'da `--test-kumeleri` ile test ölçümü
+- [x] Test ölçümü (2 Ocak; `bicim_modeli_test.csv`; script'in son satırı test dosyasını yazmıyor ama dosya kaydediliyor)
+  - **GenVideo test: EER %0** (SEINE, ZeroScope ve bütün çözünürlükler). Yorum kuralına göre CLIP sisteminin GenVideo test sonucu (EER %2,4) çekinceli: sistemin üretimi mi biçimi mi tanıdığı ayrılamıyor
+  - **Celeb-DF test: EER %40,52** (val'de 36,89). Celeb-real %46,80; YouTube-real %27,25 (val'de 6,90). Hiçbir grup %10'un altında değil; Celeb-DF test sonucu çekincesiz
+  - Gerçek dünya kümesinde biçim modeli çalıştırılmadı (script yalnızca Celeb-DF ve GenVideo'yu kapsıyor); kümenin biçim dengesi kontrol script'inin tablolarında
 
 **6.2 Analizler**
 - Test kümeleri burada, bir kez kullanılır: Celeb-DF test, GenVideo'nun görülmemiş üreticileri (SEINE, ZeroScope), kendi gerçek dünya kümemiz; ses için ASVspoof eval ve In-the-Wild
